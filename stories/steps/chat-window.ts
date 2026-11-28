@@ -107,3 +107,50 @@ Then('the screenshot is in the chat, and what I say to it stays on the screen', 
     if (!says) throw new Error('what is said to it is not drawn');
     expect(says.y + says.height).toBeLessThanOrEqual(844);
 });
+
+// "How could I prove that it's taking x amount of time before I even get to see the chat transcript?"
+// What the chat said of its opening, as the page logs it (@teranos/elements, content/opening.ts).
+const openings = new WeakMap<Page, Array<{ level: string; text: string }>>();
+
+Given('the node takes 3 seconds to give the transcript', async ({ page }) => {
+    await page.route('**/api/agent/session*', async (route) => {
+        await new Promise((done) => setTimeout(done, 3000));
+        await route.fallback();
+    });
+});
+
+When('I open the chat with the Node Agent', async ({ page }) => {
+    const said: Array<{ level: string; text: string }> = [];
+    openings.set(page, said);
+    page.on('console', (message) => {
+        if (message.text().includes('[Opened] chat:') || message.text().includes('[Opening] chat:')) said.push({ level: message.type(), text: message.text() });
+    });
+    await page.locator('.sidebar-button', { hasText: 'Agents' }).click();
+    await page.locator('.sidebar-level-row', { hasText: 'Node Agent' }).click();
+});
+
+/** The one line the chat said once it was open, when it has. */
+async function theOpening(page: Page): Promise<{ level: string; text: string }> {
+    const said = openings.get(page)!;
+    await expect.poll(() => said.some((line) => line.text.includes('[Opened] chat:')), { timeout: 15000 }).toBe(true);
+    return said.find((line) => line.text.includes('[Opened] chat:'))!;
+}
+
+Then('it says how long it took to open, and each thing it waited on', async ({ page }) => {
+    const opening = await theOpening(page);
+    expect(opening.level).toBe('log');
+    for (const step of ['morph', 'body', 'harnesses', 'who answers', 'transcript']) expect(opening.text).toContain(`${step} `);
+    const took = Number(/ in (\d+)ms:/.exec(opening.text)![1]);
+    // The element carries it too, for whoever looks at it.
+    await expect(page.locator('[data-element-id^="chat:"]').last()).toHaveAttribute('data-opened', String(took));
+});
+
+Then('it says it took longer to open than it should, and that the transcript is what it waited on', async ({ page }) => {
+    const said = openings.get(page)!;
+    // At the limit, while it is still waiting.
+    await expect.poll(() => said.find((line) => line.text.includes('[Opening] chat:'))?.text ?? '', { timeout: 15000 }).toContain('transcript');
+    const opening = await theOpening(page);
+    expect(opening.level).toBe('warning');
+    const transcript = / transcript (\d+)–(\d+)/.exec(opening.text)!;
+    expect(Number(transcript[2]) - Number(transcript[1])).toBeGreaterThanOrEqual(3000);
+});

@@ -56,6 +56,7 @@ import { handleStorageEviction } from './websocket-handlers/storage-eviction.ts'
 import { initDebugInterceptor } from './dev-debug-interceptor.ts';
 import { tray } from '@teranos/elements';
 import { configureElements } from '@teranos/elements';
+import { openingLeaves } from './openings';
 import { spawnHost } from './components/element/canvas/spawn-host';
 import { MELDABILITY } from './components/element/meld/meldability';
 import { canvasToScreen, screenToCanvas, getTransform } from './components/element/canvas/canvas-pan.ts';
@@ -469,6 +470,8 @@ async function init(): Promise<void> {
         },
         // Which kinds meld is QNTX's to say since @teranos/elements 1.18.0.
         meldability: MELDABILITY,
+        // "App knows about battery usage and reports it. Live": how long each element took to open, and each step.
+        onOpened: openingLeaves,
         // What a canvas spawns, and what becomes of it, is QNTX's to say since @teranos/elements
         // 1.32.0: the menu, a held finger opening it, carrying the choice and putting it down are the package's.
         spawn: spawnHost,

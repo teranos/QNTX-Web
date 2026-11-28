@@ -3,7 +3,7 @@
 // "in terms of ui, this will be the Claude Element"
 // What it is and why is ADR-048's; this draws what the claude signum answers.
 
-import { declareSay, choicesFrom, preventDrag, type Choice } from '@teranos/elements';
+import { declareSay, choicesFrom, preventDrag, waitingOn, type Choice } from '@teranos/elements';
 import { Pulse } from './sym';
 import { apiJson } from './client';
 import { log, SEG } from './logger.ts';
@@ -436,6 +436,8 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     const spokenIn = (read: SessionRead | null | undefined) => (read?.turns ?? []).filter(turn => turn.speaker === 'human' || turn.speaker === 'person').length;
     const read = (): Promise<void> => {
         const asked = ++readsAsked;
+        // What the chat is opened for: what was said in it.
+        const arrived = waitingOn(body, 'transcript');
         return node.read()
         .then(answer => {
             if (!answer || asked < readDrawn) return;
@@ -449,7 +451,8 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
             renderChat(session, answer);
             if (!drawn) jumpToBottom(scroller); else if (follow) scrollToBottom(scroller); else scroller.scrollTop = stood;
         })
-        .catch((err: unknown) => fails('read', err));
+        .catch((err: unknown) => fails('read', err))
+        .finally(arrived);
     };
 
     // "CHAT MUST HAVE SOMETHING THAT ANIMATES"
@@ -670,6 +673,7 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
         if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendIt(); }
     });
 
+    const answered = waitingOn(body, 'who answers');
     node.am()
         .then(is => {
             // "No need to show did key to user"
@@ -724,7 +728,8 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
             declareField([], []);
             send.disabled = true;
             log.warn(SEG.ELEMENT, `[Claude] the node did not say who answers: ${wordsOf(err)}`);
-        });
+        })
+        .finally(answered);
 
     return () => { left = true; stopCollected?.(); stopCollected = null; stopOutbox?.(); stopOutbox = null; settle(); };
 }

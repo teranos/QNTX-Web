@@ -9,7 +9,7 @@
 // "IN MY MIND, THERE IS ONE FUCKING CHAT, WHERE I CAN SWITCH HARNESS, AND THEN
 // I TALK TO CODEX, AND THEN I TALK TO PI, AND THEY ARE MORE LIKE TABS WITHIN A WINDOW."
 
-import { preventDrag, tray } from '@teranos/elements';
+import { preventDrag, tray, waitingOn } from '@teranos/elements';
 import { restLevelInSidebar, enterLevel, levelRow } from './sidebar.ts';
 import { apiJson } from './client';
 import { log, SEG } from './logger.ts';
@@ -322,15 +322,18 @@ export function drawAgentChat(
                 sessions.append(row);
             }
         };
+        const listed = waitingOn(sessions, 'sessions');
         apiJson<Listed>(`${agent.at}/sessions`).then(show)
-            .catch((err: unknown) => { log.info(SEG.ELEMENT, `[Agents] no sessions listed for ${agent.called}: ${err instanceof Error ? err.message : String(err)}`); sessions.remove(); });
+            .catch((err: unknown) => { log.info(SEG.ELEMENT, `[Agents] no sessions listed for ${agent.called}: ${err instanceof Error ? err.message : String(err)}`); sessions.remove(); })
+            .finally(listed);
     }
 
     // A tab for each harness the node offers the agent in, and no other.
     // A harness still arriving gets its tab once the node offers it: the
     // chat asks again while one is arriving, and only then.
     let again: ReturnType<typeof setTimeout> | undefined;
-    const ask = () => offered(agent).then(({ harnesses, arriving }) => {
+    // The chat is open once it is drawn under a tab: which tabs there are is the first thing it waits on.
+    const ask = () => { const arrived = waitingOn(talk, 'harnesses'); return offered(agent).then(({ harnesses, arriving }) => {
         if (gone) return;
         // Each answer is what is offered now: a tab no longer offered goes.
         for (const tab of tabs.querySelectorAll<HTMLElement>('.agents-tab')) {
@@ -365,7 +368,7 @@ export function drawAgentChat(
         if (chosen) { log.info(SEG.ELEMENT, `[Agents] ${agent.called} was not asked again: ${why}`); return; }
         // Offered in none: the node says why, where the chat would be.
         talk.replaceChildren(errorOf(why));
-    });
+    }).finally(arrived); };
     void ask();
     preventDrag(tabs);
     return () => { gone = true; clearTimeout(again); settle(); };

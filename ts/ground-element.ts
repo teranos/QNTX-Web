@@ -34,7 +34,7 @@ import { openTranscriptElement, when, type TranscriptRead, type Turn } from './c
 import { cloud, cloudBank, comets, core, horizon, nebula, seam, starburst, starField, type Comet, type Head } from './ground-scene';
 import { openCometElement } from './comet-element';
 import { labelsOf, seenOver, seriesOf, type Window as Span } from './components/sparkline';
-import { apiError, sacredEntry, type SacredError } from './components/sacred';
+import { apiError, madeOnce, sacredEntry, type SacredError } from './components/sacred';
 import { readout, relative, shortAll } from './span';
 
 const ELEMENT_ID = 'ground-element';
@@ -521,7 +521,7 @@ function errorsIn(reads: TranscriptRead[]): Failed[] {
             if (turn.speaker !== 'rite' || said[1] !== 'halt') continue;
             found.push({
                 session: read.session,
-                error: { id: turn.of, severity: 'error', context, title: `rite ${said[0]} halted`, why: said.length > 2 ? `code ${said[2]}` : '', at: turn.at },
+                error: madeOnce(turn.of, { severity: 'error', context, title: `rite ${said[0]} halted`, why: said.length > 2 ? `code ${said[2]}` : '' }),
             });
         }
     }
@@ -533,23 +533,22 @@ function errorsIn(reads: TranscriptRead[]): Failed[] {
 function errorsOf(done: Does): Failed[] {
     const failed = done.failed.map(failure => ({
         session: '',
-        error: {
-            id: `failed:${failure.execution_id}:${failure.at}`, severity: 'error' as const,
+        error: madeOnce(`failed:${failure.execution_id}:${failure.at}`, {
+            severity: 'error',
             context: { surface: 'QNTX', region: `ci.watch ${failure.execution_id}` },
-            title: 'ci.watch failed', why: failure.error, at: failure.at,
-        },
+            title: 'ci.watch failed', why: failure.error,
+        }),
     }));
     const unwell = done.news.filter(news => !news.waiting && news.symbol !== '+').map(news => ({
         session: '',
-        error: {
-            id: `news:${news.id}`, severity: 'error' as const,
+        error: madeOnce(`news:${news.id}`, {
+            severity: 'error',
             context: { surface: 'QNTX', region: 'left on the status line' },
             title: `${news.name} ${news.note}`,
             why: (news.workflows ?? [])
                 .filter(workflow => workflow.conclusion !== 'success' && workflow.conclusion !== 'skipped')
                 .map(workflow => `${workflow.name}: ${workflow.conclusion} ${workflow.url}`).join('\n'),
-            at: news.at,
-        },
+        }),
     }));
     return [...failed, ...unwell];
 }

@@ -9,7 +9,8 @@
 import { pillFrom, PILL_RESTED, pressFrom, declareScroller, preventDrag, sizeText, AX, type PillHandle } from '@teranos/elements';
 import { apiJson } from './client';
 import { log, SEG } from './logger.ts';
-import { sacredEntry, type SacredError } from './components/sacred';
+import { pass } from 'sacred-error';
+import { madeOnce, sacredEntry, type SacredError } from './components/sacred';
 
 /** One thing an agent said to another, as the node holds it (protocol.CollectedSaid). */
 export interface CollectedSaid {
@@ -111,15 +112,14 @@ export function batchSaid(waits: Collected, now: Date = new Date()): string {
  */
 export function failureOf(waits: Collected): SacredError | null {
     if (!waits.failing_since) return null;
-    return {
-        id: `collected-failing-${waits.did}-${waits.failing_since}`,
+    // 「[Opus 5.5] Made once while it keeps failing, so it stays one element; each try is said on its trace.」
+    const failing = madeOnce(`collected-failing-${waits.did}-${waits.failing_since}`, {
         severity: 'error',
         context: { surface: 'collected', region: waits.to },
         title: `not delivered to ${waits.to}`,
         why: waits.failure ?? '',
-        trace: [`tried ${waits.tries ?? 0} times since ${waits.failing_since}`],
-        at: waits.failing_since,
-    };
+    });
+    return pass(failing, `tried ${waits.tries ?? 0} times since ${waits.failing_since}`);
 }
 
 /** The moment it is held until, hours longer than it is due: from when it is due, and from now where it is due at no time. */

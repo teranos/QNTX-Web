@@ -9,9 +9,33 @@
 // in the flow, in the order the log gives it.
 
 import { define, type SacredErrorElement } from 'sacred-error/element';
-import type { Context, SacredError } from 'sacred-error';
+import { from, type Context, type SacredError, type What } from 'sacred-error';
 
 export type { SacredError };
+
+// "i want A2UI typed sacred error throught the call chain from where it starts to whre it ends in line gwith ground error philosphy and how its done everywhere eles"
+// 「[Opus 5.5] The page, as the layer that makes Errors (sacred-error's from): what it finds is made here, and」
+// 「[Opus 5.5] what another layer answered is received here. The id, the time and the source are sacred-error's.」
+export const here = from('qntx-web');
+
+const made = new Map<string, SacredError>();
+
+/**
+ * 「[Opus 5.5] The Error of one failure the page was told of, made once: drawn again, it is the same Error,」
+ * 「[Opus 5.5] so it is one element that is moved and not drawn anew. `names` is what names that failure.」
+ */
+export function madeOnce(names: string, what: What): SacredError {
+    // 「[Opus 5.5] The same failure saying something else is another Error, and drawn as one.」
+    const key = JSON.stringify([names, what]);
+    let error = made.get(key);
+    if (!error) {
+        // 「[Opus 5.5] Where it was found is the line that asked for it, not this one.」
+        const found = new Error().stack?.split('\n')[2]?.trim().replace(/^at /, '');
+        error = here.make(found ? { ...what, location: found } : what);
+        made.set(key, error);
+    }
+    return error;
+}
 
 /**
  * One failure through the one render. Dismissing hides it and destroys
@@ -44,16 +68,14 @@ export function sacredEntry(error: SacredError): HTMLElement {
 
 /**
  * An API error as its turn says it (server/transcripts.go turnOf): which
- * error, a colon, and what Claude Code wrote of it, whole.
+ * error, a colon, and what Claude Code wrote of it, whole. 「[Opus 5.5] Made once for the turn it names.」
  */
 export function apiError(id: string, at: string, said: string, context: Context): SacredError {
     const colon = said.indexOf(': ');
-    return {
-        id,
+    return madeOnce(`${id}@${at}`, {
         severity: 'error',
         context,
         title: colon < 0 ? said : said.substring(0, colon),
         why: colon < 0 ? '' : said.substring(colon + 2),
-        at,
-    };
+    });
 }

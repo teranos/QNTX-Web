@@ -198,8 +198,10 @@ describe('Transcript - Jenny', () => {
         const drawn = block.shadowRoot!;
 
         expect(drawn.querySelector('.title')?.textContent).toBe('server_error');
-        expect([...drawn.querySelectorAll('.why')].map(why => why.textContent))
-            .toEqual(['API Error: Unable to connect to API (ENOTFOUND)', 'transcript · a-1']);
+        // 「[Opus 5.5] Made through the page's origin, it also says where it was found (sacred-error's location).」
+        const whys = [...drawn.querySelectorAll('.why')].map(why => why.textContent);
+        expect(whys.slice(0, 2)).toEqual(['API Error: Unable to connect to API (ENOTFOUND)', 'transcript · a-1']);
+        expect(whys[2]).toContain('transcript-element.ts');
 
         drawn.querySelector<HTMLElement>('.dismiss')!.click();
         expect(block.hidden).toBe(true);

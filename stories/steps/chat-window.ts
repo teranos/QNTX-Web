@@ -107,3 +107,134 @@ Then('the screenshot is in the chat, and what I say to it stays on the screen', 
     if (!says) throw new Error('what is said to it is not drawn');
     expect(says.y + says.height).toBeLessThanOrEqual(844);
 });
+
+// "How could I prove that it's taking x amount of time before I even get to see the chat transcript?"
+// 「[Opus 5.5] What the chat said of its opening, as the page logs it (@teranos/elements, content/opening.ts).」
+const openings = new WeakMap<Page, Array<{ level: string; text: string }>>();
+
+Given('the node takes 3 seconds to give the transcript', async ({ page }) => {
+    await page.route('**/api/agent/session*', async (route) => {
+        await new Promise((done) => setTimeout(done, 3000));
+        await route.fallback();
+    });
+});
+
+/** What the page says of its openings, from now on. */
+function listen(page: Page): void {
+    const said: Array<{ level: string; text: string }> = [];
+    openings.set(page, said);
+    page.on('console', (message) => {
+        if (message.text().includes('[Opened] ') || message.text().includes('[Opening] ')) said.push({ level: message.type(), text: message.text() });
+    });
+}
+
+When('I open the chat with the Node Agent', async ({ page }) => {
+    listen(page);
+    await page.locator('.sidebar-button', { hasText: 'Agents' }).click();
+    await page.locator('.sidebar-level-row', { hasText: 'Node Agent' }).click();
+});
+
+When('I open the chat with the agent of {string}', async ({ page }, called: string) => {
+    listen(page);
+    await page.locator('.sidebar-button', { hasText: 'Agents' }).click();
+    await page.locator('.sidebar-level-row', { hasText: called }).click();
+});
+
+/** The one line the chat said once it was open, when it has. */
+async function theOpening(page: Page, of = 'chat:'): Promise<{ level: string; text: string }> {
+    const said = openings.get(page)!;
+    await expect.poll(() => said.some((line) => line.text.includes(`[Opened] ${of}`)), { timeout: 15000 }).toBe(true);
+    return said.find((line) => line.text.includes(`[Opened] ${of}`))!;
+}
+
+/** From and to of a step the opening said, in ms from the press. */
+function stepOf(opening: string, what: string): { from: number; to: number } | undefined {
+    const found = new RegExp(`[:,] ${what} (\\d+)–(\\d+)`).exec(opening);
+    return found ? { from: Number(found[1]), to: Number(found[2]) } : undefined;
+}
+
+const tookOf = (opening: string) => Number(/ in (\d+)ms:/.exec(opening)![1]);
+
+Then('it says how long it took to open, and each thing it waited on', async ({ page }) => {
+    const opening = await theOpening(page);
+    expect(opening.level).toBe('log');
+    for (const step of ['morph', 'body', 'harnesses', 'who answers', 'transcript']) expect(opening.text).toContain(`${step} `);
+    const took = Number(/ in (\d+)ms:/.exec(opening.text)![1]);
+    // 「[Opus 5.5] The element carries it too, for whoever looks at it.」
+    await expect(page.locator('[data-element-id^="chat:"]').last()).toHaveAttribute('data-opened', String(took));
+});
+
+Then('it says it took longer to open than it should, and that the transcript is what it waited on', async ({ page }) => {
+    const said = openings.get(page)!;
+    // 「[Opus 5.5] At the limit, while it is still waiting.」
+    await expect.poll(() => said.find((line) => line.text.includes('[Opening] chat:'))?.text ?? '', { timeout: 15000 }).toContain('transcript');
+    const opening = await theOpening(page);
+    expect(opening.level).toBe('warning');
+    const transcript = / transcript (\d+)–(\d+)/.exec(opening.text)!;
+    expect(Number(transcript[2]) - Number(transcript[1])).toBeGreaterThanOrEqual(3000);
+});
+
+Given("the node offers the Node Agent's harness only once it has arrived", async ({ page }) => {
+    // 「[Opus 5.5] Asked within a second of first being asked, nothing is offered yet, claude arriving: the chat asks again 5s later.」
+    let first: number | undefined;
+    await page.route((url) => url.pathname === '/api/agent' && !url.searchParams.has('harness'), async (route) => {
+        first ??= Date.now();
+        if (Date.now() - first < 1000) return route.fulfill({ json: { arriving: ['claude'] } });
+        await route.fallback();
+    });
+});
+
+Then('it says it was open only once the chat was drawn, the harness\'s arrival among what it waited on', async ({ page }) => {
+    const opening = (await theOpening(page)).text;
+    const harnesses = stepOf(opening, 'harnesses')!;
+    expect(harnesses.to - harnesses.from).toBeGreaterThanOrEqual(5000);
+    expect(stepOf(opening, 'transcript')).toBeDefined();
+});
+
+Given('the node takes 4 seconds to give the transcript in claude', async ({ page }) => {
+    await page.route((url) => url.pathname === '/api/agent/session' && url.searchParams.get('harness') === 'claude', async (route) => {
+        await new Promise((done) => setTimeout(done, 4000));
+        await route.fallback().catch(() => {});
+    });
+});
+
+When('I press codex before claude has answered', async ({ page }) => {
+    await page.locator('.agents-tab', { hasText: 'codex' }).click();
+});
+
+Then('it says it was open once codex had answered, and not what claude still waits on', async ({ page }) => {
+    const opening = (await theOpening(page)).text;
+    expect(tookOf(opening)).toBeLessThan(4000);
+});
+
+Given('the node takes 3 seconds to say an element agent has no sessions', async ({ page }) => {
+    await page.route((url) => /^\/api\/elements\/[^/]+\/sessions$/.test(url.pathname), async (route) => {
+        await new Promise((done) => setTimeout(done, 3000));
+        await route.fulfill({ json: { agent: '', sessions: [] } }).catch(() => {});
+    });
+});
+
+Then('it says the sessions are among what it waited on, for as long as it waited', async ({ page }) => {
+    const opening = (await theOpening(page)).text;
+    const sessions = stepOf(opening, 'sessions')!;
+    expect(sessions).toBeDefined();
+    expect(sessions.to - sessions.from).toBeGreaterThanOrEqual(3000);
+});
+
+Given('the node takes 2 seconds to give the canvas', async ({ page }) => {
+    await page.route((url) => url.pathname.startsWith('/api/canvas'), async (route) => {
+        await new Promise((done) => setTimeout(done, 2000));
+        await route.fallback().catch(() => {});
+    });
+});
+
+When('I open, as ROOT, a link naming a token', async ({ page }) => {
+    listen(page);
+    await page.goto('/__mock__/as/ROOT');
+    await page.goto('/?token=tok-1');
+});
+
+Then('the token says how long it took to open', async ({ page }) => {
+    const opening = (await theOpening(page, 'token-element-tok-1')).text;
+    expect(tookOf(opening)).toBeGreaterThan(0);
+});

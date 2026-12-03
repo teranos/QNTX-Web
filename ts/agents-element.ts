@@ -9,7 +9,7 @@
 // "IN MY MIND, THERE IS ONE FUCKING CHAT, WHERE I CAN SWITCH HARNESS, AND THEN
 // I TALK TO CODEX, AND THEN I TALK TO PI, AND THEY ARE MORE LIKE TABS WITHIN A WINDOW."
 
-import { preventDrag, tray } from '@teranos/elements';
+import { preventDrag, tray, waitingOn } from '@teranos/elements';
 import { restLevelInSidebar, enterLevel, levelRow } from './sidebar.ts';
 import { apiJson } from './client';
 import { log, SEG } from './logger.ts';
@@ -322,15 +322,22 @@ export function drawAgentChat(
                 sessions.append(row);
             }
         };
+        // 「[Opus 5.5] On the body: an agent with no sessions has their area taken away before they are said to have come.」
+        const listed = waitingOn(body, 'sessions');
         apiJson<Listed>(`${agent.at}/sessions`).then(show)
-            .catch((err: unknown) => { log.info(SEG.ELEMENT, `[Agents] no sessions listed for ${agent.called}: ${err instanceof Error ? err.message : String(err)}`); sessions.remove(); });
+            .catch((err: unknown) => { log.info(SEG.ELEMENT, `[Agents] no sessions listed for ${agent.called}: ${err instanceof Error ? err.message : String(err)}`); sessions.remove(); })
+            .finally(listed);
     }
 
     // A tab for each harness the node offers the agent in, and no other.
     // A harness still arriving gets its tab once the node offers it: the
     // chat asks again while one is arriving, and only then.
     let again: ReturnType<typeof setTimeout> | undefined;
-    const ask = () => offered(agent).then(({ harnesses, arriving }) => {
+    // 「[Opus 5.5] The chat is open once it is drawn under a tab: which tabs there are is the first thing it waits on.」
+    // 「[Opus 5.5] One wait from the first ask until a chat is drawn or nothing more is coming: asking again is the same wait.」
+    let arrived: (() => void) | undefined;
+    let stillComing = false;
+    const ask = () => { arrived ??= waitingOn(talk, 'harnesses'); stillComing = false; return offered(agent).then(({ harnesses, arriving }) => {
         if (gone) return;
         // Each answer is what is offered now: a tab no longer offered goes.
         for (const tab of tabs.querySelectorAll<HTMLElement>('.agents-tab')) {
@@ -358,6 +365,7 @@ export function drawAgentChat(
             talk.replaceChildren(note);
         }
         if (arriving.length > 0) again = setTimeout(ask, arrivingMs);
+        stillComing = !chosen && arriving.length > 0;
     }).catch((err: unknown) => {
         if (gone) return;
         const why = err instanceof Error ? err.message : String(err);
@@ -365,7 +373,7 @@ export function drawAgentChat(
         if (chosen) { log.info(SEG.ELEMENT, `[Agents] ${agent.called} was not asked again: ${why}`); return; }
         // Offered in none: the node says why, where the chat would be.
         talk.replaceChildren(errorOf(why));
-    });
+    }).finally(() => { if (stillComing) return; arrived?.(); arrived = undefined; }); };
     void ask();
     preventDrag(tabs);
     return () => { gone = true; clearTimeout(again); settle(); };

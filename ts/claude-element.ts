@@ -436,7 +436,7 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     const spokenIn = (read: SessionRead | null | undefined) => (read?.turns ?? []).filter(turn => turn.speaker === 'human' || turn.speaker === 'person').length;
     const read = (): Promise<void> => {
         const asked = ++readsAsked;
-        // What the chat is opened for: what was said in it.
+        // 「[Opus 5.5] What the chat is opened for: what was said in it.」
         const arrived = waitingOn(body, 'transcript');
         return node.read()
         .then(answer => {

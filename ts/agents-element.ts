@@ -332,7 +332,7 @@ export function drawAgentChat(
     // A harness still arriving gets its tab once the node offers it: the
     // chat asks again while one is arriving, and only then.
     let again: ReturnType<typeof setTimeout> | undefined;
-    // The chat is open once it is drawn under a tab: which tabs there are is the first thing it waits on.
+    // 「[Opus 5.5] The chat is open once it is drawn under a tab: which tabs there are is the first thing it waits on.」
     const ask = () => { const arrived = waitingOn(talk, 'harnesses'); return offered(agent).then(({ harnesses, arriving }) => {
         if (gone) return;
         // Each answer is what is offered now: a tab no longer offered goes.

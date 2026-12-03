@@ -8,12 +8,12 @@
  * reports without being asked.
  */
 
-import * as Sentry from '@sentry/browser';
+import { measured } from 'sacred-error/report';
 import { loops, type Attributes, type Meter } from './loop-meter';
 
 const standing = loops(
     (name, value, unit, attributes) => {
-        Sentry.metrics.count(name, value, { ...(unit ? { unit } : {}), attributes });
+        measured.count(name, value, unit, attributes);
     },
     () => performance.now(),
 );

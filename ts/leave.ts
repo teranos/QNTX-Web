@@ -9,7 +9,7 @@
  * "we are missing a lot of observability here"
  */
 
-import * as Sentry from '@sentry/browser';
+import { failed, line, report } from 'sacred-error/report';
 import { everyMs } from './trace-every';
 
 /** What the build stamped into the page. build.ts writes both. */
@@ -42,16 +42,14 @@ export function leave(stamped: Stamped): Leaving | null {
     const going = leavingFrom(stamped);
     if (!going) return null;
     const sampleTrace = everyMs(TRACE_EVERY_MS, () => Date.now());
-    Sentry.init({
+    report({
         dsn: going.dsn,
         release: going.release,
         // The page says which door it is; a hostname is the deployment.
         environment: window.location.hostname,
-        sendDefaultPii: false,
         // "Let's say per 10 min": a trace is sampled once in ten minutes. A
         // trace that is part of a sampled one goes with it.
-        integrations: [Sentry.browserTracingIntegration({ enableLongAnimationFrame: true })],
-        tracesSampler: (context) => context.parentSampled ?? sampleTrace(),
+        sampleTrace,
     });
     return going;
 }
@@ -73,13 +71,13 @@ function errorIn(args: unknown[]): Error | null {
 export function left(level: Level, context: string, message: string, args: unknown[]): void {
     if (level === 'debug') return;
     const attrs = { context, ...attributesOf(args) };
-    Sentry.logger[level](message, attrs);
+    line(level, message, attrs);
     if (level !== 'error') return;
     const err = errorIn(args);
     if (err) {
-        Sentry.captureException(err, { tags: { context }, extra: { message, ...attrs } });
+        failed(err, context, { message, ...attrs });
     } else {
-        Sentry.captureMessage(`[${context}] ${message}`, { tags: { context }, extra: attrs, level: 'error' });
+        failed(`[${context}] ${message}`, context, attrs);
     }
 }
 

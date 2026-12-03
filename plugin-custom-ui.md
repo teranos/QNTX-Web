@@ -27,7 +27,7 @@ AT Protocol plugin ([`atproto`](https://github.com/teranos/atproto)) provides a 
 
 - Panel manifestation: plugins should be able to open persistent panels (sidebar, bottom dock)
 
-## 「[Fable 5.2] Status」
+## Status
 
 Python plugin has not been migrated to custom UI yet.
 

@@ -4,15 +4,12 @@
  * DSN, no client, and the metric is discarded.
  */
 
-import * as Sentry from '@sentry/browser';
+import { measured } from 'sacred-error/report';
 import { timer } from './wasm-timer';
 
 export const { timed, timedAsync } = timer(
     (module, fn, ms, attributes) => {
-        Sentry.metrics.distribution('wasm.call.duration', ms, {
-            unit: 'millisecond',
-            attributes: { 'wasm.module': module, 'wasm.function': fn, ...attributes },
-        });
+        measured.distribution('wasm.call.duration', ms, 'millisecond', { 'wasm.module': module, 'wasm.function': fn, ...attributes });
     },
     () => performance.now(),
 );

@@ -109,7 +109,7 @@ Then('the screenshot is in the chat, and what I say to it stays on the screen', 
 });
 
 // "How could I prove that it's taking x amount of time before I even get to see the chat transcript?"
-// What the chat said of its opening, as the page logs it (@teranos/elements, content/opening.ts).
+// 「[Opus 5.5] What the chat said of its opening, as the page logs it (@teranos/elements, content/opening.ts).」
 const openings = new WeakMap<Page, Array<{ level: string; text: string }>>();
 
 Given('the node takes 3 seconds to give the transcript', async ({ page }) => {
@@ -141,13 +141,13 @@ Then('it says how long it took to open, and each thing it waited on', async ({ p
     expect(opening.level).toBe('log');
     for (const step of ['morph', 'body', 'harnesses', 'who answers', 'transcript']) expect(opening.text).toContain(`${step} `);
     const took = Number(/ in (\d+)ms:/.exec(opening.text)![1]);
-    // The element carries it too, for whoever looks at it.
+    // 「[Opus 5.5] The element carries it too, for whoever looks at it.」
     await expect(page.locator('[data-element-id^="chat:"]').last()).toHaveAttribute('data-opened', String(took));
 });
 
 Then('it says it took longer to open than it should, and that the transcript is what it waited on', async ({ page }) => {
     const said = openings.get(page)!;
-    // At the limit, while it is still waiting.
+    // 「[Opus 5.5] At the limit, while it is still waiting.」
     await expect.poll(() => said.find((line) => line.text.includes('[Opening] chat:'))?.text ?? '', { timeout: 15000 }).toContain('transcript');
     const opening = await theOpening(page);
     expect(opening.level).toBe('warning');

@@ -446,7 +446,7 @@ async function init(): Promise<void> {
 
     if (window.logLoaderStep) window.logLoaderStep('Setting up editor...', false, true);
 
-    // Wire @teranos/elements with QNTX's persistence and canvas bridge (its logger is wired at the start of init)
+    // 「[Opus 5.5] Wire @teranos/elements with QNTX's persistence and canvas bridge (its logger is wired at the start of init)」
     configureElements({
         persistence: {
             getResting: () => uiState.getMinimizedWindows(),

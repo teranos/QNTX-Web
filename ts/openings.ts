@@ -1,13 +1,13 @@
 /**
- * Every opening of an element, leaving: how long it took and each step, as the
- * phone's power does (QNTX-App src/power.rs). The same off switch as
- * everything else that leaves (leave.ts): no DSN, no client, and it is discarded.
+ * 「[Opus 5.5] Every opening of an element, leaving: how long it took and each step, as the」
+ * 「[Opus 5.5] phone's power does (QNTX-App src/power.rs). The same off switch as」
+ * 「[Opus 5.5] everything else that leaves (leave.ts): no DSN, no client, and it is discarded.」
  *
  * "App knows about battery usage and reports it. Live"
  * "You yourself set the acceptable limit at around 2 sec"
  *
- * One over the limit (@teranos/elements' OPENING_LIMIT_MS) is an issue of its
- * element, so it is in the list of what is wrong before anyone is shown it.
+ * 「[Opus 5.5] One over the limit (@teranos/elements' OPENING_LIMIT_MS) is an issue of its」
+ * 「[Opus 5.5] element, so it is in the list of what is wrong before anyone is shown it.」
  */
 
 import * as Sentry from '@sentry/browser';

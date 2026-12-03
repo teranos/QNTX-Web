@@ -437,7 +437,8 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     const read = (): Promise<void> => {
         const asked = ++readsAsked;
         // 「[Opus 5.5] What the chat is opened for: what was said in it.」
-        const arrived = waitingOn(body, 'transcript');
+        // 「[Opus 5.5] On this chat's own session: a chat drawn in its place takes it away, and what it waits on with it.」
+        const arrived = waitingOn(session, 'transcript');
         return node.read()
         .then(answer => {
             if (!answer || asked < readDrawn) return;
@@ -673,7 +674,7 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
         if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendIt(); }
     });
 
-    const answered = waitingOn(body, 'who answers');
+    const answered = waitingOn(who, 'who answers');
     node.am()
         .then(is => {
             // "No need to show did key to user"

@@ -32,3 +32,27 @@ Feature: ROOT uses a chat
     And the node takes 3 seconds to give the transcript
     When I open the chat with the Node Agent
     Then it says it took longer to open than it should, and that the transcript is what it waited on
+
+  Scenario: ROOT opens a chat whose harness is still arriving
+    Given I am ROOT
+    And the node offers the Node Agent's harness only once it has arrived
+    When I open the chat with the Node Agent
+    Then it says it was open only once the chat was drawn, the harness's arrival among what it waited on
+
+  Scenario: ROOT presses another harness before the first has answered
+    Given I am ROOT
+    And the node takes 4 seconds to give the transcript in claude
+    When I open the chat with the Node Agent
+    And I press codex before claude has answered
+    Then it says it was open once codex had answered, and not what claude still waits on
+
+  Scenario: ROOT opens the chat of an element whose sessions are slow and none
+    Given I am ROOT
+    And the node takes 3 seconds to say an element agent has no sessions
+    When I open the chat with the agent of "1  ROOT invites a user"
+    Then it says the sessions are among what it waited on, for as long as it waited
+
+  Scenario: ROOT opens a link naming a token while the node is slow to give the canvas
+    Given the node takes 2 seconds to give the canvas
+    When I open, as ROOT, a link naming a token
+    Then the token says how long it took to open

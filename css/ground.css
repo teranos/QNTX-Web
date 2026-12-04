@@ -1,4 +1,4 @@
-/* Ground: everything the Ground element and the Comet element wear, owned here and nowhere else. */
+/* Ground: everything the Ground element, the Comet element and the Sacred Error element wear, owned here and nowhere else. */
 
 /* Ground's own faces, the ones its book is typeset in (teranos/ground doc/fonts), worn by the Ground element alone */
 @font-face { font-family: "TeX Gyre Schola"; src: url("../fonts/ground/texgyreschola-regular.otf") format("opentype"); font-weight: normal; font-style: normal; font-display: block; }

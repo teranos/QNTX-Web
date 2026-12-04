@@ -34,7 +34,7 @@ import { openTranscriptElement, when, type TranscriptRead, type Turn } from './c
 import { cloud, cloudBank, comets, core, horizon, nebula, seam, starburst, starField, type Comet, type Head } from './ground-scene';
 import { openCometElement } from './comet-element';
 import { labelsOf, seenOver, seriesOf, type Window as Span } from './components/sparkline';
-import { apiError, madeOnce, sacredEntry, type SacredError } from './components/sacred';
+import { openSacredErrorElement } from './sacred-error-element';
 import { readout, relative, shortAll } from './span';
 
 const ELEMENT_ID = 'ground-element';
@@ -197,7 +197,7 @@ function tally(names: string[]): Array<[string, number]> {
 
 // ─── Drawing ──────────────────────────────────────────────────
 
-function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
+export function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
     const el = document.createElement(tag);
     if (className) el.className = className;
     if (text) el.textContent = text;
@@ -221,7 +221,7 @@ function counted(tallied: Array<[string, number]>, as: 'gr-chips' | 'gr-counted'
 }
 
 // One layer of the picture: its plate, its name, and what it says.
-function stratum(layer: string, name: string, is: string, plate: SVGSVGElement): { section: HTMLElement; body: HTMLElement } {
+export function stratum(layer: string, name: string, is: string, plate: SVGSVGElement): { section: HTMLElement; body: HTMLElement } {
     const section = make('section', `gr-stratum gr-${layer}`);
     const body = make('div', 'gr-body');
     const head = make('header', 'gr-name');
@@ -233,7 +233,7 @@ function stratum(layer: string, name: string, is: string, plate: SVGSVGElement):
 }
 
 // What a layer cannot say yet, hatched, in what Ground or sky does instead.
-function limit(text: string): HTMLElement {
+export function limit(text: string): HTMLElement {
     const hatched = make('p', 'gr-limit');
     hatched.appendChild(make('span', '', text));
     return hatched;
@@ -494,79 +494,6 @@ function saySky(into: HTMLElement, reads: TranscriptRead[]): void {
     into.appendChild(make('div', 'gr-told', `${rows.toLocaleString('en')} rows came up through sky, in ${sessionsRead(reads.length)}.`));
 }
 
-// "AT THE BOTTOM OF THE GROUND ELEMENT IS FIERY RED ERROR RED FATAL RED HIGH ENTROPY MADNESS"
-// "BUT ITS SACRED"
-
-// One failure, as the Sacred Error it is drawn through, and the session it happened in when it happened in one.
-interface Failed {
-    error: SacredError;
-    session: string;
-}
-
-// What failed inside the sessions read: an API error that ended a turn, said as
-// the API said it, and a rite that halted, with the code it read.
-function errorsIn(reads: TranscriptRead[]): Failed[] {
-    const found: Failed[] = [];
-    for (const read of reads) {
-        const context = {
-            surface: `session ${read.session.substring(0, 8)}`,
-            region: [walkOf(read), placeOf(read).place].filter(Boolean).join(' · ') || undefined,
-        };
-        for (const turn of read.turns) {
-            if (turn.speaker === 'error') {
-                found.push({ session: read.session, error: apiError(turn.of, turn.at, turn.text, context) });
-                continue;
-            }
-            const said = turn.text.split(' ');
-            if (turn.speaker !== 'rite' || said[1] !== 'halt') continue;
-            found.push({
-                session: read.session,
-                error: madeOnce(turn.of, { severity: 'error', context, title: `rite ${said[0]} halted`, why: said.length > 2 ? `code ${said[2]}` : '' }),
-            });
-        }
-    }
-    return found;
-}
-
-// What failed on the node's side of Ground: ci.watch itself, and a push or a
-// run it concluded unwell, with each workflow that did not succeed.
-function errorsOf(done: Does): Failed[] {
-    const failed = done.failed.map(failure => ({
-        session: '',
-        error: madeOnce(`failed:${failure.execution_id}:${failure.at}`, {
-            severity: 'error',
-            context: { surface: 'QNTX', region: `ci.watch ${failure.execution_id}` },
-            title: 'ci.watch failed', why: failure.error,
-        }),
-    }));
-    const unwell = done.news.filter(news => !news.waiting && news.symbol !== '+').map(news => ({
-        session: '',
-        error: madeOnce(`news:${news.id}`, {
-            severity: 'error',
-            context: { surface: 'QNTX', region: 'left on the status line' },
-            title: `${news.name} ${news.note}`,
-            why: (news.workflows ?? [])
-                .filter(workflow => workflow.conclusion !== 'success' && workflow.conclusion !== 'skipped')
-                .map(workflow => `${workflow.name}: ${workflow.conclusion} ${workflow.url}`).join('\n'),
-        }),
-    }));
-    return [...failed, ...unwell];
-}
-
-// One failure in the core: when it happened, the session to open when it has
-// one, and the failure itself through the one render (components/sacred.ts).
-function errorEntry(failed: Failed, onChoose: (session: string) => void): HTMLElement {
-    const entry = sacredEntry(failed.error);
-    const head = make('div', 'gr-err-when', when(failed.error.at));
-    if (failed.session) {
-        const open = make('button', 'gr-err-open', `open session ${failed.session.substring(0, 8)}`);
-        open.addEventListener('click', () => { onChoose(failed.session); });
-        head.appendChild(open);
-    }
-    entry.prepend(head);
-    return entry;
-}
-
 // How wide an agent's cloud is drawn: wider the more it flew, by the root of the count.
 function cloudWide(count: number): number {
     return Math.min(120, 52 + Math.round(Math.sqrt(count) * 14));
@@ -656,7 +583,7 @@ function cometHit(c: Comet, head: Head, onChoose: (c: Comet) => void): HTMLEleme
 }
 
 /** Exported for tests: the whole picture drawn into body, every stratum in order. */
-export function drawGround(body: HTMLElement, onComet: (c: Comet) => void = openCometElement): GroundScene {
+export function drawGround(body: HTMLElement, onComet: (c: Comet) => void = openCometElement, onErrors: () => void = openSacredErrorElement): GroundScene {
     // Real once the node's own row names a scry among its plugins.
     const scry = stratum('scry gr-unreal', 'Scry', 'the nebula', nebula());
     const inferring = make('div', 'gr-told');
@@ -717,16 +644,12 @@ export function drawGround(body: HTMLElement, onComet: (c: Comet) => void = open
     sessions.appendChild(make('div', 'tr-said', 'Reading the sessions Ground recorded here…'));
     deep.body.append(sessions, limit('Ground streams no project and no scope. A place here is the last two directories of the repo, or of where the session began, so a worktree is a place of its own.'));
 
-    // The core, under everything: what failed, each one whole.
+    // "AT THE BOTTOM OF THE GROUND ELEMENT IS FIERY RED ERROR RED FATAL RED HIGH ENTROPY MADNESS"
+    // "and ground at the bottom can simply link to it"
     const fire = stratum('core', 'Errors', 'sacred', seam(13));
-    const sacred = make('div', 'gr-sacred');
-    const unburnt = make('div', 'tr-said', 'Reading for what failed…');
-    fire.body.append(
-        sacred,
-        unburnt,
-        limit('Ground writes its own errors as immediate:exec-result rows, the same row an exec\'s result is, and nothing typed tells one from the other: no transcript reads them. Each also goes to Sentry.'),
-        limit('A tool that failed reaches QNTX as PostToolUseFailure, and no transcript reads it. No row here names a severity, so each is drawn as an error.'),
-    );
+    const opens = make('button', 'gr-err-open', 'open the Sacred Error element');
+    opens.addEventListener('click', () => { onErrors(); });
+    fire.body.append(opens, limit('What failed is drawn in the Sacred Error element, each one whole, and not here.'));
     fire.section.appendChild(core());
 
     body.replaceChildren(scry.section, stars.section, fall.section, sky.section, surface.section, under.section, rites.section, deep.section, fire.section);
@@ -765,7 +688,6 @@ export function drawGround(body: HTMLElement, onComet: (c: Comet) => void = open
         hang(hung, written, lit, hanging, under.slice(0, WRITTEN_AT_MOST));
         unhung.textContent = unsaid.join('\n');
         burrow(done !== null && typeof done !== 'string' ? done.ug : undefined);
-        burn();
     };
 
     // The comets: drawn again only when the node names them differently, so a
@@ -782,34 +704,6 @@ export function drawGround(body: HTMLElement, onComet: (c: Comet) => void = open
         const plate = fall.section.querySelector('svg.gr-plate');
         if (plate) fall.section.replaceChild(drew.svg, plate);
         hits.replaceChildren(...drew.heads.map((head, i) => cometHit(list[i], head, onComet)));
-    };
-
-    // What failed, in the sessions read and on the node's own side, newest
-    // first. It is drawn again only when what failed changed.
-    let failedInSessions: Failed[] | null = null;
-    let choose: (session: string) => void = () => {};
-    const burning = new Map<string, HTMLElement>();
-    const burn = () => {
-        if (failedInSessions === null && done === null) return;
-        const onTheNode = done !== null && typeof done !== 'string' ? errorsOf(done) : [];
-        const all = [...(failedInSessions ?? []), ...onTheNode].sort((a, b) => Date.parse(b.error.at) - Date.parse(a.error.at));
-        unburnt.textContent = all.length === 0 ? 'Nothing read here failed: no API error, no halted rite, no failed run.' : '';
-        // One failure is one node for as long as it is read: a new read moves it, and builds nothing again.
-        const kept = new Set<string>();
-        all.forEach((failed, i) => {
-            kept.add(failed.error.id);
-            let entry = burning.get(failed.error.id);
-            if (!entry) {
-                entry = errorEntry(failed, session => { choose(session); });
-                burning.set(failed.error.id, entry);
-            }
-            if (sacred.children[i] !== entry) sacred.insertBefore(entry, sacred.children[i] ?? null);
-        });
-        for (const [id, entry] of burning) {
-            if (kept.has(id)) continue;
-            entry.remove();
-            burning.delete(id);
-        }
     };
 
     // The underground: what the node sees of ug, as lines over time.
@@ -866,9 +760,6 @@ export function drawGround(body: HTMLElement, onComet: (c: Comet) => void = open
             saySky(carried, reads);
             sayAgents(flying, reads);
             sayRuns(runs, reads);
-            failedInSessions = errorsIn(reads);
-            choose = onChoose;
-            burn();
             const walked = reads.filter(read => walkOf(read) !== null || ritesOf(read).length > 0);
             walks.replaceChildren(...walked.map(read => walkRow(read, onChoose)));
             if (walked.length === 0) walks.appendChild(make('div', 'tr-said', 'No session read here was walked by a ritual.'));

@@ -1,5 +1,5 @@
 /**
- * Sacred Error element — what failed, each one whole, in an element of its own.
+ * 「[Opus 5.5] Sacred Error element — what failed, each one whole, in an element of its own.」
  */
 
 // "instead we should not want  it to be owned by the ground element all the way at the bottom, but by its own element"
@@ -18,14 +18,14 @@ import { apiError, madeOnce, sacredEntry, type SacredError } from './components/
 
 export const ELEMENT_ID = 'sacred-error-element';
 
-// One failure, as the Sacred Error it is drawn through, and the session it happened in when it happened in one.
+// 「[Opus 5.5] One failure, as the Sacred Error it is drawn through, and the session it happened in when it happened in one.」
 interface Failed {
     error: SacredError;
     session: string;
 }
 
-// What failed inside the sessions read: an API error that ended a turn, said as
-// the API said it, and a rite that halted, with the code it read.
+// 「[Opus 5.5] What failed inside the sessions read: an API error that ended a turn, said as」
+// 「[Opus 5.5] the API said it, and a rite that halted, with the code it read.」
 function errorsIn(reads: TranscriptRead[]): Failed[] {
     const found: Failed[] = [];
     for (const read of reads) {
@@ -49,8 +49,8 @@ function errorsIn(reads: TranscriptRead[]): Failed[] {
     return found;
 }
 
-// What failed on the node's side of Ground: ci.watch itself, and a push or a
-// run it concluded unwell, with each workflow that did not succeed.
+// 「[Opus 5.5] What failed on the node's side of Ground: ci.watch itself, and a push or a」
+// 「[Opus 5.5] run it concluded unwell, with each workflow that did not succeed.」
 function errorsOf(done: Does): Failed[] {
     const failed = done.failed.map(failure => ({
         session: '',
@@ -74,8 +74,8 @@ function errorsOf(done: Does): Failed[] {
     return [...failed, ...unwell];
 }
 
-// One failure: when it happened, the session to open when it has one, and the
-// failure itself through the one render (components/sacred.ts).
+// 「[Opus 5.5] One failure: when it happened, the session to open when it has one, and the」
+// 「[Opus 5.5] failure itself through the one render (components/sacred.ts).」
 function errorEntry(failed: Failed, onChoose: (session: string) => void): HTMLElement {
     const entry = sacredEntry(failed.error);
     const head = make('div', 'gr-err-when', when(failed.error.at));
@@ -109,20 +109,20 @@ export function drawErrors(body: HTMLElement): SacredErrors {
     fire.section.appendChild(core());
     body.replaceChildren(fire.section);
 
-    // What the node does for Ground, as it last answered: null is not answered yet, a string is why not.
+    // 「[Opus 5.5] What the node does for Ground, as it last answered: null is not answered yet, a string is why not.」
     let done: Does | string | null = null;
     let failedInSessions: Failed[] | null = null;
     let choose: (session: string) => void = () => {};
     const burning = new Map<string, HTMLElement>();
 
-    // What failed, in the sessions read and on the node's own side, newest
-    // first. It is drawn again only when what failed changed.
+    // 「[Opus 5.5] What failed, in the sessions read and on the node's own side, newest」
+    // 「[Opus 5.5] first. It is drawn again only when what failed changed.」
     const burn = () => {
         if (failedInSessions === null && done === null) return;
         const onTheNode = done !== null && typeof done !== 'string' ? errorsOf(done) : [];
         const all = [...(failedInSessions ?? []), ...onTheNode].sort((a, b) => Date.parse(b.error.at) - Date.parse(a.error.at));
         unburnt.textContent = all.length === 0 ? 'Nothing read here failed: no API error, no halted rite, no failed run.' : '';
-        // One failure is one node for as long as it is read: a new read moves it, and builds nothing again.
+        // 「[Opus 5.5] One failure is one node for as long as it is read: a new read moves it, and builds nothing again.」
         const kept = new Set<string>();
         all.forEach((failed, i) => {
             kept.add(failed.error.id);
@@ -157,12 +157,12 @@ export function drawErrors(body: HTMLElement): SacredErrors {
     };
 }
 
-// ─── Element ──────────────────────────────────────────────────
+// 「[Opus 5.5] ─── Element ──────────────────────────────────────────────────」
 
-// As often as Ground asks the node what it does for Ground.
+// 「[Opus 5.5] As often as Ground asks the node what it does for Ground.」
 const ASK_EVERY_MS = 5000;
 
-// One Sacred Error element, so one follower of the node.
+// 「[Opus 5.5] One Sacred Error element, so one follower of the node.」
 let following: ReturnType<typeof setInterval> | null = null;
 
 function followNode(body: HTMLElement, errors: SacredErrors): void {
@@ -179,7 +179,7 @@ function followNode(body: HTMLElement, errors: SacredErrors): void {
     following = setInterval(() => { if (body.isConnected && !document.hidden) ask(); }, ASK_EVERY_MS);
 }
 
-// Who this is for: whoever reaches these (audience.ts).
+// 「[Opus 5.5] Who this is for: whoever reaches these (audience.ts).」
 export const needs = ['/am/ground', '/api/transcripts'] as const;
 
 export function createSacredErrorElement(): Element {

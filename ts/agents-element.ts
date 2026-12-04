@@ -52,7 +52,12 @@ export function harnessesIn(answer: AmAnswer): Harness[] {
  * What the agent offers now, and the harnesses still arriving: named by the
  * node, not offered until their binary has arrived.
  */
-export interface Offered { harnesses: Harness[]; arriving: string[] }
+export interface Offered {
+    harnesses: Harness[]; arriving: string[];
+    // 「[Opus 5.5] What the node said of the agent in every harness, asked so: who answers in each is in it.」
+    // "Already answered it?"
+    said?: AmAnswer;
+}
 
 // "My recommendation is that the node also says which harnesses are still
 // downloading, and the page asks again only while that list isn't empty."
@@ -64,7 +69,7 @@ const ARRIVING_MS = 5000;
 export function offeredBy(agent: Reachable, ask: <T>(path: string) => Promise<T> = apiJson): Promise<Offered> {
     // The namespace agent's am takes a harness still: its claude is where it is set and signed in.
     if (agent.kind === 'namespace') return Promise.resolve({ harnesses: ['claude', 'pi', 'codex'], arriving: [] });
-    return ask<AmAnswer>(agent.at).then(answer => ({ harnesses: harnessesIn(answer), arriving: answer.arriving ?? [] }));
+    return ask<AmAnswer>(agent.at).then(answer => ({ harnesses: harnessesIn(answer), arriving: answer.arriving ?? [], said: answer }));
 }
 
 // Who the Node Agent is in Pi (pi am), and what it answered there (pi say).
@@ -160,14 +165,20 @@ export function codexAsSaid(said: CodexSaid): ClaudeSaid {
 export interface AmAnswer { claude?: ClaudeAm | null; pi?: PiAm | null; codex?: CodexAm | null; agy?: AgyAm | null; arriving?: string[] }
 interface SaidAnswer { claude?: ClaudeSaid | null; pi?: PiSaid | null; codex?: CodexSaid | null; agy?: AgySaid | null }
 
-/** One agent at its path, in one harness, as the chat asks it. */
-export function agentIn(at: string, harness: Harness, unwrap: (answer: unknown) => AmAnswer = a => a as AmAnswer): NodeAgent {
+/** Who answers in harness, from what am said of the agent; undefined when it said nothing of that harness. */
+export function amIn(is: AmAnswer, harness: Harness): ClaudeAm | undefined {
+    if (harness === 'pi' && is.pi) return piAsAm(is.pi);
+    if (harness === 'codex' && is.codex) return codexAsAm(is.codex);
+    if (harness === 'agy' && is.agy) return agyAsAm(is.agy);
+    if (harness === 'claude' && is.claude) return is.claude;
+    return undefined;
+}
+
+/** One agent at its path, in one harness, as the chat asks it. What the node already said of it, said, is not asked again. */
+export function agentIn(at: string, harness: Harness, unwrap: (answer: unknown) => AmAnswer = a => a as AmAnswer, said?: AmAnswer): NodeAgent {
     const amOf = (answer: unknown): ClaudeAm => {
-        const is = unwrap(answer);
-        if (harness === 'pi' && is.pi) return piAsAm(is.pi);
-        if (harness === 'codex' && is.codex) return codexAsAm(is.codex);
-        if (harness === 'agy' && is.agy) return agyAsAm(is.agy);
-        if (harness === 'claude' && is.claude) return is.claude;
+        const is = amIn(unwrap(answer), harness);
+        if (is) return is;
         throw new Error(`${at} answers for no ${harness}`);
     };
     const saidOf = (answer: SaidAnswer): ClaudeSaid => {
@@ -192,7 +203,7 @@ export function agentIn(at: string, harness: Harness, unwrap: (answer: unknown) 
         ...(at === NODE_AGENT_AT ? {
             collected: theNodeAgentsOwn.collected,
             // The batch is the Node Agent's own, by the DID it has in Claude Code, which another harness's am does not say.
-            collectedFor: () => apiJson<unknown>(`${at}?harness=claude`).then(answer => unwrap(answer).claude?.did ?? ''),
+            collectedFor: () => said?.claude?.did ? Promise.resolve(said.claude.did) : apiJson<unknown>(`${at}?harness=claude`).then(answer => unwrap(answer).claude?.did ?? ''),
         } : {}),
         ...(at === NODE_AGENT_AT && harness === 'claude' ? { stop: theNodeAgentsOwn.stop } : {}),
     };
@@ -269,7 +280,7 @@ export async function reachableAgents(namespace: string, ask: <T>(path: string) 
  */
 export function drawAgentChat(
     body: HTMLElement, agent: Reachable,
-    chatOf: (agent: Reachable, harness: Harness) => NodeAgent = (a, h) => agentIn(a.at, h, a.unwrap),
+    chatOf: (agent: Reachable, harness: Harness, said?: AmAnswer) => NodeAgent = (a, h, said) => agentIn(a.at, h, a.unwrap, said),
     offered: (agent: Reachable) => Promise<Offered> = offeredBy,
     arrivingMs = ARRIVING_MS,
 ): () => void {
@@ -281,7 +292,9 @@ export function drawAgentChat(
     // The first harness the node offers it in, until another is pressed.
     let chosen: Harness | undefined;
 
-    const draw = () => {
+    // 「[Opus 5.5] said is the answer the tabs were just drawn from: the chat drawn with it does not ask who answers again.」
+    // 「[Opus 5.5] A tab pressed later asks: what was said then may no longer be so.」
+    const draw = (said?: AmAnswer) => {
         settle();
         const harness = chosen;
         if (!harness) return;
@@ -292,7 +305,8 @@ export function drawAgentChat(
             settle = drawNamespaceAgent(talk, namespace, agentOf(namespace));
             return;
         }
-        settle = drawClaude(talk, chatOf(agent, harness));
+        const known = said ? amIn(said, harness) : undefined;
+        settle = drawClaude(talk, chatOf(agent, harness, said), undefined, known ? { am: known } : {});
         const says = talk.querySelector<HTMLTextAreaElement>('.claude-says');
         if (says) says.placeholder = `Say something to ${agent.called}`;
     };
@@ -337,7 +351,7 @@ export function drawAgentChat(
     // 「[Opus 5.5] One wait from the first ask until a chat is drawn or nothing more is coming: asking again is the same wait.」
     let arrived: (() => void) | undefined;
     let stillComing = false;
-    const ask = () => { arrived ??= waitingOn(talk, 'harnesses'); stillComing = false; return offered(agent).then(({ harnesses, arriving }) => {
+    const ask = () => { arrived ??= waitingOn(talk, 'harnesses'); stillComing = false; return offered(agent).then(({ harnesses, arriving, said }) => {
         if (gone) return;
         // Each answer is what is offered now: a tab no longer offered goes.
         for (const tab of tabs.querySelectorAll<HTMLElement>('.agents-tab')) {
@@ -358,7 +372,7 @@ export function drawAgentChat(
         }
         if (!chosen && harnesses.length > 0) {
             chosen = harnesses[0];
-            draw();
+            draw(said);
         } else if (!chosen) {
             const note = part('div', 'agents-arriving');
             note.textContent = arriving.length > 0 ? `${arriving.join(', ')} still arriving` : `${agent.called} is offered in no harness`;

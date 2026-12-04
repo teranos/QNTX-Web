@@ -245,7 +245,7 @@ function wordsOf(err: unknown): string {
  * The Node Agent drawn into body: who it is, its session, and where something
  * is said to it. What it gives back stops reading a turn that is going.
  */
-export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: number = FOLLOW_MS, opening: { image?: Blob } = {}): () => void {
+export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: number = FOLLOW_MS, opening: { image?: Blob; am?: ClaudeAm } = {}): () => void {
     const who = part('div', 'claude-who');
     who.textContent = 'Asking the node who answers…';
     const session = part('div', 'claude-session');
@@ -675,7 +675,8 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     });
 
     const answered = waitingOn(who, 'who answers');
-    node.am()
+    // 「[Opus 5.5] Who answers, when whoever drew this chat was already told: asked again, it is asked twice.」
+    (opening.am ? Promise.resolve(opening.am) : node.am())
         .then(is => {
             // "No need to show did key to user"
             who.textContent = [is.model, is.effort, is.not_ready].filter(Boolean).join('  ');

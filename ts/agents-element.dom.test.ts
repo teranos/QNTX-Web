@@ -86,6 +86,21 @@ describe('Agents', () => {
         stop();
     });
 
+    // "Already answered it?"
+    test('the first chat is drawn from what the node said when the tabs asked: who answers is not asked again, a tab pressed later asks', async () => {
+        const { drawAgentChat } = await import('./agents-element');
+        const body = document.createElement('div');
+        const ams: Harness[] = [];
+        const counting = (agent: Reachable, harness: Harness): NodeAgent => ({ ...chatOf(agent, harness), am: () => { ams.push(harness); return Promise.resolve({ ...am, model: `${harness}-model` }); } });
+        const stop = drawAgentChat(body, reached[0]!, counting, () => Promise.resolve({ harnesses: ['claude', 'codex'], arriving: [], said: { claude: { ...am, model: 'said-model' }, codex: { did: 'd', model: 'codex-said', gateway: 'g', sandbox: 's', session: '', answering: false } } }));
+        await settled();
+        expect(ams).toEqual([]);
+        body.querySelectorAll<HTMLButtonElement>('.agents-tab')[1]!.click();
+        await settled();
+        expect(ams).toEqual(['codex']);
+        stop();
+    });
+
     test('an agent offered in no harness has no tab, and the node says why where the chat would be', async () => {
         const { drawAgentChat } = await import('./agents-element');
         const body = document.createElement('div');
@@ -102,7 +117,7 @@ describe('Agents', () => {
         expect(harnessesIn({ pi: { did: 'd', model: 'm', thinking: '', gateway: 'g', session: '', answering: false, pi: '', pi_version: '', not_ready: '' } })).toEqual(['pi']);
         const paths: string[] = [];
         const ask = (async (path: string) => { paths.push(path); return { claude: am }; }) as <T>(path: string) => Promise<T>;
-        expect(await offeredBy(reached[0]!, ask)).toEqual({ harnesses: ['claude'], arriving: [] });
+        expect(await offeredBy(reached[0]!, ask)).toEqual({ harnesses: ['claude'], arriving: [], said: { claude: am } });
         expect(paths).toEqual(['/api/agent']);
         expect(harnessesIn({ claude: am, arriving: ['pi'] })).toEqual(['claude']);
     });

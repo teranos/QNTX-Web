@@ -1,7 +1,7 @@
 /**
- * Sacred Error element — what failed, each one whole, in an element of its own.
+ * 「[Opus 5.5] Sacred Error element — what failed, each one whole, in an element of its own.」
  *
- * Personas: Tim (happy path), Spike (edge cases), Jenny (complex scenarios).
+ * 「[Opus 5.5] Personas: Tim (happy path), Spike (edge cases), Jenny (complex scenarios).」
  */
 
 import { describe, test, expect } from 'bun:test';
@@ -51,7 +51,7 @@ function drawn() {
     return { body, errors: drawErrors(body) };
 }
 
-// What the one render drew of each failure: its title, and every line it says why and where in.
+// 「[Opus 5.5] What the one render drew of each failure: its title, and every line it says why and where in.」
 const blocks = (body: HTMLElement) => [...body.querySelectorAll<HTMLElement>('.gr-core sacred-error')];
 const titles = (body: HTMLElement) => blocks(body).map(block => block.shadowRoot?.querySelector('.title')?.textContent);
 const whys = (body: HTMLElement) => blocks(body).flatMap(block => [...(block.shadowRoot?.querySelectorAll('.why') ?? [])].map(why => why.textContent));
@@ -97,7 +97,7 @@ describe('Sacred Error - Tim', () => {
 });
 
 describe('Sacred Error - Spike', () => {
-    // Spike: nothing failing is said, not left as an empty fire.
+    // 「[Opus 5.5] Spike: nothing failing is said, not left as an empty fire.」
     test('nothing failed is said', () => {
         const { body, errors } = drawn();
         errors.read([held], () => {});
@@ -106,14 +106,14 @@ describe('Sacred Error - Spike', () => {
         expect(body.querySelector('.gr-core')?.textContent).toContain('Nothing read here failed');
     });
 
-    // Spike: the core is drawn and carries its limitations before anything is read.
+    // 「[Opus 5.5] Spike: the core is drawn and carries its limitations before anything is read.」
     test('the core has its plate and says what it cannot', () => {
         const { body } = drawn();
         expect(body.querySelector('.gr-core svg.gr-plate')).not.toBeNull();
         expect(body.querySelectorAll('.gr-core .gr-limit')).toHaveLength(2);
     });
 
-    // Spike: a node that did not answer leaves no failure of its last answer burning.
+    // 「[Opus 5.5] Spike: a node that did not answer leaves no failure of its last answer burning.」
     test('no failure outlives the answer it came from', () => {
         const { body, errors } = drawn();
         errors.does(does);
@@ -124,7 +124,7 @@ describe('Sacred Error - Spike', () => {
 });
 
 describe('Sacred Error - Jenny', () => {
-    // Jenny: a failure read again is the node it already was.
+    // 「[Opus 5.5] Jenny: a failure read again is the node it already was.」
     test('what failed is not drawn again while nothing new fails', () => {
         const { body, errors } = drawn();
         errors.read([failing], () => {});

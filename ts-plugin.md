@@ -20,7 +20,7 @@ QNTX needs to render canvas snapshots server-side for automated Bluesky posts an
 
 **Pattern:** Same as Next.js/Remix SSR - one codebase, multiple runtimes.
 
-## 「[Sonnet 5.5] Architecture」
+## 「[Fable 5.1] Architecture」
 
 ```
 ┌─────────────────────────────────────────────────────┐

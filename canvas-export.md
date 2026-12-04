@@ -488,7 +488,7 @@ Integration with deployment platforms (Vercel, Netlify, GitHub Pages).
 
 ---
 
-## 「[Opus 5] Timeline」
+## 「[Opus 5.5] Timeline」
 
 - **2026-02-23:** PR #600 - Server-side HTML reconstruction (superseded)
 - **2026-02-25:** PR #620 - Client-side DOM capture (merged)

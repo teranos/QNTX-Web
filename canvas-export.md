@@ -8,7 +8,7 @@ This document traces the evolution of canvas export functionality in QNTX, from 
 
 **Problem:** QNTX learns from user patterns and generates LLM-augmented Bluesky posts. These posts should include a link to "the canvas as it was at that moment" for transparency and provenance.
 
-**Requirements:**
+「[Opus 5.5] **Requirements:**」
 - Server-initiated (no user interaction)
 - Captures canvas state at posting time
 - Permanent, immutable snapshot (IPFS)
@@ -17,13 +17,13 @@ This document traces the evolution of canvas export functionality in QNTX, from 
 **Example flow:**
 ```
 QNTX detects pattern in user's work
-  ↓
+  「[Opus 5.5] ↓」
 LLM generates insight: "You're building a recursive type system"
-  ↓
+  「[Opus 5.5] ↓」
 Server creates Bluesky post:
   "You're building a recursive type system 🧠
    Canvas snapshot: https://ipfs.io/ipfs/Qm..."
-  ↓
+  「[Opus 5.5] ↓」
 Link shows frozen canvas state - notes, code, connections
 ```
 
@@ -61,7 +61,7 @@ This requires **server-side rendering** because the server is creating the post.
 - Builds self-contained HTML
 - Sends to server which writes to disk
 
-**Files:**
+「[Opus 5.5] **Files:**」
 - `web/ts/api/canvas-export.ts` - DOM capture + CSS extraction
 - `web/ts/components/element/manifestations/canvas-expanded.ts` - Export button
 - `element/handlers/canvas.go` - HandleExportDOM endpoint
@@ -110,7 +110,7 @@ function Canvas({ elements }) {
             {elements.map(e => <Element key={e.id} {...e} />)}
         </div>
     );
-}
+「[Opus 5.5] }」
 
 // Server: const html = renderToString(<Canvas elements={data} />)
 // Client: ReactDOM.render(<Canvas elements={data} />, root)
@@ -126,12 +126,12 @@ export function buildCanvasWorkspace(
     canvasId: string,
     elements: Element[],
     document: Document // Injected: browser or jsdom
-): HTMLElement {
+「[Opus 5] ): HTMLElement {」
     const workspace = document.createElement('div');
     workspace.className = 'canvas-workspace';
     // ... canvas building logic
     return workspace;
-}
+「[Opus 5.5] }」
 
 // Browser usage
 const workspace = buildCanvasWorkspace(id, elements, window.document);
@@ -150,7 +150,7 @@ const html = workspace.outerHTML;
 
 See [ts-plugin.md](ts-plugin.md) for full implementation plan.
 
-**Vision:**
+「[Opus 5.5] **Vision:**」
 ```
 ┌─────────────────────────────────────────────────┐
 │ QNTX Server                                     │
@@ -182,20 +182,20 @@ See [ts-plugin.md](ts-plugin.md) for full implementation plan.
 **Demo/showcase:**
 ```
 User creates impressive canvas
-  ↓
+  「[Opus 5.5] ↓」
 Clicks Export button
-  ↓
+  「[Opus 5.5] ↓」
 HTML saved to docs/demo/index.html
-  ↓
+  「[Opus 5.5] ↓」
 Deploys to GitHub Pages
 ```
 
 **Manual sharing:**
 ```
 User wants to share canvas with colleague
-  ↓
+  「[Opus 5.5] ↓」
 Exports to HTML
-  ↓
+  「[Opus 5.5] ↓」
 Emails file or hosts on web server
 ```
 
@@ -204,38 +204,38 @@ Emails file or hosts on web server
 **Automated Bluesky posts:**
 ```
 QNTX detects interesting pattern
-  ↓
+  「[Opus 5.5] ↓」
 LLM generates insight
-  ↓
+  「[Opus 5.5] ↓」
 Server calls canvas-renderer plugin
-  ↓
+  「[Opus 5.5] ↓」
 Plugin renders canvas HTML
-  ↓
+  「[Opus 5.5] ↓」
 Pin to IPFS → permanent link
-  ↓
+  「[Opus 5.5] ↓」
 Post to Bluesky with IPFS link
 ```
 
 **Site builder:**
 ```
 User arranges elements as website layout
-  ↓
+  「[Opus 5.5] ↓」
 Exports multiple canvases (pages)
-  ↓
+  「[Opus 5.5] ↓」
 Plugin generates site:
   - index.html (home canvas)
   - about.html (about canvas)
   - Navigation between pages
-  ↓
+  「[Opus 5.5] ↓」
 Deploy to Vercel/Netlify
 ```
 
 **Documentation generation:**
 ```
 User creates canvas with code + diagrams
-  ↓
+  「[Opus 5.5] ↓」
 Server renders nightly snapshots
-  ↓
+  「[Opus 5.5] ↓」
 Builds versioned documentation site
 ```
 
@@ -248,7 +248,7 @@ Builds versioned documentation site
 ```
 ┌──────────┐
 │ Browser  │
-│          │
+「[Opus 5.5] │          │」
 │ Canvas   │───► DOM Capture ───► HTML + CSS
 │ (Live)   │
 └──────────┘
@@ -273,21 +273,21 @@ Builds versioned documentation site
 ```
 ┌──────────┐
 │ Server   │
-│          │
+「[Opus 5.5] │          │」
 │ Trigger  │───► POST /api/canvas/snapshot
 │ (Bluesky)│
 └──────────┘
      │
      ↓
-┌─────────────────────┐
+「[Opus 5[1m]] ┌─────────────────────┐」
 │ TS Plugin           │
-│                     │
+「[Opus 5.5] │                     │」
 │ 1. Load elements    │
 │ 2. Build canvas     │
 │    (shared TS code) │
 │ 3. Render to HTML   │
 │    (jsdom)          │
-└─────────────────────┘
+「[Opus 5[1m]] └─────────────────────┘」
      │
      ↓
    HTML ───► Pin to IPFS ───► Return URL
@@ -325,7 +325,7 @@ Same HTML output from both paths.
 **What it became:**
 A site builder where canvases are pages and elements are content.
 
-**Example:**
+「[Opus 5.5] **Example:**」
 ```
 Canvas 1 (home.qntx):
   - Note element: "Welcome to my site"
@@ -360,14 +360,14 @@ Export → Static site:
 **Solution:** Place critical layout CSS *after* captured CSS:
 
 ```html
-<style>
+「[Opus 5[1m]] <style>」
 /* Captured from document.styleSheets */
 body { font-family: system-ui; margin: 0; }
 
 /* Critical overrides - must come last */
 html, body { width: 100%; height: 100%; overflow: hidden; }
 body { display: flex !important; flex-direction: column !important; }
-</style>
+「[Opus 5[1m]] </style>」
 ```
 
 **Lesson:** CSS cascade order matters. Layout styles need `!important` to win.
@@ -401,7 +401,7 @@ func (h *CanvasHandler) HandleExportDOM(w http.ResponseWriter, r *http.Request) 
         return
     }
     // ...
-}
+「[Opus 5.5] }」
 ```
 
 **Why:** Export is for demos/showcases, not production. Prevents accidental use in real deployments.
@@ -428,7 +428,7 @@ interface SiteExport {
         to: string;   // canvas ID
         label: string;
     }[];
-}
+「[Opus 5.5] }」
 ```
 
 ### SEO Metadata
@@ -436,12 +436,12 @@ interface SiteExport {
 **Goal:** Add metadata to exported HTML for search engines.
 
 ```html
-<head>
+「[Opus 5[1m]] <head>」
 <meta name="description" content="...">
 <meta property="og:title" content="...">
 <meta property="og:image" content="...">
 <link rel="canonical" href="...">
-</head>
+「[Opus 5[1m]] </head>」
 ```
 
 Source: Element attributes or canvas metadata.
@@ -450,7 +450,7 @@ Source: Element attributes or canvas metadata.
 
 **Goal:** Provide starter canvases for common site types.
 
-Templates:
+「[Opus 5.5[1m]] Templates:」
 - **Portfolio** - Project cards, about section, contact
 - **Blog** - Post list, individual post layout
 - **Documentation** - Sidebar navigation, content area
@@ -462,7 +462,7 @@ Each template is a pre-configured canvas with placeholder elements.
 
 **Goal:** Make exported canvases adapt to screen sizes.
 
-Options:
+「[Opus 5.5] Options:」
 1. **Fixed aspect ratio** - Canvas scales but maintains layout
 2. **Breakpoints** - Different element positions for mobile/desktop
 3. **Flex/grid** - Convert absolute positioning to flexbox
@@ -488,7 +488,7 @@ Integration with deployment platforms (Vercel, Netlify, GitHub Pages).
 
 ---
 
-## Timeline
+## 「[Opus 5] Timeline」
 
 - **2026-02-23:** PR #600 - Server-side HTML reconstruction (superseded)
 - **2026-02-25:** PR #620 - Client-side DOM capture (merged)

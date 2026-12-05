@@ -1,5 +1,5 @@
 /**
- * Sacred Error element — what failed, by who sent it, each one opened whole.
+ * 「[Opus 5.5] Sacred Error element — what failed, by who sent it, each one opened whole.」
  */
 
 // "instead we should not want  it to be owned by the ground element all the way at the bottom, but by its own element"
@@ -23,7 +23,7 @@ import { relative } from './span';
 
 export const ELEMENT_ID = 'sacred-error-element';
 
-// How far back every line is drawn: as long as the node keeps an error.
+// 「[Opus 5.5] How far back every line is drawn: as long as the node keeps an error.」
 const KEPT_FOR_MS = 7 * 86_400_000;
 
 /** One different error, as the element draws it. */
@@ -47,7 +47,7 @@ export interface Failure {
     session?: string;
 }
 
-// One row of GET /api/errors (server/errors_kept.go errorKept).
+// 「[Opus 5.5] One row of GET /api/errors (server/errors_kept.go errorKept).」
 export interface Kept {
     key: string;
     count: number;
@@ -63,13 +63,13 @@ function text(value: unknown): string {
     return typeof value === 'string' ? value : '';
 }
 
-// The severity in either shape: `warn` before error.proto, `SEVERITY_WARN` in it.
+// 「[Opus 5.5] The severity in either shape: `warn` before error.proto, `SEVERITY_WARN` in it.」
 function severityOf(said: string): string {
     const plain = said.toLowerCase().replace(/^severity_/, '');
     return ['info', 'warn', 'error', 'panic'].includes(plain) ? plain : 'error';
 }
 
-// The Error in either shape sacred-error writes: the one before error.proto, or the one of it.
+// 「[Opus 5.5] The Error in either shape sacred-error writes: the one before error.proto, or the one of it.」
 function linksOf(error: Record<string, unknown>): Link[] {
     return Array.isArray(error.chain) ? (error.chain as Link[]) : [];
 }
@@ -94,7 +94,7 @@ export function fromKept(kept: Kept): Failure {
     };
 }
 
-// The hour a moment falls in, as the node keys one.
+// 「[Opus 5.5] The hour a moment falls in, as the node keys one.」
 function hourOf(at: string): string {
     return new Date(Date.parse(at)).toISOString().slice(0, 13);
 }
@@ -144,7 +144,7 @@ export function failedForGround(done: Does): Failure[] {
     return [...failed, ...unwell];
 }
 
-// ─── Drawing ──────────────────────────────────────────────────
+// 「[Opus 5.5] ─── Drawing ──────────────────────────────────────────────────」
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, said = ''): HTMLElementTagNameMap[K] {
     const el = document.createElement(tag);
@@ -153,12 +153,12 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, 
     return el;
 }
 
-// The last seven days, by the hour.
+// 「[Opus 5.5] The last seven days, by the hour.」
 function week(now: number): Span {
     return { start: now - KEPT_FOR_MS, end: now, unit: 'hour' };
 }
 
-// A line of how often, over the week; wide fills what holds it.
+// 「[Opus 5.5] A line of how often, over the week; wide fills what holds it.」
 function line(name: string, hours: Record<string, number>, now: number, wide: boolean): HTMLElement {
     const span = week(now);
     const seen = seenOver(name, hours);
@@ -166,7 +166,7 @@ function line(name: string, hours: Record<string, number>, now: number, wide: bo
     holder.innerHTML = renderSparkline(seriesOf(seen.times, span, seen.weights), labelsOf(span), name);
     const svg = holder.querySelector('svg');
     if (svg) {
-        // The shared line is drawn 80 by 16; here it is as wide as its place, its stroke as thin as it was.
+        // 「[Opus 5.5] The shared line is drawn 80 by 16; here it is as wide as its place, its stroke as thin as it was.」
         svg.removeAttribute('style');
         svg.setAttribute('preserveAspectRatio', 'none');
         svg.querySelector('polyline')?.setAttribute('vector-effect', 'non-scaling-stroke');
@@ -205,14 +205,14 @@ export function drawErrors(body: HTMLElement, now: () => number = Date.now): Sac
     let fromSessions: Failure[] = [];
     let said: string[] = [];
     let choose: (session: string) => void = () => {};
-    // Which project is shown alone, and which error is open: nothing is everything, and the list.
+    // 「[Opus 5.5] Which project is shown alone, and which error is open: nothing is everything, and the list.」
     let only: string | null = null;
     let open: string | null = null;
 
     const all = () => [...fromNode, ...fromGround, ...fromSessions]
         .sort((a, b) => Date.parse(b.last) - Date.parse(a.last));
 
-    // Drawn again only when what it shows changed, so a line being read is not drawn from under the reader.
+    // 「[Opus 5.5] Drawn again only when what it shows changed, so a line being read is not drawn from under the reader.」
     let drawn = '';
     const draw = () => {
         const failures = all();
@@ -232,7 +232,7 @@ export function drawErrors(body: HTMLElement, now: () => number = Date.now): Sac
         for (const [project, of] of [...projects].sort((a, b) => a[0].localeCompare(b[0]))) {
             const row = make('button', 'se-project');
             row.type = 'button';
-            // A row of the list that is pressed, as wide as the list: its box is its own (elements fit.ts).
+            // 「[Opus 5.5] A row of the list that is pressed, as wide as the list: its box is its own (elements fit.ts).」
             row.dataset.ownBox = '';
             row.classList.toggle('se-only', only === project);
             row.classList.toggle('se-other', only !== null && only !== project);
@@ -278,13 +278,13 @@ export function drawErrors(body: HTMLElement, now: () => number = Date.now): Sac
             opens.addEventListener('click', () => { choose(session); });
             view.appendChild(opens);
         }
-        // Under what it says: the row that was pressed stands where the words are now, so the
-        // pointer that opened it rests on them, and the line's tooltip covers nothing.
+        // 「[Opus 5.5] Under what it says: the row that was pressed stands where the words are now, so the」
+        // 「[Opus 5.5] pointer that opened it rests on them, and the line's tooltip covers nothing.」
         view.appendChild(line(f.title, f.hours, now(), true));
         return view;
     };
 
-    // What could not be read is said below the list, one line for each.
+    // 「[Opus 5.5] What could not be read is said below the list, one line for each.」
     let unkeptWhy = '';
     let undoneWhy = '';
     const resay = () => {
@@ -302,12 +302,12 @@ export function drawErrors(body: HTMLElement, now: () => number = Date.now): Sac
     };
 }
 
-// ─── Element ──────────────────────────────────────────────────
+// 「[Opus 5.5] ─── Element ──────────────────────────────────────────────────」
 
-// As often as Ground asks the node what it does for Ground.
+// 「[Opus 5.5] As often as Ground asks the node what it does for Ground.」
 const ASK_EVERY_MS = 5000;
 
-// One Sacred Error element, so one follower of the node.
+// 「[Opus 5.5] One Sacred Error element, so one follower of the node.」
 let following: ReturnType<typeof setInterval> | null = null;
 
 function followNode(body: HTMLElement, errors: SacredErrors): void {
@@ -330,7 +330,7 @@ function followNode(body: HTMLElement, errors: SacredErrors): void {
     following = setInterval(() => { if (body.isConnected && !document.hidden) ask(); }, ASK_EVERY_MS);
 }
 
-// Who this is for: whoever reaches these (audience.ts).
+// 「[Opus 5.5] Who this is for: whoever reaches these (audience.ts).」
 export const needs = ['/api/errors', '/am/ground', '/api/transcripts'] as const;
 
 export function createSacredErrorElement(): Element {

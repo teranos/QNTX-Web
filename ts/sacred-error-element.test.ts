@@ -1,137 +1,140 @@
 /**
- * Sacred Error element — what failed, each one whole, in an element of its own.
+ * Sacred Error element — what failed, by who sent it, each one opened whole.
  *
  * Personas: Tim (happy path), Spike (edge cases), Jenny (complex scenarios).
  */
 
 import { describe, test, expect } from 'bun:test';
-import { drawErrors } from './sacred-error-element';
+import { drawErrors, fromKept, type Kept } from './sacred-error-element';
 import type { Does } from './ground-element';
 import type { TranscriptRead, Turn } from './components/element/transcript-element';
 
-let nth = 0;
+const NOW = Date.parse('2026-12-05T01:30:00Z');
 
-function turn(speaker: string, text: string, of = ''): Turn {
-    nth++;
-    return { at: `2026-10-03T12:00:${String(nth % 60).padStart(2, '0')}Z`, speaker, text, of: of || `a-${nth}` };
+function kept(key: string, source: string, title: string, last: string, count = 1, hours: Record<string, number> = { [last.slice(0, 13)]: count }): Kept {
+    return { key, count, first_seen: last, last_seen: last, hours, error: { id: key, severity: 'warn', context: { surface: 'qntx' }, title, why: `why ${title}`, at: last, source, location: `${source}.go:1` } };
 }
 
-function session(id: string, subjects: string[], turns: Turn[]): TranscriptRead {
-    return {
-        session: id, subjects, turns, folded: 0, model: 'claude-opus-5-5', effort: 'xhigh',
-        started: '2026-10-03T12:00:00Z', ended: '2026-10-03T13:00:00Z',
-    };
-}
-
-const held = session('s-1', ['user/QNTX:main'], [
-    turn('human', 'Build QNTX here'),
-    turn('assistant', 'QNTX builds here.'),
-]);
-
-const said = 'API Error: Unable to connect to API (ENOTFOUND)\n\nRequest ID: req-1';
-const failing = session('s-9', ['grove', 'user/QNTX:main'], [
-    turn('human', 'Performing ritual grove, rite 1 of 3: built. Nothing is asked of you'),
-    turn('rite', 'built halt 2', 'ritual:rite:grove-2:built:9'),
-    turn('error', `server_error: ${said}`, 'ground:payload:StopFailure:9'),
-]);
+const fromQntx = kept('k1', 'qntx', 'no live grant', '2026-12-05T01:00:00Z', 3015, { '2026-12-04T23': 1000, '2026-12-05T00': 2000, '2026-12-05T01': 15 });
+const fromQntxToo = kept('k2', 'qntx', 'no installation', '2026-12-04T20:00:00Z', 2);
+// The Error as error.proto shapes it: who sent it is the first link of its chain.
+const fromLaye: Kept = {
+    key: 'k3', count: 4, first_seen: '2026-12-04T22:00:00Z', last_seen: '2026-12-04T22:00:00Z', hours: { '2026-12-04T22': 4 },
+    error: { id: 'laye-1', severity: 'SEVERITY_ERROR', title: 'the peer did not answer', surface: 'laye', chain: [{ source: 'laye', location: 'etcd.rs:211', message: 'i/o timeout' }] },
+};
 
 const does: Does = {
-    started: '2026-10-03T21:58:00Z',
-    left: 3,
-    watches: [],
-    news: [
-        { id: 'p-2:watching', name: 'ci', note: 'watching main 9f3c1aa 2 runs', symbol: '+', waiting: true, at: '2026-10-03T22:10:00Z', on_row: true },
-        { id: 'p-1:162d82f', name: 'ci', note: 'failure main 162d82f 1/4', symbol: '!', waiting: false, at: '2026-10-03T22:05:00Z', on_row: false },
-    ],
-    failed: [],
+    started: '2026-12-04T21:58:00Z', left: 0, watches: [], news: [],
+    failed: [{ at: '2026-12-04T21:00:00Z', error: 'ci.watch: stopped waiting on main', execution_id: 'rearm:p-0' }],
+};
+
+function turn(speaker: string, text: string, of: string): Turn {
+    return { at: '2026-12-04T19:00:00Z', speaker, text, of };
+}
+
+const failing: TranscriptRead = {
+    session: 's-9-of-a-session', subjects: ['user/QNTX:main'], folded: 0, model: '', effort: '',
+    started: '2026-12-04T18:00:00Z', ended: '2026-12-04T19:30:00Z',
+    turns: [turn('error', 'server_error: API Error: Unable to connect', 'ground:payload:StopFailure:9')],
 };
 
 function drawn() {
     const body = document.createElement('div');
-    return { body, errors: drawErrors(body) };
+    return { body, errors: drawErrors(body, () => NOW) };
 }
 
-// What the one render drew of each failure: its title, and every line it says why and where in.
-const blocks = (body: HTMLElement) => [...body.querySelectorAll<HTMLElement>('.gr-core sacred-error')];
-const titles = (body: HTMLElement) => blocks(body).map(block => block.shadowRoot?.querySelector('.title')?.textContent);
-const whys = (body: HTMLElement) => blocks(body).flatMap(block => [...(block.shadowRoot?.querySelectorAll('.why') ?? [])].map(why => why.textContent));
+const texts = (body: HTMLElement, selector: string) => [...body.querySelectorAll(selector)].map(el => el.textContent ?? '');
 
 describe('Sacred Error - Tim', () => {
-    // "BUT ITS SACRED"
-    test('what failed is said whole, through the one render', () => {
+    // "i care about where an error came from in the same way i do projects in sentry"
+    test('each sender is a line at the top, with how often it failed', () => {
         const { body, errors } = drawn();
-        const chosen: string[] = [];
-        errors.read([held, failing], id => chosen.push(id));
-        errors.does({ ...does, failed: [{ at: '2026-10-03T22:00:00Z', error: 'ci.watch: stopped waiting on main@162d82f: context canceled', execution_id: 'rearm:p-0' }] });
-
-        expect(titles(body)).toContain('server_error');
-        expect(titles(body)).toContain('rite built halted');
-        expect(titles(body)).toContain('ci.watch failed');
-        expect(titles(body)).toContain('ci failure main 162d82f 1/4');
-        expect(whys(body)).toContain(said);
-        expect(whys(body)).toContain('code 2');
-        expect(whys(body)).toContain('ci.watch: stopped waiting on main@162d82f: context canceled');
-
-        const opens = [...body.querySelectorAll<HTMLElement>('.gr-core .gr-err-open')];
-        expect(opens.map(open => open.textContent)).toEqual(['open session s-9', 'open session s-9']);
-        opens[0].click();
-        expect(chosen).toEqual(['s-9']);
+        errors.kept([fromQntx, fromQntxToo, fromLaye]);
+        expect(texts(body, '.se-project-name')).toEqual(['laye', 'qntx']);
+        expect(texts(body, '.se-project .se-count')).toEqual(['4×', '3,017×']);
+        expect(body.querySelectorAll('.se-project .se-spark svg')).toHaveLength(2);
     });
 
-    // "YES, TAKE SACRED-ERROR'S OWN RENDER"
-    test('a failure dismissed is hidden, and brought back', () => {
+    // "i do not believe we need to say error, why, where, at, a million times."
+    test('a row is what failed and why, with no labels', () => {
         const { body, errors } = drawn();
-        errors.read([failing], () => {});
-        const block = blocks(body)[0];
-        const back = block.parentElement!.querySelector<HTMLElement>('.sacred-back')!;
-        expect(back.hidden).toBe(true);
+        errors.kept([fromQntx]);
+        expect(texts(body, '.se-title')).toEqual(['no live grant']);
+        expect(texts(body, '.se-why')).toEqual(['why no live grant']);
+        expect(texts(body, '.se-when')).toEqual(['3,015× · 30m ago']);
+        expect(body.textContent).not.toContain('error:');
+        expect(body.textContent).not.toContain('qntx.go:1');
+    });
 
-        block.shadowRoot!.querySelector<HTMLElement>('.dismiss')!.click();
-        expect(block.hidden).toBe(true);
-        expect(back.hidden).toBe(false);
+    // "clicking on an error should open it up inside of the view, it becomes the whole element inside of it."
+    // "when opened i want to see the event timeline (as a wide sparkline)"
+    test('an error pressed is the whole element, with its timeline, and goes back', () => {
+        const { body, errors } = drawn();
+        errors.kept([fromQntx, fromLaye]);
+        body.querySelector<HTMLElement>('.se-row')!.click();
+        expect(body.querySelector('.se-open-title')?.textContent).toBe('no live grant');
+        expect(body.querySelector('.se-timeline svg')).not.toBeNull();
+        expect(body.querySelectorAll('.se-row')).toHaveLength(0);
+        expect(body.textContent).toContain('qntx.go:1');
+        body.querySelector<HTMLElement>('.se-back')!.click();
+        expect(body.querySelectorAll('.se-row')).toHaveLength(2);
+    });
 
-        back.click();
-        expect(block.hidden).toBe(false);
-        expect(back.hidden).toBe(true);
+    // "and a big one is being able to filter per dsn sender"
+    test('a sender pressed shows only its errors, and pressed again shows all', () => {
+        const { body, errors } = drawn();
+        errors.kept([fromQntx, fromQntxToo, fromLaye]);
+        const laye = () => [...body.querySelectorAll<HTMLElement>('.se-project')].find(p => p.textContent?.startsWith('laye'))!;
+        laye().click();
+        expect(texts(body, '.se-title')).toEqual(['the peer did not answer']);
+        laye().click();
+        expect(body.querySelectorAll('.se-row')).toHaveLength(3);
     });
 });
 
 describe('Sacred Error - Spike', () => {
-    // Spike: nothing failing is said, not left as an empty fire.
+    // Spike: an Error in the shape before error.proto, and in the shape of it, both name their sender.
+    test('the sender is read from either shape', () => {
+        expect(fromKept(fromQntx).project).toBe('qntx');
+        expect(fromKept(fromLaye).project).toBe('laye');
+        expect(fromKept(fromLaye).why).toBe('i/o timeout');
+    });
+
     test('nothing failed is said', () => {
         const { body, errors } = drawn();
-        errors.read([held], () => {});
-        errors.does({ ...does, news: [does.news[0]] });
-        expect(blocks(body)).toHaveLength(0);
-        expect(body.querySelector('.gr-core')?.textContent).toContain('Nothing read here failed');
+        errors.kept([]);
+        expect(body.textContent).toContain('Nothing failed.');
     });
 
-    // Spike: the core is drawn and carries its limitations before anything is read.
-    test('the core has its plate and says what it cannot', () => {
-        const { body } = drawn();
-        expect(body.querySelector('.gr-core svg.gr-plate')).not.toBeNull();
-        expect(body.querySelectorAll('.gr-core .gr-limit')).toHaveLength(2);
-    });
-
-    // Spike: a node that did not answer leaves no failure of its last answer burning.
-    test('no failure outlives the answer it came from', () => {
+    // Spike: what the node did not answer is said, and nothing of it is drawn.
+    test('an unread answer is said', () => {
         const { body, errors } = drawn();
-        errors.does(does);
-        expect(titles(body)).toEqual(['ci failure main 162d82f 1/4']);
-        errors.undone('/am/ground: HTTP 404');
-        expect(blocks(body)).toHaveLength(0);
+        errors.unkept('/api/errors: HTTP 404');
+        expect(body.textContent).toContain('/api/errors: HTTP 404');
     });
 });
 
 describe('Sacred Error - Jenny', () => {
-    // Jenny: a failure read again is the node it already was.
-    test('what failed is not drawn again while nothing new fails', () => {
+    // Jenny: what Ground found is its own sender, at the time it failed, and opens its session.
+    test('what Ground found is the ground sender', () => {
         const { body, errors } = drawn();
-        errors.read([failing], () => {});
-        const before = [...body.querySelectorAll('.gr-core .sacred-entry')];
-        errors.does({ ...does, news: [does.news[0]] });
-        const after = [...body.querySelectorAll('.gr-core .sacred-entry')];
-        expect(after).toHaveLength(2);
-        after.forEach((entry, i) => expect(entry).toBe(before[i]));
+        const chosen: string[] = [];
+        errors.does(does);
+        errors.read([failing], id => chosen.push(id));
+        expect(texts(body, '.se-project-name')).toEqual(['ground']);
+        expect(texts(body, '.se-title')).toEqual(['ci.watch failed', 'server_error']);
+        expect(texts(body, '.se-when')[0]).toContain('4h');
+        [...body.querySelectorAll<HTMLElement>('.se-row')][1].click();
+        body.querySelectorAll<HTMLElement>('.se-back')[1].click();
+        expect(chosen).toEqual(['s-9-of-a-session']);
+    });
+
+    // Jenny: the same answer again draws nothing again, so a line being read stays.
+    test('an answer that changed nothing is not drawn again', () => {
+        const { body, errors } = drawn();
+        errors.kept([fromQntx]);
+        const before = body.querySelector('.se-row');
+        errors.kept([fromQntx]);
+        expect(body.querySelector('.se-row')).toBe(before);
     });
 });

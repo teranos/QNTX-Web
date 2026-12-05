@@ -31,6 +31,8 @@ export interface Failure {
     key: string;
     /** Who sent it: the source the Error names, as Sentry names a project. */
     project: string;
+    /** How bad it is: info, warn, error or panic, the colour it is drawn in. */
+    severity: string;
     title: string;
     why: string;
     /** Where it happened, and the line of code that said so. */
@@ -61,6 +63,12 @@ function text(value: unknown): string {
     return typeof value === 'string' ? value : '';
 }
 
+// The severity in either shape: `warn` before error.proto, `SEVERITY_WARN` in it.
+function severityOf(said: string): string {
+    const plain = said.toLowerCase().replace(/^severity_/, '');
+    return ['info', 'warn', 'error', 'panic'].includes(plain) ? plain : 'error';
+}
+
 // The Error in either shape sacred-error writes: the one before error.proto, or the one of it.
 function linksOf(error: Record<string, unknown>): Link[] {
     return Array.isArray(error.chain) ? (error.chain as Link[]) : [];
@@ -74,6 +82,7 @@ export function fromKept(kept: Kept): Failure {
     return {
         key: kept.key,
         project: text(e.source) || text(chain[0]?.source) || 'unnamed',
+        severity: severityOf(text(e.severity)),
         title: text(e.title),
         why: text(e.why) || chain.map(link => link.message ?? '').filter(Boolean).join(': '),
         where: [text(context.surface) || text(e.surface), text(context.region) || text(e.region)].filter(Boolean).join(' · '),
@@ -90,8 +99,8 @@ function hourOf(at: string): string {
     return new Date(Date.parse(at)).toISOString().slice(0, 13);
 }
 
-function once(key: string, at: string, f: Omit<Failure, 'key' | 'count' | 'first' | 'last' | 'hours' | 'project'>): Failure {
-    return { key, project: 'ground', count: 1, first: at, last: at, hours: { [hourOf(at)]: 1 }, ...f };
+function once(key: string, at: string, f: Omit<Failure, 'key' | 'count' | 'first' | 'last' | 'hours' | 'project' | 'severity'>): Failure {
+    return { key, project: 'ground', severity: 'error', count: 1, first: at, last: at, hours: { [hourOf(at)]: 1 }, ...f };
 }
 
 /** What failed inside the sessions Ground recorded: an API error that ended a turn, and a rite that halted. */
@@ -240,7 +249,7 @@ export function drawErrors(body: HTMLElement, now: () => number = Date.now): Sac
             row.type = 'button';
             row.dataset.ownBox = '';
             const head = make('span', 'se-head');
-            head.append(make('span', 'se-title', f.title), make('span', 'se-when', `${times(f.count)} · ${relative(Date.parse(f.last), now())}`));
+            head.append(make('span', `se-title se-${f.severity}`, f.title), make('span', 'se-when', `${times(f.count)} · ${relative(Date.parse(f.last), now())}`));
             row.appendChild(head);
             if (f.why) row.appendChild(make('span', 'se-why', f.why));
             row.addEventListener('click', () => { open = f.key; draw(); });
@@ -257,9 +266,8 @@ export function drawErrors(body: HTMLElement, now: () => number = Date.now): Sac
         const back = make('button', 'se-back', '← every error');
         back.type = 'button';
         back.addEventListener('click', () => { open = null; draw(); });
-        view.append(back, make('div', 'se-open-title', f.title));
+        view.append(back, make('div', `se-open-title se-${f.severity}`, f.title));
         view.appendChild(make('div', 'se-meta', `${f.project} · ${times(f.count)} · first ${relative(Date.parse(f.first), now())} · last ${relative(Date.parse(f.last), now())}`));
-        view.appendChild(line(f.title, f.hours, now(), true));
         if (f.why) view.appendChild(make('div', 'se-open-why', f.why));
         if (f.where) view.appendChild(make('div', 'se-meta', f.where));
         if (f.location) view.appendChild(make('div', 'se-meta', f.location));
@@ -270,6 +278,9 @@ export function drawErrors(body: HTMLElement, now: () => number = Date.now): Sac
             opens.addEventListener('click', () => { choose(session); });
             view.appendChild(opens);
         }
+        // Under what it says: the row that was pressed stands where the words are now, so the
+        // pointer that opened it rests on them, and the line's tooltip covers nothing.
+        view.appendChild(line(f.title, f.hours, now(), true));
         return view;
     };
 

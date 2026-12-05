@@ -93,6 +93,13 @@ describe('Sacred Error - Tim', () => {
 });
 
 describe('Sacred Error - Spike', () => {
+    // "yes, that i what i am saying why cant they be goverened by the same css essentially?"
+    test('a title is drawn in its severity, read from either shape', () => {
+        const { body, errors } = drawn();
+        errors.kept([fromQntx, fromLaye]);
+        expect([...body.querySelectorAll('.se-title')].map(t => t.className)).toEqual(['se-title se-warn', 'se-title se-error']);
+    });
+
     // Spike: an Error in the shape before error.proto, and in the shape of it, both name their sender.
     test('the sender is read from either shape', () => {
         expect(fromKept(fromQntx).project).toBe('qntx');

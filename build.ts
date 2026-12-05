@@ -96,7 +96,7 @@ try {
   console.log(`${darkPeach}Copying CSS...${reset}`);
   await cp(join(sourceDir, "css"), join(outputDir, "css"), { recursive: true });
   // "why cant they be goverened by the same css essentially?"
-  // An Error's colours are sacred-error's, said once there (colours.json) for this page and the app alike.
+  // 「[Opus 5.5] An Error's colours are sacred-error's, said once there (colours.json) for this page and the app alike.」
   await cp(join(sourceDir, "node_modules", "sacred-error", "src", "colours.css"), join(outputDir, "css", "sacred-colours.css"));
 
   // Copy HTML and update script reference

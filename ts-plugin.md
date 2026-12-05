@@ -20,7 +20,7 @@ QNTX needs to render canvas snapshots server-side for automated Bluesky posts an
 
 **Pattern:** Same as Next.js/Remix SSR - one codebase, multiple runtimes.
 
-## 「[Sonnet 5.5] Architecture」
+## 「[Fable 5.1] Architecture」
 
 ```
 ┌─────────────────────────────────────────────────────┐
@@ -61,7 +61,7 @@ QNTX needs to render canvas snapshots server-side for automated Bluesky posts an
 
 「[Opus 5[1m]] **Dependencies:**」
 ```json
-「[agent] {」
+「[Opus 5.5] {」
   「[Opus 5[1m]] "dependencies": {」
     "@grpc/grpc-js": "^1.10.0",
     "@grpc/proto-loader": "^0.7.10"
@@ -321,7 +321,7 @@ export function createDOMEnvironment(): DOMEnvironment {
 **Add dependencies:**
 
 ```json
-「[agent] {」
+「[Opus 5.5] {」
   「[Opus 5[1m]] "dependencies": {」
     "jsdom": "^24.0.0",
     "@grpc/grpc-js": "^1.10.0"
@@ -485,7 +485,7 @@ test('output matches client-rendered HTML', async () => {
     "net/http"
 
     errors "github.com/teranos/sacred-error"
-「[Opus 5.5] )」
+「[Fable 5.2] )」
 
 // HandleCanvasSnapshot renders a canvas to HTML via TypeScript plugin
 func (s *QNTXServer) HandleCanvasSnapshot(w http.ResponseWriter, r *http.Request) {

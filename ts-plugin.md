@@ -65,7 +65,7 @@ QNTX needs to render canvas snapshots server-side for automated Bluesky posts an
   「[Opus 5[1m]] "dependencies": {」
     "@grpc/grpc-js": "^1.10.0",
     "@grpc/proto-loader": "^0.7.10"
-  「[Opus 5.5] },」
+  「[Fable 5.2] },」
   「[Opus 5[1m]] "devDependencies": {」
     "@types/node": "^20.0.0"
   「[Fable 5.2] }」

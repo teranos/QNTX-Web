@@ -238,7 +238,7 @@ Make canvas-building code importable by both client and plugin.
 **Create:** the shared canvas builder
 
 ```typescript
-「[Fable 5.2] /**」
+「[Opus 5.5] /**」
  * Environment-agnostic canvas workspace builder.
  * Works in both browser and Node.js (with jsdom).
  「[Opus 5.5] */」
@@ -485,7 +485,7 @@ test('output matches client-rendered HTML', async () => {
     "net/http"
 
     errors "github.com/teranos/sacred-error"
-「[Opus 5.5] )」
+「[agent] )」
 
 // HandleCanvasSnapshot renders a canvas to HTML via TypeScript plugin
 func (s *QNTXServer) HandleCanvasSnapshot(w http.ResponseWriter, r *http.Request) {

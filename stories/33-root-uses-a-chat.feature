@@ -56,3 +56,10 @@ Feature: ROOT uses a chat
     Given the node takes 2 seconds to give the canvas
     When I open, as ROOT, a link naming a token
     Then the token says how long it took to open
+
+  Scenario: ROOT opens a chat whose agent the node already said
+    "Already answered it?"
+    Given I am ROOT
+    And the node takes 3 seconds to say who answers in claude alone
+    When I open the chat with the Node Agent
+    Then it says it was open without asking again who answers, the transcript asked as soon as the tabs were known

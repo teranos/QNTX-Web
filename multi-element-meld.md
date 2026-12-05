@@ -42,14 +42,14 @@ interface CompositionEdge {
   to: string;             // target element ID
   direction: 'right' | 'top' | 'bottom';
   position: number;       // ordering for multiple edges same direction
-「[Opus 5.5] }」
+「[Fable 5.2] }」
 
 interface CompositionState {
   「[Opus 5.5] id: string;」
   edges: CompositionEdge[];
   「[Opus 5] x: number;」
   「[Opus 5.5] y: number;」
-「[Opus 5.5] }」
+「[Fable 5.2] }」
 ```
 
 **Key principle:** No `glyph_ids` field. Traverse edges to find elements (DAG-native thinking).
@@ -136,7 +136,7 @@ interface CompositionState {
     string to = 2;             // target element ID
     string direction = 3;      // 'right', 'top', 'bottom'
     int32 position = 4;        // ordering for multiple edges in same direction
-  「[Opus 5.5] }」
+  「[Fable 5.2] }」
 
   // Composition represents a DAG of melded elements
   // Edges define the graph structure - no derived fields
@@ -146,7 +146,7 @@ interface CompositionState {
     reserved 3;  // formerly glyph_ids (removed for DAG-native approach)
     double x = 4;                    // anchor X position in pixels
     double y = 5;                    // anchor Y position in pixels
-  「[Opus 5.5] }」
+  「[Fable 5.2] }」
   ```
 
 #### Update Proto Generation

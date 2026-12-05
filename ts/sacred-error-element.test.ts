@@ -1,7 +1,7 @@
 /**
- * Sacred Error element — what failed, by who sent it, each one opened whole.
+ * 「[Opus 5.5] Sacred Error element — what failed, by who sent it, each one opened whole.」
  *
- * Personas: Tim (happy path), Spike (edge cases), Jenny (complex scenarios).
+ * 「[Opus 5.5] Personas: Tim (happy path), Spike (edge cases), Jenny (complex scenarios).」
  */
 
 import { describe, test, expect } from 'bun:test';
@@ -17,7 +17,7 @@ function kept(key: string, source: string, title: string, last: string, count = 
 
 const fromQntx = kept('k1', 'qntx', 'no live grant', '2026-12-05T01:00:00Z', 3015, { '2026-12-04T23': 1000, '2026-12-05T00': 2000, '2026-12-05T01': 15 });
 const fromQntxToo = kept('k2', 'qntx', 'no installation', '2026-12-04T20:00:00Z', 2);
-// The Error as error.proto shapes it: who sent it is the first link of its chain.
+// 「[Opus 5.5] The Error as error.proto shapes it: who sent it is the first link of its chain.」
 const fromLaye: Kept = {
     key: 'k3', count: 4, first_seen: '2026-12-04T22:00:00Z', last_seen: '2026-12-04T22:00:00Z', hours: { '2026-12-04T22': 4 },
     error: { id: 'laye-1', severity: 'SEVERITY_ERROR', title: 'the peer did not answer', surface: 'laye', chain: [{ source: 'laye', location: 'etcd.rs:211', message: 'i/o timeout' }] },
@@ -100,7 +100,7 @@ describe('Sacred Error - Spike', () => {
         expect([...body.querySelectorAll('.se-title')].map(t => t.className)).toEqual(['se-title se-warn', 'se-title se-error']);
     });
 
-    // Spike: an Error in the shape before error.proto, and in the shape of it, both name their sender.
+    // 「[Opus 5.5] Spike: an Error in the shape before error.proto, and in the shape of it, both name their sender.」
     test('the sender is read from either shape', () => {
         expect(fromKept(fromQntx).project).toBe('qntx');
         expect(fromKept(fromLaye).project).toBe('laye');
@@ -113,7 +113,7 @@ describe('Sacred Error - Spike', () => {
         expect(body.textContent).toContain('Nothing failed.');
     });
 
-    // Spike: what the node did not answer is said, and nothing of it is drawn.
+    // 「[Opus 5.5] Spike: what the node did not answer is said, and nothing of it is drawn.」
     test('an unread answer is said', () => {
         const { body, errors } = drawn();
         errors.unkept('/api/errors: HTTP 404');
@@ -122,7 +122,7 @@ describe('Sacred Error - Spike', () => {
 });
 
 describe('Sacred Error - Jenny', () => {
-    // Jenny: what Ground found is its own sender, at the time it failed, and opens its session.
+    // 「[Opus 5.5] Jenny: what Ground found is its own sender, at the time it failed, and opens its session.」
     test('what Ground found is the ground sender', () => {
         const { body, errors } = drawn();
         const chosen: string[] = [];
@@ -136,7 +136,7 @@ describe('Sacred Error - Jenny', () => {
         expect(chosen).toEqual(['s-9-of-a-session']);
     });
 
-    // Jenny: the same answer again draws nothing again, so a line being read stays.
+    // 「[Opus 5.5] Jenny: the same answer again draws nothing again, so a line being read stays.」
     test('an answer that changed nothing is not drawn again', () => {
         const { body, errors } = drawn();
         errors.kept([fromQntx]);

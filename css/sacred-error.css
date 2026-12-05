@@ -1,0 +1,39 @@
+/* The Sacred Error element: what failed, by who sent it (sacred-error-element.ts). */
+.sacred { width: 560px; height: 640px; max-width: 100%; max-height: 100%; min-height: 0; overflow-x: hidden; overflow-y: auto; white-space: normal; text-align: left; font-family: var(--font-mono); font-size: var(--font-size-sm); line-height: 1.4; color: var(--sacred-why); background: var(--sacred-ground); }
+.panel .sacred { width: 100%; height: 100%; }
+.se-view { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
+
+/* Each sender, with its line over the week: pressed, only its errors are shown. */
+.se-projects { display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--sacred-border); }
+.se-project { width: 100%; display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 3px 6px; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.se-project:hover, .se-only { background: var(--sacred-border); }
+.se-other { opacity: 0.45; }
+.se-project-name { color: var(--sacred-error); overflow-wrap: break-word; word-break: break-word; }
+.se-spark, .se-timeline { display: flex; min-width: 0; }
+.se-spark svg { width: 100%; height: 16px; }
+.se-timeline svg { width: 100%; height: 56px; }
+.se-scale { display: flex; justify-content: space-between; font-size: var(--font-size-xs); color: var(--sacred-trace); }
+.sacred .sparkline-line polyline { stroke: var(--sacred-error); }
+.se-count { font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; color: var(--sacred-trace); }
+
+/* One error a row: what failed, how often and when, and why under it. */
+.se-rows { display: flex; flex-direction: column; }
+.se-row { width: 100%; display: flex; flex-direction: column; gap: 2px; padding: 6px; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--sacred-border); cursor: pointer; }
+.se-row:hover { background: var(--sacred-border); }
+.se-head { display: flex; align-items: baseline; gap: 10px; }
+.se-title { flex: 1; min-width: 0; overflow-wrap: break-word; word-break: break-word; }
+.se-when { flex-shrink: 0; font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; color: var(--sacred-trace); }
+.se-why { color: var(--sacred-why); white-space: pre-wrap; overflow-wrap: anywhere; }
+.se-said { font-size: var(--font-size-xs); color: var(--sacred-trace); }
+
+/* One error opened: it is the whole element. */
+.se-back { align-self: flex-start; padding: 0; font: inherit; color: var(--star-gold); background: none; border: 0; cursor: pointer; }
+.se-open-title { font-size: var(--font-size-lg); overflow-wrap: break-word; word-break: break-word; }
+
+/* Each severity in its colour, as the island draws it: sacred-error's colours.json. */
+.se-info { color: var(--sacred-info); }
+.se-warn { color: var(--sacred-warn); }
+.se-error { color: var(--sacred-error); }
+.se-panic { color: var(--sacred-panic); }
+.se-open-why { white-space: pre-wrap; overflow-wrap: anywhere; }
+.se-meta { font-size: var(--font-size-xs); color: var(--sacred-trace); overflow-wrap: anywhere; }

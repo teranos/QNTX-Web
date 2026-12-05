@@ -23,6 +23,7 @@ import { createMarketElement, needs as marketNeeds, restStandsInSidebar, ELEMENT
 import { createMailElement, needs as mailNeeds } from './mail-element.ts';
 import { createApprovalsElement, needs as approvalsNeeds } from './approvals-element.ts';
 import { createGroundElement, needs as groundNeeds } from './ground-element.ts';
+import { createSacredErrorElement, needs as sacredErrorNeeds } from './sacred-error-element.ts';
 import { restAgentsInSidebar, needs as agentsNeeds, ELEMENT_ID as AGENTS_ID } from './agents-element.ts';
 import { restRoomsInSidebar, needs as roomsNeeds, LEVEL_ID as ROOMS_ID } from './rooms-element.ts';
 import { Agent, Room } from './sym';
@@ -80,6 +81,8 @@ export async function registerDefaultElements(hasCanvas: boolean = true): Promis
         { needs: approvalsNeeds, create: createApprovalsElement },
         // Ground Element — aware of anything Ground; the sessions it recorded, each opened as a Transcript
         { needs: groundNeeds, create: createGroundElement },
+        // 「[Opus 5.5] ✕ — Sacred Error: what failed, each one whole; Ground's bottom opens it」
+        { needs: sacredErrorNeeds, create: createSacredErrorElement },
         // Pulse Panel Element — scheduled jobs dashboard
         { needs: pulseNeeds, create: createPulseElement },
         // Plugin Panel Element — panel manifestation

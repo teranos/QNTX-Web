@@ -38,6 +38,7 @@ export const Subcanvas = '⌗';  // nested canvas workspace
 export const Transcript = '⏦'; // one session Ground recorded, read as what was said and done
 export const Ground = '⏚';      // the Ground element, aware of anything Ground
 export const Comet = '☄';       // one repository as a comet: the ground built from it, landing on earth
+export const SacredError = '✕'; // the Sacred Error element: what failed, each one whole
 export const Parity = '≍';     // a signum held to a reference it follows
 export const Claude = '✻';     // the Node Agent: Claude Code, run by the node as itself
 export const Pi = 'π';         // the Node Agent in Pi, its other harness

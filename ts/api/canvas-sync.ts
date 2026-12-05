@@ -135,7 +135,7 @@ class CanvasSyncQueueImpl {
 
         try {
             const q = this.queue;
-            if (q.length === 0) return;
+            if (!this.hasPending) return;
 
             log.debug(SEG.ELEMENT, `[CanvasSync] Flushing ${q.length} operations`);
 

@@ -81,7 +81,7 @@ export async function registerDefaultElements(hasCanvas: boolean = true): Promis
         { needs: approvalsNeeds, create: createApprovalsElement },
         // Ground Element — aware of anything Ground; the sessions it recorded, each opened as a Transcript
         { needs: groundNeeds, create: createGroundElement },
-        // ✕ — Sacred Error: what failed, each one whole; Ground's bottom opens it
+        // 「[Opus 5.5] ✕ — Sacred Error: what failed, each one whole; Ground's bottom opens it」
         { needs: sacredErrorNeeds, create: createSacredErrorElement },
         // Pulse Panel Element — scheduled jobs dashboard
         { needs: pulseNeeds, create: createPulseElement },

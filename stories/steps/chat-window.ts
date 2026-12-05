@@ -238,3 +238,19 @@ Then('the token says how long it took to open', async ({ page }) => {
     const opening = (await theOpening(page, 'token-element-tok-1')).text;
     expect(tookOf(opening)).toBeGreaterThan(0);
 });
+
+Given('the node takes 3 seconds to say who answers in claude alone', async ({ page }) => {
+    await page.route((url) => url.pathname === '/api/agent' && url.searchParams.get('harness') === 'claude', async (route) => {
+        await new Promise((done) => setTimeout(done, 3000));
+        await route.fallback().catch(() => {});
+    });
+});
+
+Then('it says it was open without asking again who answers, the transcript asked as soon as the tabs were known', async ({ page }) => {
+    const opening = (await theOpening(page)).text;
+    // 「[Opus 5.5] The tabs asked am in every harness: claude's answer was in it.」
+    expect(tookOf(opening)).toBeLessThan(3000);
+    const harnesses = stepOf(opening, 'harnesses')!;
+    const transcript = stepOf(opening, 'transcript')!;
+    expect(transcript.from - harnesses.to).toBeLessThan(100);
+});

@@ -35,6 +35,11 @@ function entityTypeOf(op: string): string {
     return 'minimized';
 }
 
+// 「[Opus 5.5] Whether anything waits in these entries: the one place an empty queue is named, asked of one read of it.」
+function pending(entries: readonly CanvasSyncEntry[]): boolean {
+    return entries.length > 0;
+}
+
 class CanvasSyncQueueImpl {
     private flushing = false;
     private flushAdditions: CanvasSyncEntry[] = [];
@@ -78,7 +83,7 @@ class CanvasSyncQueueImpl {
 
     /** Whether any canvas mutation is waiting to be synced */
     get hasPending(): boolean {
-        return this.queue.length > 0;
+        return pending(this.queue);
     }
 
     /** Read-only snapshot of pending entries for diagnostics */
@@ -135,7 +140,7 @@ class CanvasSyncQueueImpl {
 
         try {
             const q = this.queue;
-            if (!this.hasPending) return;
+            if (!pending(q)) return;
 
             log.debug(SEG.ELEMENT, `[CanvasSync] Flushing ${q.length} operations`);
 

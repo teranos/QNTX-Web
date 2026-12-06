@@ -208,7 +208,7 @@ describe('Canvas Sync - Spike (Edge Cases)', () => {
             getItem(key: string): string | null {
                 const was = real.getItem(key);
                 if (key === STORAGE_KEY && ++reads === 1) {
-                    // The other tab's write lands right after this read.
+                    // 「[Opus 5.5] The other tab's write lands right after this read.」
                     real.setItem(STORAGE_KEY, JSON.stringify([{ id: 'g-2', op: 'element_upsert' }]));
                 }
                 return was;

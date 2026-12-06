@@ -20,7 +20,7 @@ QNTX needs to render canvas snapshots server-side for automated Bluesky posts an
 
 **Pattern:** Same as Next.js/Remix SSR - one codebase, multiple runtimes.
 
-## 「[Sonnet 5.5] Architecture」
+## 「[Fable 5.1] Architecture」
 
 ```
 ┌─────────────────────────────────────────────────────┐
@@ -485,7 +485,7 @@ test('output matches client-rendered HTML', async () => {
     "net/http"
 
     errors "github.com/teranos/sacred-error"
-「[Opus 5.5] )」
+「[Fable 5.2] )」
 
 // HandleCanvasSnapshot renders a canvas to HTML via TypeScript plugin
 func (s *QNTXServer) HandleCanvasSnapshot(w http.ResponseWriter, r *http.Request) {

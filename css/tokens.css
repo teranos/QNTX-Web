@@ -210,11 +210,8 @@
     --ground-serif: "TeX Gyre Schola", serif;
     --ground-mono: "IBM Plex Mono", monospace;
 
-    /* An error's own colours, as the Sacred Error Axiom gives them (teranos/sacred-error ERROR.md) */
-    --sacred-ground: #2a0c0c;
-    --sacred-border: #4a1414;
-    --sacred-error: #ff6666;
-    --sacred-warn: #ffcc66;
+    /* An error's own colours (--sacred-*) are sacred-error's: its colours.json, written as
+       src/colours.css, which the build copies to css/sacred-colours.css. */
 
     /* What a rite found */
     --rite-advance: #5f7a45;

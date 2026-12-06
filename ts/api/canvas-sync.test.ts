@@ -200,6 +200,32 @@ describe('Canvas Sync - Spike (Edge Cases)', () => {
         syncStateManager.clearState('c-1');
     });
 
+    // 「[Opus 5.5] flush() reads the queue once: an entry another tab writes after that read is not overwritten by an empty one.」
+    test('Spike: another tab writes just after flush read an empty queue, and its entry stays', async () => {
+        const real = globalThis.localStorage;
+        let reads = 0;
+        const shared = {
+            getItem(key: string): string | null {
+                const was = real.getItem(key);
+                if (key === STORAGE_KEY && ++reads === 1) {
+                    // The other tab's write lands right after this read.
+                    real.setItem(STORAGE_KEY, JSON.stringify([{ id: 'g-2', op: 'element_upsert' }]));
+                }
+                return was;
+            },
+            setItem(key: string, value: string): void { real.setItem(key, value); },
+        };
+        Object.defineProperty(globalThis, 'localStorage', { value: shared, configurable: true });
+        try {
+            await canvasSyncQueue.flush();
+        } finally {
+            Object.defineProperty(globalThis, 'localStorage', { value: real, configurable: true });
+        }
+        expect(reads).toBeGreaterThan(0);
+        const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) as string);
+        expect(stored).toEqual([{ id: 'g-2', op: 'element_upsert' }]);
+    });
+
     test('Spike: duplicate element upserts collapse', () => {
         canvasSyncQueue.add({ id: 'g-1', op: 'element_upsert' });
         canvasSyncQueue.add({ id: 'g-1', op: 'element_upsert' });

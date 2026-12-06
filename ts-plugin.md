@@ -20,7 +20,7 @@ QNTX needs to render canvas snapshots server-side for automated Bluesky posts an
 
 **Pattern:** Same as Next.js/Remix SSR - one codebase, multiple runtimes.
 
-## 「[Sonnet 5.5] Architecture」
+## Architecture
 
 ```
 ┌─────────────────────────────────────────────────────┐
@@ -51,7 +51,7 @@ QNTX needs to render canvas snapshots server-side for automated Bluesky posts an
 
 **Create:**
 ```
-「[Opus 5] plugin/typescript/runtime/」
+plugin/typescript/runtime/
 ├── package.json
 ├── tsconfig.json
 ├── main.ts              # Entry point, starts gRPC server
@@ -59,17 +59,17 @@ QNTX needs to render canvas snapshots server-side for automated Bluesky posts an
 └── generated/           # Generated gRPC stubs
 ```
 
-「[Opus 5[1m]] **Dependencies:**」
+**Dependencies:**
 ```json
-「[Fable 5.2] {」
-  「[Opus 5[1m]] "dependencies": {」
+{
+  "dependencies": {
     "@grpc/grpc-js": "^1.10.0",
     "@grpc/proto-loader": "^0.7.10"
-  「[Fable 5.2] },」
-  「[Opus 5[1m]] "devDependencies": {」
+  },
+  "devDependencies": {
     "@types/node": "^20.0.0"
-  「[Fable 5.2] }」
-「[Fable 5.2] }」
+  }
+}
 ```
 
 ### 1.2 Generate TypeScript gRPC stubs
@@ -78,7 +78,7 @@ QNTX needs to render canvas snapshots server-side for automated Bluesky posts an
 # From plugin/grpc/protocol/*.proto
 protoc --plugin=protoc-gen-ts_proto=./node_modules/.bin/protoc-gen-ts_proto \
   --ts_proto_out=./generated \
-  「[Opus 5[1m]] plugin/grpc/protocol/*.proto」
+  plugin/grpc/protocol/*.proto
 ```
 
 ### 1.3 Implement core plugin service
@@ -94,7 +94,7 @@ interface PluginModule {
     init: (config: InitRequest) => Promise<InitResponse>;
     registerHTTP: (mux: HttpMux) => HttpHandlers;
     registerWebSocket?: () => WebSocketHandlers;
-「[Fable 5.2] }」
+}
 
 class TypeScriptPluginService {
     private plugin: PluginModule;
@@ -112,7 +112,7 @@ class TypeScriptPluginService {
     }
 
     // ... RegisterWebSocket, etc.
-「[Fable 5.2] }」
+}
 ```
 
 ### 1.4 Create "hello world" test plugin
@@ -135,7 +135,7 @@ export default {
 
         return mux.getHandlers();
     }
-「[Fable 5.2] }」
+}
 ```
 
 ### 1.5 Go integration - detect and start TS plugins
@@ -159,12 +159,12 @@ func detectPluginType(path string) string {
 
     // Existing Go/Python detection
     // ...
-「[Fable 5.2] }」
+}
 
 func hasPackageJSON(dir string) bool {
     _, err := os.Stat(filepath.Join(dir, "package.json"))
     return err == nil
-「[Fable 5.2] }」
+}
 ```
 
 **Modify:** `plugin/grpc/server.go`
@@ -213,7 +213,7 @@ func (r *PluginRegistry) startTypeScriptPlugin(meta PluginMetadata) error {
     })
 
     return nil
-「[Fable 5.2] }」
+}
 ```
 
 ### Phase 1 Success Criteria
@@ -238,15 +238,15 @@ Make canvas-building code importable by both client and plugin.
 **Create:** the shared canvas builder
 
 ```typescript
-「[Opus 5.5] /**」
+/**
  * Environment-agnostic canvas workspace builder.
  * Works in both browser and Node.js (with jsdom).
- 「[Opus 5.5] */」
+ */
 export interface CanvasBuilderOptions {
     canvasId: string;
     elements: Element[];
     document: Document; // Injected - browser or jsdom
-「[Fable 5.2] }」
+}
 
 export function buildCanvasWorkspace(options: CanvasBuilderOptions): HTMLElement {
     const { canvasId, elements, document } = options;
@@ -269,12 +269,12 @@ export function buildCanvasWorkspace(options: CanvasBuilderOptions): HTMLElement
 
     workspace.appendChild(contentLayer);
     return workspace;
-「[Fable 5.2] }」
+}
 
 function createElementElement(item: Element, document: Document): HTMLElement {
     // Element rendering logic (no browser globals)
     // ...
-「[Fable 5.2] }」
+}
 ```
 
 **Modify:** `web/ts/components/element/canvas/canvas-workspace-builder.ts`
@@ -289,7 +289,7 @@ export function buildCanvasWorkspaceInBrowser(canvasId: string, elements: Elemen
         elements,
         document: window.document // Browser document
     });
-「[Fable 5.2] }」
+}
 ```
 
 ### 2.2 Set up server-side DOM environment
@@ -302,7 +302,7 @@ import { JSDOM } from 'jsdom';
 export interface DOMEnvironment {
     document: Document;
     window: Window;
-「[Fable 5.2] }」
+}
 
 export function createDOMEnvironment(): DOMEnvironment {
     const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
@@ -315,18 +315,18 @@ export function createDOMEnvironment(): DOMEnvironment {
         document: dom.window.document,
         window: dom.window as any,
     };
-「[Fable 5.2] }」
+}
 ```
 
 **Add dependencies:**
 
 ```json
-「[Fable 5.2] {」
-  「[Opus 5[1m]] "dependencies": {」
+{
+  "dependencies": {
     "jsdom": "^24.0.0",
     "@grpc/grpc-js": "^1.10.0"
-  「[Fable 5.2] }」
-「[Fable 5.2] }」
+  }
+}
 ```
 
 ### 2.3 Build canvas renderer plugin
@@ -366,18 +366,18 @@ export default {
 
             // Build complete HTML
             const html = `<!DOCTYPE html>
-「[Opus 5] <html lang="en">」
-「[Opus 5[1m]] <head>」
-「[Opus 5.5] <meta charset="utf-8">」
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>QNTX Canvas - ${canvasId}</title>
-「[Opus 5[1m]] <style>」
+<style>
 ${css}
-「[Opus 5[1m]] </style>」
-「[Opus 5[1m]] </head>」
-「[Opus 5[1m]] <body>」
+</style>
+</head>
+<body>
 ${workspace.outerHTML}
-「[Opus 5[1m]] </body>」
+</body>
 </html>`;
 
             res.json({ html });
@@ -385,7 +385,7 @@ ${workspace.outerHTML}
 
         return mux.getHandlers();
     }
-「[Fable 5.2] }」
+}
 ```
 
 ### 2.4 CSS handling
@@ -400,7 +400,7 @@ const CSS_FILES = [
     'web/css/core.css',
     'web/css/canvas.css',
     'web/css/components.css',
-「[Opus 5.5] ];」
+];
 
 export function loadCanvasCSS(): string {
     const rootDir = path.resolve(__dirname, '../..');
@@ -409,7 +409,7 @@ export function loadCanvasCSS(): string {
         const filePath = path.join(rootDir, file);
         return fs.readFileSync(filePath, 'utf-8');
     }).join('\n');
-「[Fable 5.2] }」
+}
 ```
 
 ### 2.5 Testing
@@ -450,12 +450,12 @@ test('renders canvas with note element', async () => {
 
     // Verify CSS included
     expect(html).toContain('.canvas-workspace');
-「[Opus 5[1m]] });」
+});
 
 test('output matches client-rendered HTML', async () => {
     // Compare server-rendered vs client-rendered
     // (Manual verification initially)
-「[Opus 5[1m]] });」
+});
 ```
 
 ### Phase 2 Success Criteria
@@ -478,14 +478,14 @@ test('output matches client-rendered HTML', async () => {
 **Create:** the canvas snapshot handler
 
 ```go
-「[Opus 5[1m]] package server」
+package server
 
-「[Opus 5.5] import (」
+import (
     "encoding/json"
     "net/http"
 
     errors "github.com/teranos/sacred-error"
-「[Opus 5.5] )」
+)
 
 // HandleCanvasSnapshot renders a canvas to HTML via TypeScript plugin
 func (s *QNTXServer) HandleCanvasSnapshot(w http.ResponseWriter, r *http.Request) {
@@ -552,7 +552,7 @@ func (s *QNTXServer) HandleCanvasSnapshot(w http.ResponseWriter, r *http.Request
         "ipfs_cid": ipfsCID,
         "url": fmt.Sprintf("https://ipfs.io/ipfs/%s", ipfsCID),
     })
-「[Fable 5.2] }」
+}
 ```
 
 **Modify:** `server/routing.go`
@@ -580,7 +580,7 @@ func (p *AtprotoPlugin) postWithCanvasSnapshot(content string, canvasID string) 
     post := fmt.Sprintf("%s\n\n📊 Canvas: %s", content, ipfsURL)
 
     return p.createPost(post)
-「[Fable 5.2] }」
+}
 ```
 
 ### 3.3 Documentation
@@ -617,7 +617,7 @@ demo: web cli canvas-renderer-plugin ## Start QNTX in demo mode with TS plugins
 
 ## Dependencies & Prerequisites
 
-「[Opus 5] **Required:**」
+**Required:**
 - Bun installed: `curl -fsSL https://bun.sh/install | bash`
 - Protocol buffers compiler: `brew install protobuf`
 - TypeScript protobuf plugin: `npm install -g ts-proto`
@@ -669,11 +669,11 @@ demo: web cli canvas-renderer-plugin ## Start QNTX in demo mode with TS plugins
 
 ```
 User clicks Export button
-  「[Opus 5.5] ↓」
+  ↓
 Browser captures DOM + CSS
-  「[Opus 5.5] ↓」
+  ↓
 POST /api/canvas/export-dom
-  「[Opus 5.5] ↓」
+  ↓
 Server writes to docs/demo/index.html
 ```
 
@@ -683,15 +683,15 @@ Server writes to docs/demo/index.html
 
 ```
 Server detects pattern → LLM generates insight
-  「[Opus 5.5] ↓」
+  ↓
 POST /api/canvas/snapshot?canvas_id=X
-  「[Opus 5.5] ↓」
+  ↓
 Call canvas-renderer TypeScript plugin
-  「[Opus 5.5] ↓」
+  ↓
 Plugin builds HTML using shared TS code
-  「[Opus 5.5] ↓」
+  ↓
 Pin to IPFS
-  「[Opus 5.5] ↓」
+  ↓
 Include IPFS link in Bluesky post
 ```
 

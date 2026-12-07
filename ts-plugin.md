@@ -61,15 +61,15 @@ QNTX needs to render canvas snapshots server-side for automated Bluesky posts an
 
 「[Opus 5[1m]] **Dependencies:**」
 ```json
-「[agent] {」
+「[Opus 5.5] {」
   「[Opus 5[1m]] "dependencies": {」
     "@grpc/grpc-js": "^1.10.0",
     "@grpc/proto-loader": "^0.7.10"
   「[Opus 5.5] },」
   「[Opus 5[1m]] "devDependencies": {」
     "@types/node": "^20.0.0"
-  「[agent] }」
-「[agent] }」
+  「[Opus 5.5] }」
+「[Opus 5.5] }」
 ```
 
 ### 1.2 Generate TypeScript gRPC stubs
@@ -94,7 +94,7 @@ interface PluginModule {
     init: (config: InitRequest) => Promise<InitResponse>;
     registerHTTP: (mux: HttpMux) => HttpHandlers;
     registerWebSocket?: () => WebSocketHandlers;
-「[agent] }」
+「[Opus 5.5] }」
 
 class TypeScriptPluginService {
     private plugin: PluginModule;
@@ -112,7 +112,7 @@ class TypeScriptPluginService {
     }
 
     // ... RegisterWebSocket, etc.
-「[agent] }」
+「[Opus 5.5] }」
 ```
 
 ### 1.4 Create "hello world" test plugin
@@ -135,7 +135,7 @@ export default {
 
         return mux.getHandlers();
     }
-「[agent] }」
+「[Opus 5.5] }」
 ```
 
 ### 1.5 Go integration - detect and start TS plugins
@@ -159,12 +159,12 @@ func detectPluginType(path string) string {
 
     // Existing Go/Python detection
     // ...
-「[agent] }」
+「[Opus 5.5] }」
 
 func hasPackageJSON(dir string) bool {
     _, err := os.Stat(filepath.Join(dir, "package.json"))
     return err == nil
-「[agent] }」
+「[Opus 5.5] }」
 ```
 
 **Modify:** `plugin/grpc/server.go`
@@ -213,7 +213,7 @@ func (r *PluginRegistry) startTypeScriptPlugin(meta PluginMetadata) error {
     })
 
     return nil
-「[agent] }」
+「[Opus 5.5] }」
 ```
 
 ### Phase 1 Success Criteria
@@ -246,7 +246,7 @@ export interface CanvasBuilderOptions {
     canvasId: string;
     elements: Element[];
     document: Document; // Injected - browser or jsdom
-「[agent] }」
+「[Opus 5.5] }」
 
 export function buildCanvasWorkspace(options: CanvasBuilderOptions): HTMLElement {
     const { canvasId, elements, document } = options;
@@ -269,12 +269,12 @@ export function buildCanvasWorkspace(options: CanvasBuilderOptions): HTMLElement
 
     workspace.appendChild(contentLayer);
     return workspace;
-「[agent] }」
+「[Opus 5.5] }」
 
 function createElementElement(item: Element, document: Document): HTMLElement {
     // Element rendering logic (no browser globals)
     // ...
-「[agent] }」
+「[Opus 5.5] }」
 ```
 
 **Modify:** `web/ts/components/element/canvas/canvas-workspace-builder.ts`
@@ -289,7 +289,7 @@ export function buildCanvasWorkspaceInBrowser(canvasId: string, elements: Elemen
         elements,
         document: window.document // Browser document
     });
-「[agent] }」
+「[Opus 5.5] }」
 ```
 
 ### 2.2 Set up server-side DOM environment
@@ -302,7 +302,7 @@ import { JSDOM } from 'jsdom';
 export interface DOMEnvironment {
     document: Document;
     window: Window;
-「[agent] }」
+「[Opus 5.5] }」
 
 export function createDOMEnvironment(): DOMEnvironment {
     const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
@@ -315,18 +315,18 @@ export function createDOMEnvironment(): DOMEnvironment {
         document: dom.window.document,
         window: dom.window as any,
     };
-「[agent] }」
+「[Opus 5.5] }」
 ```
 
 **Add dependencies:**
 
 ```json
-「[agent] {」
+「[Opus 5.5] {」
   「[Opus 5[1m]] "dependencies": {」
     "jsdom": "^24.0.0",
     "@grpc/grpc-js": "^1.10.0"
-  「[agent] }」
-「[agent] }」
+  「[Opus 5.5] }」
+「[Opus 5.5] }」
 ```
 
 ### 2.3 Build canvas renderer plugin
@@ -385,7 +385,7 @@ ${workspace.outerHTML}
 
         return mux.getHandlers();
     }
-「[agent] }」
+「[Opus 5.5] }」
 ```
 
 ### 2.4 CSS handling
@@ -409,7 +409,7 @@ export function loadCanvasCSS(): string {
         const filePath = path.join(rootDir, file);
         return fs.readFileSync(filePath, 'utf-8');
     }).join('\n');
-「[agent] }」
+「[Opus 5.5] }」
 ```
 
 ### 2.5 Testing
@@ -485,7 +485,7 @@ test('output matches client-rendered HTML', async () => {
     "net/http"
 
     errors "github.com/teranos/sacred-error"
-「[agent] )」
+「[Opus 5.5] )」
 
 // HandleCanvasSnapshot renders a canvas to HTML via TypeScript plugin
 func (s *QNTXServer) HandleCanvasSnapshot(w http.ResponseWriter, r *http.Request) {
@@ -552,7 +552,7 @@ func (s *QNTXServer) HandleCanvasSnapshot(w http.ResponseWriter, r *http.Request
         "ipfs_cid": ipfsCID,
         "url": fmt.Sprintf("https://ipfs.io/ipfs/%s", ipfsCID),
     })
-「[agent] }」
+「[Opus 5.5] }」
 ```
 
 **Modify:** `server/routing.go`
@@ -580,7 +580,7 @@ func (p *AtprotoPlugin) postWithCanvasSnapshot(content string, canvasID string) 
     post := fmt.Sprintf("%s\n\n📊 Canvas: %s", content, ipfsURL)
 
     return p.createPost(post)
-「[agent] }」
+「[Opus 5.5] }」
 ```
 
 ### 3.3 Documentation

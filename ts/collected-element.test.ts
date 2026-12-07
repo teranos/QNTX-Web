@@ -1,7 +1,15 @@
 // What the batch says, and how a drag is read: the parts of collected-element.ts with no page in them.
 
 import { describe, test, expect } from 'bun:test';
-import { failureOf, batchSaid, momentSaid, sentSaid, heldUntil, hoursAfter, longerSaid, type Collected } from './collected-element';
+import { failureOf, batchSaid, momentSaid, sentSaid, heldUntil, hoursAfter, longerSaid, releasedFrom, type Collected } from './collected-element';
+
+// "whether it was the QNTX-App on the phone, the app's island, or a collected tool"
+describe('where a release was pressed', () => {
+    test('the app says it is the QNTX-App, and a browser that it is QNTX\'s page', () => {
+        expect(releasedFrom(true)).toBe('the QNTX-App');
+        expect(releasedFrom(false)).toBe("QNTX's page");
+    });
+});
 
 const at = (y: number, m: number, d: number, h: number, min: number) => new Date(y, m - 1, d, h, min);
 const now = at(2026, 11, 13, 13, 30);

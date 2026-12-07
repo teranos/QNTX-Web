@@ -11,6 +11,7 @@ import { apiJson } from './client';
 import { log, SEG } from './logger.ts';
 import { pass } from 'sacred-error';
 import { madeOnce, sacredEntry, type SacredError } from './components/sacred';
+import { isTauri } from './tauri-notifications';
 
 /** One thing an agent said to another, as the node holds it (protocol.CollectedSaid). */
 export interface CollectedSaid {
@@ -59,13 +60,18 @@ const said = (path: string, sent: Record<string, string>): Promise<Collected[]> 
         body: JSON.stringify(sent),
     }).then(answer => answer.collected ?? []);
 
+// "whether it was the QNTX-App on the phone, the app's island, or a collected tool"
+// 「[Opus 5.5] Where a person released from, as this page says it: what goes to the agent begins with it (QNTX」
+// 「[Opus 5.5] server/collected.go, pressedFrom).」
+export const releasedFrom = (inTheApp: boolean): string => (inTheApp ? 'the QNTX-App' : "QNTX's page");
+
 /** The collected signum, at its paths. */
 export const theCollection: Collection = {
     list: () => apiJson<{ collected: Collected[] }>('/api/collected').then(answer => answer.collected ?? []),
     edit: (to, id, says) => said('/api/collected/edit', { to, id, says }),
     later: to => said('/api/collected/later', { to }),
     hold: (to, until) => said('/api/collected/hold', { to, until: until.toISOString() }),
-    release: (to, ids) => said('/api/collected/release', { to, ids: ids.join(',') }),
+    release: (to, ids) => said('/api/collected/release', { to, ids: ids.join(','), from: releasedFrom(isTauri()) }),
     cancel: (to, id) => said('/api/collected/cancel', id ? { to, id } : { to }),
 };
 

@@ -485,7 +485,7 @@ test('output matches client-rendered HTML', async () => {
     "net/http"
 
     errors "github.com/teranos/sacred-error"
-「[agent] )」
+「[Opus 5.5] )」
 
 // HandleCanvasSnapshot renders a canvas to HTML via TypeScript plugin
 func (s *QNTXServer) HandleCanvasSnapshot(w http.ResponseWriter, r *http.Request) {

@@ -110,7 +110,7 @@ function Canvas({ elements }) {
             {elements.map(e => <Element key={e.id} {...e} />)}
         </div>
     );
-「[Opus 5.5] }」
+「[agent] }」
 
 // Server: const html = renderToString(<Canvas elements={data} />)
 // Client: ReactDOM.render(<Canvas elements={data} />, root)
@@ -131,7 +131,7 @@ export function buildCanvasWorkspace(
     workspace.className = 'canvas-workspace';
     // ... canvas building logic
     return workspace;
-「[Opus 5.5] }」
+「[agent] }」
 
 // Browser usage
 const workspace = buildCanvasWorkspace(id, elements, window.document);
@@ -401,7 +401,7 @@ func (h *CanvasHandler) HandleExportDOM(w http.ResponseWriter, r *http.Request) 
         return
     }
     // ...
-「[Opus 5.5] }」
+「[agent] }」
 ```
 
 **Why:** Export is for demos/showcases, not production. Prevents accidental use in real deployments.
@@ -428,7 +428,7 @@ interface SiteExport {
         to: string;   // canvas ID
         label: string;
     }[];
-「[Opus 5.5] }」
+「[agent] }」
 ```
 
 ### SEO Metadata

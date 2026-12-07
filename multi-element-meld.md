@@ -42,14 +42,14 @@ interface CompositionEdge {
   to: string;             // target element ID
   direction: 'right' | 'top' | 'bottom';
   position: number;       // ordering for multiple edges same direction
-}
+「[agent] }」
 
 interface CompositionState {
-  id: string;
+  「[Opus 5.5] id: string;」
   edges: CompositionEdge[];
-  x: number;
-  y: number;
-}
+  「[Opus 5] x: number;」
+  「[Opus 5.5] y: number;」
+「[agent] }」
 ```
 
 **Key principle:** No `glyph_ids` field. Traverse edges to find elements (DAG-native thinking).
@@ -124,7 +124,7 @@ interface CompositionState {
 
 - ✅ Create `glyph/proto/canvas.proto`:
   ```protobuf
-  syntax = "proto3";
+  「[Opus 5.5] syntax = "proto3";」
   package glyph;
 
   option go_package = "github.com/teranos/QNTX/glyph/proto";
@@ -136,7 +136,7 @@ interface CompositionState {
     string to = 2;             // target element ID
     string direction = 3;      // 'right', 'top', 'bottom'
     int32 position = 4;        // ordering for multiple edges in same direction
-  }
+  「[agent] }」
 
   // Composition represents a DAG of melded elements
   // Edges define the graph structure - no derived fields
@@ -146,7 +146,7 @@ interface CompositionState {
     reserved 3;  // formerly glyph_ids (removed for DAG-native approach)
     double x = 4;                    // anchor X position in pixels
     double y = 5;                    // anchor Y position in pixels
-  }
+  「[agent] }」
   ```
 
 #### Update Proto Generation

@@ -1199,3 +1199,58 @@ describe('Claude - a picture goes up as what it is', () => {
         expect((await sentUp('image/gif')).name).toBe('said.gif');
     });
 });
+
+// 「[Opus 5.5] How long a chat took to open, told to the node: who answers, the transcript, and the newest line drawn.」
+describe('Claude - the opening is timed', () => {
+    if (!USE_JSDOM) {
+        test.skip('Skipped locally (run with USE_JSDOM=1 to enable)', () => {});
+        return;
+    }
+    function timing() {
+        const told: string[] = [];
+        const timed = () => ({
+            answered: () => told.push('answered'),
+            read: () => told.push('read'),
+            drawn: (turns: number) => told.push(`drawn ${turns}`),
+            failed: (why: string) => told.push(`failed ${why}`),
+            left: () => told.push('left'),
+        });
+        return { told, timed: timed as any };
+    }
+
+    test('Tim: opened on a session, it is told who answered, the transcript read, and drawn with its turns', async () => {
+        const body = inElement();
+        const { told, timed } = timing();
+        const stop = drawClaude(body, node({}, { ...am, session: SESSION }), undefined, { timed });
+        await settled();
+        stop();
+        expect(told).toEqual(['answered', 'read', 'drawn 3', 'left']);
+    });
+
+    test('Spike: with nothing said yet it is drawn with no turns', async () => {
+        const body = inElement();
+        const { told, timed } = timing();
+        const stop = drawClaude(body, node(), undefined, { timed });
+        await settled();
+        stop();
+        expect(told).toEqual(['answered', 'drawn 0', 'left']);
+    });
+
+    test('Spike: a node that does not say who answers is a failed opening', async () => {
+        const body = inElement();
+        const { told, timed } = timing();
+        const stop = drawClaude(body, node({ am: () => Promise.reject(new Error('HTTP 502')) }), undefined, { timed });
+        await settled();
+        stop();
+        expect(told).toEqual(['failed who answers: HTTP 502', 'left']);
+    });
+
+    test('Spike: a transcript that could not be read is a failed opening', async () => {
+        const body = inElement();
+        const { told, timed } = timing();
+        const stop = drawClaude(body, node({ read: () => Promise.reject(new Error('HTTP 500')) }, { ...am, session: SESSION }), undefined, { timed });
+        await settled();
+        stop();
+        expect(told).toEqual(['answered', 'failed read: HTTP 500', 'left']);
+    });
+});

@@ -64,3 +64,34 @@ describe('Tim: apiFetch prepends backendUrl', () => {
         expect(capturedInit.credentials).toBe('include');
     });
 });
+
+// 「[Opus 5.5] What each answer took, heard by whoever listens: the path, the status, the time on this page and the node's own.」
+describe('what an answer took is heard', () => {
+    test('Tim: the node said what it took, and the listener hears it with the path and status', async () => {
+        const { onAnswered } = await import('./http');
+        globalThis.fetch = mock(async () => new Response('{}', { status: 200, headers: { 'Server-Timing': 'node;dur=12.5' } })) as any;
+        const heard: any[] = [];
+        const stop = onAnswered(a => heard.push(a));
+        await apiFetch('/api/agents/q/session?harness=claude');
+        stop();
+        await apiFetch('/api/after');
+        expect(heard.length).toBe(1);
+        expect(heard[0].path).toBe('/api/agents/q/session?harness=claude');
+        expect(heard[0].status).toBe(200);
+        expect(heard[0].node).toBe(12.5);
+        expect(heard[0].ms).toBeGreaterThanOrEqual(0);
+    });
+
+    test('Spike: an answer without Server-Timing is heard with no node time', async () => {
+        const { onAnswered, nodeTook } = await import('./http');
+        globalThis.fetch = mock(async () => new Response('{}', { status: 401 })) as any;
+        const heard: any[] = [];
+        const stop = onAnswered(a => heard.push(a));
+        await apiFetch('/api/x');
+        stop();
+        expect(heard[0].node).toBeNull();
+        expect(heard[0].status).toBe(401);
+        expect(nodeTook('cache;dur=3, node;dur=0.4')).toBe(0.4);
+        expect(nodeTook('node')).toBeNull();
+    });
+});

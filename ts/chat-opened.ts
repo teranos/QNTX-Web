@@ -34,12 +34,12 @@ export type Export = { resourceSpans: unknown[] };
 function hexOf(bytes: number): string {
     const held = new Uint8Array(bytes);
     crypto.getRandomValues(held);
-    // A span is never all zero (the node refuses one).
+    // 「[Opus 5.5] A span is never all zero (the node refuses one).」
     if (held.every(b => b === 0)) held[0] = 1;
     return Array.from(held, b => b.toString(16).padStart(2, '0')).join('');
 }
 
-// performance.now() as Unix nanoseconds, as OTLP/JSON writes them: a string.
+// 「[Opus 5.5] performance.now() as Unix nanoseconds, as OTLP/JSON writes them: a string.」
 function nanosOf(at: number): string {
     return String(BigInt(Math.round((performance.timeOrigin + at) * 1e6)));
 }
@@ -68,8 +68,8 @@ const painted = (then: () => void): void => {
 };
 
 /**
- * Time the opening of the chat named chat: from now until it is drawn, failed or left.
- * Every answer the node gives meanwhile is part of it, whoever on the page asked.
+ * 「[Opus 5.5] Time the opening of the chat named chat: from now until it is drawn, failed or left.」
+ * 「[Opus 5.5] Every answer the node gives meanwhile is part of it, whoever on the page asked.」
  */
 export function timeOpening(chat: string | (() => string), send: (spans: Export) => Promise<void> = sendToNode, paint: (then: () => void) => void = painted): Opening {
     const started = performance.now();

@@ -243,8 +243,8 @@ export function drawRoom(body: HTMLElement, room: Room, rooms: Rooms = theRooms,
         says.focus();
     };
 
-    // One read at a time: a tick while one is unanswered asks nothing, something said then is read
-    // once it is answered. On a slow node the reads stacked up, six at once (trace 926a6284).
+    // 「[Opus 5.5] One read at a time: a tick while one is unanswered asks nothing, something said then is read」
+    // 「[Opus 5.5] once it is answered. On a slow node the reads stacked up, six at once (trace 926a6284).」
     let reading = false;
     let again = false;
     const read = (): void => {

@@ -16,6 +16,7 @@ let shelved: ((file: File) => Promise<realFiles.FileUploadResult>) | null = null
 const realUpload = realFiles.uploadFile;
 mock.module('./api/files', () => ({ ...realFiles, uploadFile: (file: File) => (shelved ?? realUpload)(file) }));
 
+import { tellElement } from './opened-said';
 import { drawClaude, type ClaudeAm, type ClaudeSaid, type LiveEvent, type NodeAgent } from './claude-element';
 import type { SessionRead } from './chat';
 import { renderContent, type Element } from '@teranos/elements';
@@ -1252,5 +1253,46 @@ describe('Claude - the opening is timed', () => {
         await settled();
         stop();
         expect(told).toEqual(['answered', 'failed read: HTTP 500', 'left']);
+    });
+});
+
+// "How could I prove that it's taking x amount of time before I even get to see the chat transcript?"
+// 「[Opus 5.5] On the phone, in the chat, where it can be screenshot: not the console.」
+describe('Claude - it shows how long it took to open', () => {
+    if (!USE_JSDOM) {
+        test.skip('Skipped locally (run with USE_JSDOM=1 to enable)', () => {});
+        return;
+    }
+    // 「[Opus 5.5] The chat inside an element, as the page holds one: the element is what data-element-id names.」
+    function inChatElement(): HTMLElement {
+        const element = document.createElement('div');
+        element.dataset.elementId = `chat:test-${++elements}`;
+        const body = document.createElement('div');
+        element.appendChild(body);
+        document.body.appendChild(element);
+        placed.push(element);
+        return body;
+    }
+    test('Tim: the opening of its element is drawn in the chat, each step with it', async () => {
+        const body = inChatElement();
+        const stop = drawClaude(body, node({}, { ...am, session: SESSION }));
+        await settled();
+        const element = body.closest<HTMLElement>('[data-element-id]')!;
+        tellElement({ id: element.dataset.elementId!, title: 'Node Agent', at: '', tookMs: 41234, over: true, steps: [
+            { what: 'who answers', fromMs: 0, toMs: 300 }, { what: 'transcript', fromMs: 300, toMs: 41234 },
+        ] });
+        const shown = body.querySelector<HTMLElement>('.claude-opened');
+        expect(shown?.textContent).toBe('opened in 41.2 s · who answers 0.3 s · transcript 40.9 s');
+        expect(shown?.isConnected).toBe(true);
+        stop();
+    });
+
+    test('Spike: another element\'s opening is not drawn here', async () => {
+        const body = inChatElement();
+        const stop = drawClaude(body, node());
+        await settled();
+        tellElement({ id: 'someone-else', title: 'x', at: '', tookMs: 5, over: false, steps: [] });
+        expect(body.querySelector('.claude-opened')?.textContent ?? '').toBe('');
+        stop();
     });
 });

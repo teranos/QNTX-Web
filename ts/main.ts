@@ -57,6 +57,7 @@ import { initDebugInterceptor } from './dev-debug-interceptor.ts';
 import { tray } from '@teranos/elements';
 import { configureElements } from '@teranos/elements';
 import { openingLeaves } from './openings';
+import { tellElement } from './opened-said';
 import { spawnHost } from './components/element/canvas/spawn-host';
 import { MELDABILITY } from './components/element/meld/meldability';
 import { canvasToScreen, screenToCanvas, getTransform } from './components/element/canvas/canvas-pan.ts';
@@ -154,7 +155,7 @@ async function init(): Promise<void> {
     // "App knows about battery usage and reports it. Live": how long each element took to open, and each step.
     // 「[Opus 5.5] Before anything below can open an element: a link naming a token opens one while the node is still being asked,」
     // 「[Opus 5.5] and what it says of its opening is said through QNTX's logger, which the package's own says nothing without.」
-    configureElements({ logger: log, logSegment: SEG.ELEMENT, onOpened: openingLeaves });
+    configureElements({ logger: log, logSegment: SEG.ELEMENT, onOpened: (opening) => { openingLeaves(opening); tellElement(opening); } });
     if (window.logLoaderStep) window.logLoaderStep('Asking the node whether it is running...');
 
     // A node that cannot read its operational store cannot function, and a UI

@@ -3,7 +3,7 @@
 // "in terms of ui, this will be the Claude Element"
 // What it is and why is ADR-048's; this draws what the claude signum answers.
 
-import { declareSay, choicesFrom, preventDrag, waitingOn, type Choice } from '@teranos/elements';
+import { declareSay, choicesFrom, preventDrag, waitingOn, type Choice, type Opening } from '@teranos/elements';
 import { Pulse } from './sym';
 import { apiJson } from './client';
 import { log, SEG } from './logger.ts';
@@ -16,6 +16,7 @@ import { bearing } from './client/session';
 import { collectedFrom, theCollection, type Collection } from './collected-element';
 import { outboxFrom } from './outbox-element';
 import { timeOpening } from './chat-opened';
+import { OPENED_EVENT, openedSaid } from './opened-said';
 
 // Who the Node Agent is and how the node runs it (claude am).
 export interface ClaudeAm {
@@ -264,6 +265,8 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     const status = part('div', 'claude-status');
     // The context the last message was answered on, in tokens.
     const context = part('span', 'claude-context');
+    // 「[Opus 5.5] How long this chat took to open and what it waited on, drawn here once its element is told (opened-said.ts).」
+    const openedLine = part('span', 'claude-opened');
     const denied = part('div', 'claude-denied');
     const failed = part('div', 'claude-failed');
 
@@ -305,6 +308,13 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     const declareField = (choosing: HTMLElement[], waits: HTMLElement[]): void => declareSay(says, { start: attach, end: send, pills: choosing, waiting: waits });
 
     body.replaceChildren(who, scroller, status, denied, failed, form);
+    status.append(openedLine);
+    const toldOpened = (event: Event) => {
+        const of = event.target as Node | null;
+        if (!of || typeof of.contains !== 'function' || !of.contains(body)) return;
+        openedLine.textContent = openedSaid((event as CustomEvent<Opening>).detail);
+    };
+    document.addEventListener(OPENED_EVENT, toldOpened, true);
 
     let reading = '';
     let sending = false;
@@ -499,8 +509,8 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     const hold = (answering: boolean) => {
         answeringNow = answering;
         showSend();
-        if (answering) { const said = part('span', 'claude-status-text'); said.textContent = 'answering…'; status.replaceChildren(spark(), said, context); }
-        else status.replaceChildren(context);
+        if (answering) { const said = part('span', 'claude-status-text'); said.textContent = 'answering…'; status.replaceChildren(spark(), said, openedLine, context); }
+        else status.replaceChildren(openedLine, context);
     };
 
     const settle = (): Promise<void> => {
@@ -741,6 +751,6 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
         })
         .finally(answered);
 
-    return () => { left = true; opened.left(); stopCollected?.(); stopCollected = null; stopOutbox?.(); stopOutbox = null; settle(); };
+    return () => { left = true; document.removeEventListener(OPENED_EVENT, toldOpened, true); opened.left(); stopCollected?.(); stopCollected = null; stopOutbox?.(); stopOutbox = null; settle(); };
 }
 

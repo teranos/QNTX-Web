@@ -13,8 +13,19 @@ export function openedSaid(opening: Opening): string {
     return [`opened in ${seconds(opening.tookMs)}`, ...opening.steps.map(step => `${step.what} ${seconds(step.toMs - step.fromMs)}`)].join(' · ');
 }
 
+// 「[Opus 5.5] Each element's last opening: what it draws anew (a harness pressed) opens no more, and still says it.」
+const told = new WeakMap<Element, Opening>();
+
 /** Give an opening to the element it is of, if it is on the page. */
 export function tellElement(opening: Opening, page: Document = document): void {
     const element = page.querySelector(`[data-element-id="${CSS.escape(opening.id)}"]`);
-    element?.dispatchEvent(new CustomEvent<Opening>(OPENED_EVENT, { detail: opening }));
+    if (!element) return;
+    told.set(element, opening);
+    element.dispatchEvent(new CustomEvent<Opening>(OPENED_EVENT, { detail: opening }));
+}
+
+/** The last opening of the element node is in, if it was told one. */
+export function openingOf(node: Element): Opening | undefined {
+    const element = node.closest('[data-element-id]');
+    return element ? told.get(element) : undefined;
 }

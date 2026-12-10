@@ -1342,6 +1342,22 @@ describe('Claude - it shows how long it took to open', () => {
         stop();
     });
 
+    // 「[Opus 5.5] A harness pressed draws the chat anew in the same element, which opens no more: what its opening took stays said.」
+    test('Jenny: the chat drawn again in its element still says how long the element took to open', async () => {
+        const body = inChatElement();
+        const first = drawClaude(body, node({}, { ...am, session: SESSION }));
+        await settled();
+        const element = body.closest<HTMLElement>('[data-element-id]')!;
+        tellElement({ id: element.dataset.elementId!, title: 'Node Agent', at: '', tookMs: 41234, over: true, steps: [
+            { what: 'who answers', fromMs: 0, toMs: 300 }, { what: 'transcript', fromMs: 300, toMs: 41234 },
+        ] });
+        first();
+        const again = drawClaude(body, node({}, { ...am, session: SESSION }));
+        await settled();
+        expect(body.querySelector<HTMLElement>('.claude-opened')?.textContent).toBe('opened in 41.2 s · who answers 0.3 s · transcript 40.9 s');
+        again();
+    });
+
     test('Spike: another element\'s opening is not drawn here', async () => {
         const body = inChatElement();
         const stop = drawClaude(body, node());

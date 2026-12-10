@@ -54,6 +54,24 @@ describe('Agents', () => {
         expect(level.querySelector('.sidebar-row-on')?.textContent).toBe('1  ROOT invites a user');
     });
 
+    // 「[Opus 5.5] A chat's window X-closed discards its chat: what the chat set going stops with it, and nothing of it is kept.」
+    test('a chat closed stops what it set going: it hears no more openings', async () => {
+        const { agentChatItem } = await import('./agents-element');
+        const { tellElement } = await import('./opened-said');
+        const item = agentChatItem(reached[0]!, chatOf, () => Promise.resolve({ harnesses: ['claude'], arriving: [] }));
+        const element = document.createElement('div');
+        element.dataset.elementId = item.id;
+        element.appendChild(item.renderContent!() as HTMLElement);
+        document.body.appendChild(element);
+        await settled();
+        expect(element.querySelector('.claude-opened')).not.toBeNull();
+        expect(item.onClose).toBeDefined();
+        item.onClose!();
+        tellElement({ id: item.id, title: 'x', at: '', tookMs: 1200, over: false, steps: [] });
+        expect(element.querySelector('.claude-opened')?.textContent ?? '').toBe('');
+        element.remove();
+    });
+
     // "THEY ARE MORE LIKE TABS WITHIN A WINDOW"
     test('a chat has the harness as a tab: pressing pi draws the same agent in Pi', async () => {
         const { drawAgentChat } = await import('./agents-element');

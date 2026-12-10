@@ -16,7 +16,7 @@ import { bearing } from './client/session';
 import { collectedFrom, theCollection, type Collection } from './collected-element';
 import { outboxFrom } from './outbox-element';
 import { timeOpening } from './chat-opened';
-import { OPENED_EVENT, openedSaid } from './opened-said';
+import { OPENED_EVENT, openedSaid, openingOf } from './opened-said';
 
 // Who the Node Agent is and how the node runs it (claude am).
 export interface ClaudeAm {
@@ -319,6 +319,8 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
 
     body.replaceChildren(who, scroller, status, denied, failed, form);
     status.append(openedLine);
+    const toldBefore = openingOf(body);
+    if (toldBefore) openedLine.textContent = openedSaid(toldBefore);
     const toldOpened = (event: Event) => {
         const of = event.target as Node | null;
         if (!of || typeof of.contains !== 'function' || !of.contains(body)) return;

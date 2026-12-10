@@ -112,3 +112,63 @@ describe('Rooms', () => {
         expect(row.classList.contains('chat-said')).toBe(true);
     });
 });
+
+// 「[Opus 5.5] On the phone, trace 926a6284: the room was read every 3 s while the reads before were still open, six at once.」
+describe('Rooms - a room asks once at a time', () => {
+    const empty = { messages: [], joined: [], truncated: false };
+
+    function slowRooms(log: string[]): { rooms: Rooms; answer: () => void; open: () => number } {
+        const waiting: Array<() => void> = [];
+        let open = 0;
+        const rooms: Rooms = {
+            ...roomsOf(log),
+            read: () => { open++; log.push(`read ${open}`); return new Promise(resolve => waiting.push(() => { open--; resolve(empty); })); },
+        };
+        return { rooms, answer: () => waiting.splice(0).forEach(done => done()), open: () => open };
+    }
+
+    test('Tim: while a read is unanswered, the room asks no other', async () => {
+        const log: string[] = [];
+        const { rooms, answer, open } = slowRooms(log);
+        const stop = drawRoom(document.createElement('div'), nodeRoom, rooms, 5);
+        await new Promise(resolve => setTimeout(resolve, 40));
+        expect(open()).toBe(1);
+        answer();
+        await new Promise(resolve => setTimeout(resolve, 40));
+        expect(log.filter(line => line.startsWith('read')).length).toBeGreaterThan(1);
+        expect(log.every(line => line === 'read 1')).toBe(true);
+        stop();
+    });
+
+    test('Spike: something said while a read is unanswered is read once that read is answered, never beside it', async () => {
+        const log: string[] = [];
+        const { rooms, answer, open } = slowRooms(log);
+        const body = document.createElement('div');
+        const stop = drawRoom(body, nodeRoom, rooms, 60_000);
+        await settled();
+        body.querySelector<HTMLTextAreaElement>('.room-says')!.value = 'for everyone here';
+        body.querySelector<HTMLButtonElement>('.room-send')!.click();
+        await settled();
+        expect(open()).toBe(1);
+        expect(log).toEqual(['read 1', 'post for everyone here']);
+        answer();
+        await settled();
+        expect(log).toEqual(['read 1', 'post for everyone here', 'read 1']);
+        stop();
+    });
+
+    test('Jenny: a room closed while its read is unanswered asks no more', async () => {
+        const log: string[] = [];
+        const { rooms, answer } = slowRooms(log);
+        const body = document.createElement('div');
+        const stop = drawRoom(body, nodeRoom, rooms, 60_000);
+        await settled();
+        body.querySelector<HTMLTextAreaElement>('.room-says')!.value = 'for everyone here';
+        body.querySelector<HTMLButtonElement>('.room-send')!.click();
+        await settled();
+        stop();
+        answer();
+        await settled();
+        expect(log).toEqual(['read 1', 'post for everyone here']);
+    });
+});

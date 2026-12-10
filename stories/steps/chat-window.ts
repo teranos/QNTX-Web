@@ -162,6 +162,9 @@ Then('it says how long it took to open, and each thing it waited on', async ({ p
     const took = Number(/ in (\d+)ms:/.exec(opening.text)![1]);
     // 「[Opus 5.5] The element carries it too, for whoever looks at it.」
     await expect(page.locator('[data-element-id^="chat:"]').last()).toHaveAttribute('data-opened', String(took));
+    // 「[Opus 5.5] And on the screen, in the chat, where the person sees it and can screenshot it: not only the log.」
+    await expect(page.locator('[data-element-id^="chat:"]').last().locator('.claude-opened')).toBeVisible();
+    await expect(page.locator('[data-element-id^="chat:"]').last().locator('.claude-opened')).toHaveText(new RegExp(`^opened in ${(took / 1000).toFixed(1)} s · .*transcript `));
 });
 
 Then('it says it took longer to open than it should, and that the transcript is what it waited on', async ({ page }) => {

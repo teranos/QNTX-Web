@@ -9,7 +9,7 @@
 import { preventDrag } from '@teranos/elements';
 import { apiJson } from './client';
 import { log, SEG } from './logger.ts';
-import { drawClaude, sayBody, readLive, type ClaudeAm, type ClaudeSaid, type NodeAgent } from './claude-element';
+import { drawClaude, sayBody, readLive, newest, type ClaudeAm, type ClaudeSaid, type NodeAgent } from './claude-element';
 import { backendPath } from './client/url';
 import type { SessionRead } from './chat';
 import { apiError, sacredEntry } from './components/sacred';
@@ -50,7 +50,7 @@ export function agentOf(namespace: string): NamespaceAgent {
             body: sayBody(says, mode, carried),
         }).then(said => said.claude),
         // Its one session in Claude Code, shared by everyone who has reach on the namespace.
-        read: () => apiJson<{ transcript: SessionRead }>(`${at}/session?harness=claude`)
+        read: (last) => apiJson<{ transcript: SessionRead }>(`${at}/session?harness=claude${newest(last)}`)
             .then(answer => answer.transcript),
         live: (onEvent, onEnd) => readLive(backendPath(`${at}/live?harness=claude`), onEvent, onEnd),
         // Without a code a sign-in is begun and the URL given; with the code shown there it is finished.

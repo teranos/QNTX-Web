@@ -75,7 +75,8 @@ export interface LiveEvent {
 export interface NodeAgent {
     am(): Promise<ClaudeAm>;
     say(says: string, mode: string, carried?: Carried, model?: string): Promise<ClaudeSaid>;
-    read(): Promise<SessionRead | undefined>;
+    // Its newest last turns, or every turn when last is not given.
+    read(last?: number): Promise<SessionRead | undefined>;
     // The turn going, each event as it lands, and ended when the node closes
     // it or nothing answers; what it gives back stops listening.
     live?(onEvent: (event: LiveEvent) => void, onEnd: () => void): () => void;
@@ -86,6 +87,15 @@ export interface NodeAgent {
     // Whose batch its chat shows, by DID, when that is not who this harness says it is: the node collects
     // for the Node Agent under its own DID, whatever harness its chat is in.
     collectedFor?(): Promise<string>;
+}
+
+// 「[Opus 5.5] How many of its newest turns a chat opens on. On the phone the whole session, 5000 turns,」
+// 「[Opus 5.5] was 4.6 MB and took 20 s to come and 6 s to draw; its newest 200 were 67 KB.」
+export const NEWEST_TURNS = 200;
+
+/** The session read's query for its newest last turns, or none for every turn. */
+export function newest(last: number | undefined): string {
+    return last ? `&last=${last}` : '';
 }
 
 /** The say body: harness, words, the mode when one is chosen, and what is carried. */
@@ -107,7 +117,7 @@ function agentAt(at: string): NodeAgent {
             body: sayBody(says, mode, carried, model),
         }).then(said => said.claude),
         // Its one session, read whole wherever whoever reads it stands.
-        read: () => apiJson<{ transcript: SessionRead }>(`${at}/session?harness=claude`)
+        read: (last) => apiJson<{ transcript: SessionRead }>(`${at}/session?harness=claude${newest(last)}`)
             .then(answer => answer.transcript),
         // Server-sent events read off fetch, with the cookie every other call
         // carries: what EventSource does after a refusal is each browser's own,
@@ -436,13 +446,26 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     let spoken: number | null = null;
     // Only a read asked from here on may set it: one asked before a stop says nothing of the turn stopped.
     let countsFrom = 0;
-    const spokenIn = (read: SessionRead | null | undefined) => (read?.turns ?? []).filter(turn => turn.speaker === 'human' || turn.speaker === 'person').length;
+    // The node counts them in the whole session, which the newest turns alone cannot: a node from before it, which
+    // gives every turn, is counted here.
+    const spokenIn = (read: SessionRead | null | undefined) => read?.spoken ?? (read?.turns ?? []).filter(turn => turn.speaker === 'human' || turn.speaker === 'person').length;
+    // Every turn, once the person asked for what came before the newest.
+    let whole = false;
+    // The read the person asked for what came before: it is drawn above them.
+    let growing = false;
+    const earlier = (): HTMLButtonElement => {
+        const press = part('button', 'qntx-btn qntx-btn-small chat-earlier');
+        press.type = 'button';
+        press.textContent = 'earlier turns';
+        press.addEventListener('click', () => { press.disabled = true; whole = true; growing = true; void read(); });
+        return press;
+    };
     const read = (): Promise<void> => {
         const asked = ++readsAsked;
         // 「[Opus 5.5] What the chat is opened for: what was said in it.」
         // 「[Opus 5.5] On this chat's own session: a chat drawn in its place takes it away, and what it waits on with it.」
         const arrived = waitingOn(session, 'transcript');
-        return node.read()
+        return node.read(whole ? undefined : NEWEST_TURNS)
         .then(answer => {
             if (!answer || asked < readDrawn) return;
             readDrawn = asked;
@@ -453,8 +476,12 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
             const drawn = session.querySelector('.chat-col') !== null;
             const follow = !drawn || atBottom(scroller);
             const stood = scroller.scrollTop;
+            const high = scroller.scrollHeight;
             renderChat(session, answer);
-            if (!drawn) jumpToBottom(scroller); else if (follow) scrollToBottom(scroller); else scroller.scrollTop = stood;
+            if (!whole && (answer.turns?.length ?? 0) >= NEWEST_TURNS) session.querySelector('.chat-col')?.prepend(earlier());
+            // What came before is drawn above where the reader stands: they stay at the turn they were reading.
+            if (!drawn) jumpToBottom(scroller); else if (follow) scrollToBottom(scroller); else scroller.scrollTop = stood + (growing ? scroller.scrollHeight - high : 0);
+            growing = false;
             opened.drawn(answer.turns?.length ?? 0);
         })
         .catch((err: unknown) => { opened.failed(`read: ${wordsOf(err)}`); fails('read', err); })
@@ -622,10 +649,10 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
                 // and is followed to its end; neither, and they were refused.
                 if (err instanceof TypeError) {
                     node.am()
-                        .then(is => is.answering || node.read().then(read => {
+                        .then(is => is.answering || node.read(NEWEST_TURNS).then(read => {
                             // The same words said before are no proof: only a turn of the person's more than there was.
                             const said = (read?.turns ?? []).filter(turn => turn.speaker === 'human' || turn.speaker === 'person');
-                            return before !== null && said.length > before && said[said.length - 1]?.text === it.words;
+                            return before !== null && spokenIn(read) > before && said[said.length - 1]?.text === it.words;
                         }))
                         .then(had => {
                             if (!had) { refused(err); return; }

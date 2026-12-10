@@ -351,6 +351,7 @@
 .claude-session, .chat-col, .chat-live, .chat-queued { display: flex; flex-direction: column; flex-shrink: 0; }
 .chat-live:empty, .chat-queued:empty { display: none; }
 .chat-row { margin: 3px 0; white-space: pre-wrap; overflow-wrap: anywhere; animation: chat-arrive 160ms ease-out; }
+.chat-earlier { align-self: center; margin: 4px 0; flex-shrink: 0; }
 @keyframes chat-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 /* The Backdrop element: the ground showing, and the grounds to choose from. */
 .backdrop-body { display: flex; flex-direction: column; gap: var(--gap); padding: var(--panel-padding-sm); font-size: var(--font-size-sm); }

@@ -1256,6 +1256,61 @@ describe('Claude - the opening is timed', () => {
     });
 });
 
+// 「[Opus 5.5] On the phone the chat waited 20 s for a session of 5000 turns, 4.6 MB, and 6 s more to draw them:」
+// 「[Opus 5.5] it opens on its newest turns, and what came before is there when asked for.」
+describe('Claude - it opens on its newest turns', () => {
+    const turns = (n: number, from = 0): SessionRead['turns'] => Array.from({ length: n }, (_, i) => (
+        { at: '2026-10-05T09:00:00Z', speaker: (from + i) % 2 === 0 ? 'human' : 'assistant', text: `turn ${from + i}`, of: `t-${from + i}` }));
+    const many = (n: number, last?: number): SessionRead => {
+        const all = turns(n);
+        return { ...session, turns: last && last < n ? all.slice(n - last) : all, spoken: all.filter(turn => turn.speaker === 'human').length };
+    };
+
+    test('Tim: the chat asks the node for its newest turns', async () => {
+        const asked: Array<number | undefined> = [];
+        const body = document.createElement('div');
+        const stop = drawClaude(body, node({ read: (last) => { asked.push(last); return Promise.resolve(session); } }, { ...am, session: SESSION }));
+        await settled();
+        expect(asked).toEqual([200]);
+        expect(body.querySelector('.chat-earlier')).toBeNull();
+        stop();
+    });
+
+    test('Spike: a session holding more than it gave offers what came before, and pressed, reads it whole', async () => {
+        const asked: Array<number | undefined> = [];
+        const body = document.createElement('div');
+        const stop = drawClaude(body, node({ read: (last) => { asked.push(last); return Promise.resolve(many(250, last)); } }, { ...am, session: SESSION }));
+        await settled();
+        expect(body.textContent).toContain('turn 249');
+        expect(body.textContent).not.toContain('turn 49 ');
+        expect(body.querySelector('.chat-row:not(.chat-earlier)')?.textContent).not.toBe('turn 0');
+        const earlier = body.querySelector<HTMLButtonElement>('.chat-earlier');
+        expect(earlier).not.toBeNull();
+        earlier!.click();
+        await settled();
+        expect(asked).toEqual([200, undefined]);
+        expect(body.textContent).toContain('turn 0');
+        expect(body.querySelector('.chat-earlier')).toBeNull();
+        stop();
+    });
+
+    // The person's turns are counted in the whole session, as the node says: in the newest turns alone, a say
+    // the node has would read as no more of theirs once their oldest turn shown is pushed out.
+    test('Jenny: a dropped say the node has is no failure, though the newest turns hold no more of the person\'s', async () => {
+        const body = document.createElement('div');
+        const shown: SessionRead = { ...session, turns: [{ at: '2026-10-05T09:00:00Z', speaker: 'human', text: 'how long has the box been up?', of: 'p-1' }, { at: '2026-10-05T09:00:04Z', speaker: 'assistant', text: 'Up 3 days.', of: 's-3' }], spoken: 2 };
+        const had: SessionRead = { ...session, turns: [{ at: '2026-10-05T09:00:04Z', speaker: 'assistant', text: 'Up 3 days.', of: 's-3' }, { at: '2026-10-05T09:01:00Z', speaker: 'human', text: 'install htop', of: 'p-4' }], spoken: 3 };
+        let said = false;
+        const stop = drawClaude(body, node({ say: () => { said = true; return Promise.reject(new TypeError('Load failed')); }, read: () => Promise.resolve(said ? had : shown) }, { ...am, session: SESSION }));
+        await settled();
+        say(body, 'install htop');
+        await settled();
+        expect(body.querySelector('.claude-failed sacred-error')).toBeNull();
+        expect(body.querySelector<HTMLTextAreaElement>('.claude-says')!.value).toBe('');
+        stop();
+    });
+});
+
 // "How could I prove that it's taking x amount of time before I even get to see the chat transcript?"
 // 「[Opus 5.5] On the phone, in the chat, where it can be screenshot: not the console.」
 describe('Claude - it shows how long it took to open', () => {

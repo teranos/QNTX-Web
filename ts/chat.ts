@@ -21,6 +21,9 @@ export interface SessionRead {
     ended: string;
     turns: Turn[];
     folded: number;
+    // How many times a person spoke in the whole session, however few turns are given (QNTX's Transcript.spoken).
+    // A node from before it gives none.
+    spoken?: number;
     model: string;
     effort: string;
 }

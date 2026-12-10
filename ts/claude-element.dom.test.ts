@@ -1287,7 +1287,7 @@ describe('Claude - it shows how long it took to open', () => {
         stop();
     });
 
-    // A harness pressed draws the chat anew in the same element, which opens no more: what its opening took stays said.
+    // 「[Opus 5.5] A harness pressed draws the chat anew in the same element, which opens no more: what its opening took stays said.」
     test('Jenny: the chat drawn again in its element still says how long the element took to open', async () => {
         const body = inChatElement();
         const first = drawClaude(body, node({}, { ...am, session: SESSION }));

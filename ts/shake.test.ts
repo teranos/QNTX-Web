@@ -96,6 +96,11 @@ describe('what say carries', () => {
         expect(JSON.parse(sayBody('hi', '', undefined))).toEqual({ harness: 'claude', says: 'hi' });
     });
 
+    test('the herdr-core agent is named; ROOT\'s is the one named by nothing', () => {
+        expect(JSON.parse(sayBody('hi', '', undefined, '', 'herdr'))).toEqual({ harness: 'claude', says: 'hi', as: 'herdr' });
+        expect(JSON.parse(sayBody('hi', '', undefined, '', ''))).toEqual({ harness: 'claude', says: 'hi' });
+    });
+
     test('the mode and the picture', () => {
         expect(JSON.parse(sayBody('look', 'plan', { file_id: 'f1' })))
             .toEqual({ harness: 'claude', says: 'look', permission_mode: 'plan', file_id: 'f1' });

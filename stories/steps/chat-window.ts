@@ -99,7 +99,7 @@ When('I shake it', async ({ page }) => {
     // The phone's shake is one event on the page (ts/shake.ts); the MOCK element's press raises the same one,
     // and on a phone the Node Room, which the App opens into, stands in front of that press.
     await page.evaluate(() => { window.dispatchEvent(new Event('qntx-shake')); });
-    // The first shake of an element asks: continue its chat, or a new one as ROOT's agent (ts/shake.ts).
+    // 「[Opus 5.5] The first shake of an element asks: continue its chat, or a new one as ROOT's agent (ts/shake.ts).」
     const choices = page.locator('.shake-choices');
     await expect(choices.locator('button').first()).toBeVisible();
     const goOn = choices.getByRole('button', { name: 'Continue the chat', exact: true });

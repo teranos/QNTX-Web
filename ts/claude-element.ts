@@ -76,7 +76,7 @@ export interface LiveEvent {
 export interface NodeAgent {
     am(): Promise<ClaudeAm>;
     say(says: string, mode: string, carried?: Carried, model?: string): Promise<ClaudeSaid>;
-    // Its newest last turns, or every turn when last is not given.
+    // 「[Opus 5.5] Its newest last turns, or every turn when last is not given.」
     read(last?: number): Promise<SessionRead | undefined>;
     // The turn going, each event as it lands, and ended when the node closes
     // it or nothing answers; what it gives back stops listening.
@@ -457,12 +457,12 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     let spoken: number | null = null;
     // Only a read asked from here on may set it: one asked before a stop says nothing of the turn stopped.
     let countsFrom = 0;
-    // The node counts them in the whole session, which the newest turns alone cannot: a node from before it, which
-    // gives every turn, is counted here.
+    // 「[Opus 5.5] The node counts them in the whole session, which the newest turns alone cannot: a node from before it, which」
+    // 「[Opus 5.5] gives every turn, is counted here.」
     const spokenIn = (read: SessionRead | null | undefined) => read?.spoken ?? (read?.turns ?? []).filter(turn => turn.speaker === 'human' || turn.speaker === 'person').length;
-    // Every turn, once the person asked for what came before the newest.
+    // 「[Opus 5.5] Every turn, once the person asked for what came before the newest.」
     let whole = false;
-    // The read the person asked for what came before: it is drawn above them.
+    // 「[Opus 5.5] The read the person asked for what came before: it is drawn above them.」
     let growing = false;
     const earlier = (): HTMLButtonElement => {
         const press = part('button', 'qntx-btn qntx-btn-small chat-earlier');
@@ -490,7 +490,7 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
             const high = scroller.scrollHeight;
             renderChat(session, answer);
             if (!whole && (answer.turns?.length ?? 0) >= NEWEST_TURNS) session.querySelector('.chat-col')?.prepend(earlier());
-            // What came before is drawn above where the reader stands: they stay at the turn they were reading.
+            // 「[Opus 5.5] What came before is drawn above where the reader stands: they stay at the turn they were reading.」
             if (!drawn) jumpToBottom(scroller); else if (follow) scrollToBottom(scroller); else scroller.scrollTop = stood + (growing ? scroller.scrollHeight - high : 0);
             growing = false;
             opened.drawn(answer.turns?.length ?? 0);

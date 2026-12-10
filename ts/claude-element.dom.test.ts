@@ -1263,7 +1263,7 @@ describe('Claude - it shows how long it took to open', () => {
         test.skip('Skipped locally (run with USE_JSDOM=1 to enable)', () => {});
         return;
     }
-    // The chat inside an element, as the page holds one: the element is what data-element-id names.
+    // 「[Opus 5.5] The chat inside an element, as the page holds one: the element is what data-element-id names.」
     function inChatElement(): HTMLElement {
         const element = document.createElement('div');
         element.dataset.elementId = `chat:test-${++elements}`;

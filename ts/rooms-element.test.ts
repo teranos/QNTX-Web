@@ -113,7 +113,7 @@ describe('Rooms', () => {
     });
 });
 
-// On the phone, trace 926a6284: the room was read every 3 s while the reads before were still open, six at once.
+// 「[Opus 5.5] On the phone, trace 926a6284: the room was read every 3 s while the reads before were still open, six at once.」
 describe('Rooms - a room asks once at a time', () => {
     const empty = { messages: [], joined: [], truncated: false };
 

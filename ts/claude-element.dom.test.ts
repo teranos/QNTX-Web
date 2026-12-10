@@ -1294,8 +1294,8 @@ describe('Claude - it opens on its newest turns', () => {
         stop();
     });
 
-    // The person's turns are counted in the whole session, as the node says: in the newest turns alone, a say
-    // the node has would read as no more of theirs once their oldest turn shown is pushed out.
+    // 「[Opus 5.5] The person's turns are counted in the whole session, as the node says: in the newest turns alone, a say」
+    // 「[Opus 5.5] the node has would read as no more of theirs once their oldest turn shown is pushed out.」
     test('Jenny: a dropped say the node has is no failure, though the newest turns hold no more of the person\'s', async () => {
         const body = document.createElement('div');
         const shown: SessionRead = { ...session, turns: [{ at: '2026-10-05T09:00:00Z', speaker: 'human', text: 'how long has the box been up?', of: 'p-1' }, { at: '2026-10-05T09:00:04Z', speaker: 'assistant', text: 'Up 3 days.', of: 's-3' }], spoken: 2 };

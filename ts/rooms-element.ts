@@ -243,7 +243,24 @@ export function drawRoom(body: HTMLElement, room: Room, rooms: Rooms = theRooms,
         says.focus();
     };
 
-    const read = () => rooms.read(room).then(answer => {
+    // One read at a time: a tick while one is unanswered asks nothing, something said then is read
+    // once it is answered. On a slow node the reads stacked up, six at once (trace 926a6284).
+    let reading = false;
+    let again = false;
+    const read = (): void => {
+        if (gone) return;
+        if (reading) return;
+        reading = true;
+        void readOnce().finally(() => {
+            reading = false;
+            if (again) { again = false; read(); }
+        });
+    };
+    const readAfterSaid = (): void => {
+        if (reading) again = true; else read();
+    };
+
+    const readOnce = () => rooms.read(room).then(answer => {
         if (gone) return;
         const ids = JSON.stringify(answer);
         if (ids === drawnIds) return;
@@ -303,7 +320,7 @@ export function drawRoom(body: HTMLElement, room: Room, rooms: Rooms = theRooms,
                 }
             })
             : rooms.post(room, words);
-        said.then(read).catch((err: unknown) => {
+        said.then(readAfterSaid).catch((err: unknown) => {
             fails('say', err);
             // A refusal does not cost the words: they go back in the box.
             if (!says.value.trim()) says.value = words;
@@ -357,8 +374,8 @@ export function drawRoom(body: HTMLElement, room: Room, rooms: Rooms = theRooms,
         preventDrag(agents);
     }).catch((err: unknown) => { if (!gone) { connected.textContent = wordsOf(err); send.setAttribute('disabled', ''); } });
 
-    void read();
-    following = setInterval(() => { void read(); }, every);
+    read();
+    following = setInterval(read, every);
 
     return () => {
         gone = true;

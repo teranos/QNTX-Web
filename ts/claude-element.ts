@@ -193,7 +193,7 @@ export function elementAgent(element: string, as: ElementAs = 'root'): NodeAgent
     return agentAt(`/api/elements/${encodeURIComponent(element)}`, as === 'root' ? '' : as);
 }
 
-// > And when chosen new then you get the choice between actually being the root agent of that element or the Phase 2 herdr-core one.
+// 「[Opus 5.5] > And when chosen new then you get the choice between actually being the root agent of that element or the Phase 2 herdr-core one.」
 
 /** Which of an element's agents: ROOT's own, or its own run in the agents' herdr-core (herdr phase 2). */
 export type ElementAs = 'root' | 'herdr';

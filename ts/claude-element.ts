@@ -312,7 +312,8 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     const toldOpened = (event: Event) => {
         const of = event.target as Node | null;
         if (!of || typeof of.contains !== 'function' || !of.contains(body)) return;
-        openedLine.textContent = openedSaid((event as CustomEvent<Opening>).detail);
+        // The line arrives after the chat stood at its newest message; it makes the status taller and the scroller shorter.
+        keepingBottom(scroller, () => { openedLine.textContent = openedSaid((event as CustomEvent<Opening>).detail); });
     };
     document.addEventListener(OPENED_EVENT, toldOpened, true);
 

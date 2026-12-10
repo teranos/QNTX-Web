@@ -9,7 +9,7 @@
 // "IN MY MIND, THERE IS ONE FUCKING CHAT, WHERE I CAN SWITCH HARNESS, AND THEN
 // I TALK TO CODEX, AND THEN I TALK TO PI, AND THEY ARE MORE LIKE TABS WITHIN A WINDOW."
 
-import { preventDrag, tray, waitingOn } from '@teranos/elements';
+import { preventDrag, tray, waitingOn, type Element } from '@teranos/elements';
 import { restLevelInSidebar, enterLevel, levelRow } from './sidebar.ts';
 import { apiJson } from './client';
 import { log, SEG } from './logger.ts';
@@ -398,23 +398,30 @@ export function chatIdOf(agent: Reachable): string {
     return agent.kind === 'namespace' ? ELEMENT_ID : `chat:${agent.id}`;
 }
 
+/** The chat of agent as the tray holds it: drawn when it opens, and what it set going stopped when it is closed. */
+export function agentChatItem(agent: Reachable, chatOf?: (agent: Reachable, harness: Harness) => NodeAgent, offered?: (agent: Reachable) => Promise<Offered>): Element {
+    // 「[Opus 5.5] Close is the one point the window discards its chat; minimize keeps it.」
+    let left: (() => void) | null = null;
+    return {
+        id: chatIdOf(agent),
+        title: agent.called,
+        symbol: Agent,
+        opensAs: window.matchMedia?.(PHONE).matches ? 'panel' : 'window',
+        opensAt: 'end',
+        renderContent: () => {
+            left?.();
+            const body = part('div', 'content-area chat');
+            left = drawAgentChat(body, agent, chatOf, offered);
+            return body;
+        },
+        onClose: () => { left?.(); left = null; },
+    };
+}
+
 /** Opens the chat of agent: a window on a desktop, the screen on a phone, as the shake's chat is. */
 export function openAgentChat(agent: Reachable, chatOf?: (agent: Reachable, harness: Harness) => NodeAgent): void {
     const id = chatIdOf(agent);
-    if (!tray.has(id)) {
-        tray.add({
-            id,
-            title: agent.called,
-            symbol: Agent,
-            opensAs: window.matchMedia?.(PHONE).matches ? 'panel' : 'window',
-            opensAt: 'end',
-            renderContent: () => {
-                const body = part('div', 'content-area chat');
-                drawAgentChat(body, agent, chatOf);
-                return body;
-            },
-        });
-    }
+    if (!tray.has(id)) tray.add(agentChatItem(agent, chatOf));
     tray.open(id);
 }
 

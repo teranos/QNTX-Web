@@ -233,6 +233,8 @@ async function agentAnswer(level: Level, method: string, path: string, _url: URL
         return json({ claude: said });
     }
     if (rest === "/login" && method === "POST") return json({ url: "", signed_in: true, auth_method: "mock", api_provider: "mock" });
+    // 「[Opus 5.5] A new chat with an element's agent (QNTX elements new): the mock keeps one conversation, and answers as am does.」
+    if (rest === "/new" && method === "POST") return json(wrap(agent.am("")));
     return null;
 }
 

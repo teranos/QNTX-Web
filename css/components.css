@@ -396,6 +396,9 @@
 /* The Claude element in Claude's own colours: Clay, Ivory and Slate, from Anthropic's media resources */
 .shake-body { display: flex; flex-direction: column; }
 .shake-talk { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.shake-choices { display: flex; flex-direction: column; gap: var(--gap); padding: 8px 16px; }
+.shake-said:empty { display: none; }
+.shake-said { padding: 0 16px; color: var(--color-error); }
 
 /* Agent element: a namespace's agent, its sign-in by Claude Code's own flow over the Claude element's conversation */
 .agent-head { padding: 3px 6px; border-bottom: 1px solid var(--border-on-dark); color: var(--text-on-dark-secondary); font-size: var(--font-size-xs); overflow-wrap: break-word; word-break: break-word; flex-shrink: 0; }

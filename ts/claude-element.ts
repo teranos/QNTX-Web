@@ -100,8 +100,9 @@ export function newest(last: number | undefined): string {
 }
 
 /** The say body: harness, words, the mode when one is chosen, and what is carried. */
-export function sayBody(says: string, mode: string, carried: Carried | undefined, model = ''): string {
+export function sayBody(says: string, mode: string, carried: Carried | undefined, model = '', as = ''): string {
     const body: Record<string, string> = { harness: 'claude', says };
+    if (as) body.as = as;
     if (mode) body.permission_mode = mode;
     if (model) body.model = model;
     if (carried?.file_id) body.file_id = carried.file_id;
@@ -109,23 +110,24 @@ export function sayBody(says: string, mode: string, carried: Carried | undefined
 }
 
 /** An agent of ROOT's kind at its path: the Node Agent at /api/agent, an element at /api/elements/<id>. */
-function agentAt(at: string): NodeAgent {
+function agentAt(at: string, as = ''): NodeAgent {
+    const which = as ? `&as=${encodeURIComponent(as)}` : '';
     return {
-        am: () => apiJson<{ claude: ClaudeAm }>(`${at}?harness=claude`).then(is => is.claude),
+        am: () => apiJson<{ claude: ClaudeAm }>(`${at}?harness=claude${which}`).then(is => is.claude),
         say: (says, mode, carried, model) => apiJson<{ claude: ClaudeSaid }>(`${at}/say`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: sayBody(says, mode, carried, model),
+            body: sayBody(says, mode, carried, model, as),
         }).then(said => said.claude),
         // Its one session, read whole wherever whoever reads it stands.
-        read: (last) => apiJson<{ transcript: SessionRead }>(`${at}/session?harness=claude${newest(last)}`)
+        read: (last) => apiJson<{ transcript: SessionRead }>(`${at}/session?harness=claude${which}${newest(last)}`)
             .then(answer => answer.transcript),
         // Server-sent events read off fetch, with the cookie every other call
         // carries: what EventSource does after a refusal is each browser's own,
         // and this is one thing in every browser. Nothing answers between turns
         // (404) and before the turn prints: that ends it, said in the console,
         // and whoever listens asks again.
-        live: (onEvent, onEnd) => readLive(backendPath(`${at}/live?harness=claude`), onEvent, onEnd),
+        live: (onEvent, onEnd) => readLive(backendPath(`${at}/live?harness=claude${which}`), onEvent, onEnd),
     };
 }
 
@@ -187,8 +189,22 @@ const theNode: NodeAgent = { ...agentAt(NODE_AGENT_AT), ...theNodeAgentsOwn };
 // > AGENT PER ELEMENT, EACH ELEMENT IS ITS OWN CONVERSATION
 
 /** The element's own agent, at the elements signum's path (ADR-054). */
-export function elementAgent(element: string): NodeAgent {
-    return agentAt(`/api/elements/${encodeURIComponent(element)}`);
+export function elementAgent(element: string, as: ElementAs = 'root'): NodeAgent {
+    return agentAt(`/api/elements/${encodeURIComponent(element)}`, as === 'root' ? '' : as);
+}
+
+// 「[Opus 5.5] > And when chosen new then you get the choice between actually being the root agent of that element or the Phase 2 herdr-core one.」
+
+/** Which of an element's agents: ROOT's own, or its own run in the agents' herdr-core (herdr phase 2). */
+export type ElementAs = 'root' | 'herdr';
+
+/** Begins a new conversation with the element's agent: the one it continued is forgotten. */
+export function newElementChat(element: string, as: ElementAs): Promise<ClaudeAm> {
+    return apiJson<{ claude: ClaudeAm }>(`/api/elements/${encodeURIComponent(element)}/new`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ harness: 'claude', as }),
+    }).then(is => is.claude);
 }
 
 // What is said with a picture and no words.

@@ -118,7 +118,7 @@ function part<K extends keyof HTMLElementTagNameMap>(tag: K, className: string):
     return el;
 }
 
-// > Perhaps you can rework the ROOT SHAKE so that when a root shake element chat is put on the screen the first time, you get to choose if you want to continue an existing chat, or new, or just cancel.
+// 「[Opus 5.5] > Perhaps you can rework the ROOT SHAKE so that when a root shake element chat is put on the screen the first time, you get to choose if you want to continue an existing chat, or new, or just cancel.」
 
 /** Which of its agents each element's chat was chosen to be with, since the page opened. */
 const chosen = new Map<string, ElementAs>();
@@ -159,7 +159,7 @@ function drawChoice(into: HTMLElement, shaken: Shaken): void {
             choices.replaceChildren(...shown);
         });
     };
-    // > And when chosen new then you get the choice between actually being the root agent of that element or the Phase 2 herdr-core one.
+    // 「[Opus 5.5] > And when chosen new then you get the choice between actually being the root agent of that element or the Phase 2 herdr-core one.」
     const second = () => {
         const fresh = (as: ElementAs) => async () => { await newElementChat(shaken.id, as); go(as); };
         choices.replaceChildren(

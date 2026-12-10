@@ -15,6 +15,7 @@ import { backendPath } from './client/url';
 import { bearing } from './client/session';
 import { collectedFrom, theCollection, type Collection } from './collected-element';
 import { outboxFrom } from './outbox-element';
+import { timeOpening } from './chat-opened';
 
 // Who the Node Agent is and how the node runs it (claude am).
 export interface ClaudeAm {
@@ -245,7 +246,9 @@ function wordsOf(err: unknown): string {
  * The Node Agent drawn into body: who it is, its session, and where something
  * is said to it. What it gives back stops reading a turn that is going.
  */
-export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: number = FOLLOW_MS, opening: { image?: Blob; am?: ClaudeAm } = {}): () => void {
+export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: number = FOLLOW_MS, opening: { image?: Blob; am?: ClaudeAm; timed?: typeof timeOpening } = {}): () => void {
+    // 「[Opus 5.5] How long this chat takes to open, from here to its newest line painted, told to the node (chat-opened.ts).」
+    const opened = (opening.timed ?? timeOpening)(() => body.closest<HTMLElement>('[data-element-id]')?.dataset.elementId ?? 'chat');
     const who = part('div', 'claude-who');
     who.textContent = 'Asking the node who answers…';
     const session = part('div', 'claude-session');
@@ -443,6 +446,7 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
         .then(answer => {
             if (!answer || asked < readDrawn) return;
             readDrawn = asked;
+            opened.read();
             if (asked >= countsFrom) spoken = Math.max(spoken ?? 0, spokenIn(answer));
             // The column is drawn anew: where it stood is read before, and a
             // reader at the bottom is kept there; one who scrolled up is not moved.
@@ -451,8 +455,9 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
             const stood = scroller.scrollTop;
             renderChat(session, answer);
             if (!drawn) jumpToBottom(scroller); else if (follow) scrollToBottom(scroller); else scroller.scrollTop = stood;
+            opened.drawn(answer.turns?.length ?? 0);
         })
-        .catch((err: unknown) => fails('read', err))
+        .catch((err: unknown) => { opened.failed(`read: ${wordsOf(err)}`); fails('read', err); })
         .finally(arrived);
     };
 
@@ -678,6 +683,7 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     // 「[Opus 5.5] Who answers, when whoever drew this chat was already told: asked again, it is asked twice.」
     (opening.am ? Promise.resolve(opening.am) : node.am())
         .then(is => {
+            opened.answered();
             // "No need to show did key to user"
             who.textContent = [is.model, is.effort, is.not_ready].filter(Boolean).join('  ');
             // The titlebar is the element's one head: who answers is said here only when it could not be asked.
@@ -720,12 +726,14 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
             if (reading) void read();
             else {
                 session.textContent = 'Nothing has been said to it yet.';
+                opened.drawn(0);
                 // No session yet: none of the person's turns in it.
                 spoken = Math.max(spoken ?? 0, 0);
             }
             if (is.answering) { hold(true); follow(); }
         })
         .catch((err: unknown) => {
+            opened.failed(`who answers: ${wordsOf(err)}`);
             who.textContent = wordsOf(err);
             declareField([], []);
             send.disabled = true;
@@ -733,6 +741,6 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
         })
         .finally(answered);
 
-    return () => { left = true; stopCollected?.(); stopCollected = null; stopOutbox?.(); stopOutbox = null; settle(); };
+    return () => { left = true; opened.left(); stopCollected?.(); stopCollected = null; stopOutbox?.(); stopOutbox = null; settle(); };
 }
 

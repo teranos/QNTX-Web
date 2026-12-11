@@ -401,7 +401,8 @@ export function drawAgentChat(
         arrived ??= waitingOn(talk, 'harnesses'); stillComing = false;
         if (!knewOnce) {
             knewOnce = true;
-            const knew = offeredBefore(agent);
+            // Kept for the node's own answer alone: an answer handed in (a test, a story) is its own.
+            const knew = offered === offeredBy ? offeredBefore(agent) : null;
             if (knew && knew.harnesses.length > 0) {
                 apply(knew);
                 if (!stillComing) { arrived?.(); arrived = undefined; }
@@ -409,7 +410,7 @@ export function drawAgentChat(
         }
         return offered(agent).then((offer) => {
         if (gone) return;
-        rememberOffered(agent, offer);
+        if (offered === offeredBy) rememberOffered(agent, offer);
         apply(offer);
         if (offer.arriving.length > 0) again = setTimeout(ask, arrivingMs);
     }).catch((err: unknown) => {

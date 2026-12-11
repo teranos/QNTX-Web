@@ -347,7 +347,9 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
 
     let reading = '';
     let sending = false;
-    let following: ReturnType<typeof setInterval> | null = null;
+    let following: ReturnType<typeof setTimeout> | null = null;
+    // Each follow is its own run: an answer to an ended one asks nothing more.
+    let followRun = 0;
     let picture: Blob | null = null;
     let listening: (() => void) | null = null;
     // What agents said to it and waits, and what it said that waits, pills in its field while it is open.
@@ -560,7 +562,7 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     };
 
     const settle = (): Promise<void> => {
-        if (following) { clearInterval(following); following = null; }
+        if (following) { clearTimeout(following); following = null; followRun++; }
         if (listening) { listening(); listening = null; }
         // The turn is in the session now, read whole: its rows of the live view are done once it is drawn,
         // and the rows of a turn said after it are that turn's.
@@ -573,20 +575,27 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     };
 
     // A turn that is going is read again and again until the node says it ended.
+    // One ask at a time: the next goes a beat after the last answered. An
+    // interval asked again while the node had not answered, so a slow node was
+    // asked more the slower it was (18 asks of am in one 29 s page load, 2026-12-11).
     const follow = () => {
         if (following) return;
         listen();
-        following = setInterval(() => {
+        const mine = ++followRun;
+        const ask = () => {
             const asked = taken;
             node.am()
                 .then(is => {
+                    if (mine !== followRun) return;
                     // With live in hand the turn is drawn as it goes; the session is read once it ended.
                     if (is.session) { reading = is.session; if (!node.live) void read(); }
                     if (is.answering) listen();
                     if (asked === taken && !is.answering && (!sending || followed)) ended();
                 })
-                .catch((err: unknown) => { fails('follow', err); if (!sending) settle(); });
-        }, every);
+                .catch((err: unknown) => { if (mine !== followRun) return; fails('follow', err); if (!sending) settle(); })
+                .finally(() => { if (mine === followRun) following = setTimeout(ask, every); });
+        };
+        following = setTimeout(ask, every);
     };
 
     // A turn ended: one whose say dropped and was followed ends as a say does, and what waits is said.

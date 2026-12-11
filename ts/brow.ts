@@ -199,25 +199,33 @@ export function initBrow(doc: Document = document): (() => void) | null {
     doc.body.appendChild(brow.root);
     log.info(SEG.UI, `[Brow] Mounted with ${inset}px headroom`);
 
-    let timer: ReturnType<typeof setInterval> | null = null;
+    // One ask at a time: the next is set going a beat after the last answered.
+    // An interval asked again while the node had not answered, so a slow node
+    // was asked more the slower it was (29 asks in one 29 s page load, 2026-12-11).
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    // Each start is its own run: an answer to a stopped run sets nothing going.
+    let run = 0;
 
-    const tick = async () => {
+    const tick = async (mine: number) => {
         try {
             paintBrow(brow, await fetchItems());
         } catch (err) {
             log.warn(SEG.UI, `[Brow] Status fetch failed: ${err instanceof Error ? err.message : String(err)}`);
         }
+        if (mine === run) timer = setTimeout(() => void tick(mine), POLL_MS);
     };
 
+    let running = false;
     const start = () => {
-        if (timer === null) {
-            void tick();
-            timer = setInterval(() => void tick(), POLL_MS);
-        }
+        if (running) return;
+        running = true;
+        void tick(++run);
     };
     const stop = () => {
+        running = false;
+        run++;
         if (timer !== null) {
-            clearInterval(timer);
+            clearTimeout(timer);
             timer = null;
         }
     };

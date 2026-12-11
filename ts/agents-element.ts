@@ -65,6 +65,21 @@ export interface Offered {
 /** How long a chat waits before it asks again while a harness is arriving. */
 const ARRIVING_MS = 5000;
 
+const OFFERED_KEY = 'qntx.offered:';
+
+/** What the node last offered the agent in, as this page kept it, or null. */
+export function offeredBefore(agent: Reachable): Offered | null {
+    try {
+        const kept = localStorage.getItem(OFFERED_KEY + agent.at);
+        return kept ? JSON.parse(kept) as Offered : null;
+    } catch { return null; }
+}
+
+/** Keeps what the node offered the agent in, for the next open to draw at once. */
+export function rememberOffered(agent: Reachable, offer: Offered): void {
+    try { localStorage.setItem(OFFERED_KEY + agent.at, JSON.stringify(offer)); } catch { /* the next open asks */ }
+}
+
 /** What the agent offers, asked of the node. */
 export function offeredBy(agent: Reachable, ask: <T>(path: string) => Promise<T> = apiJson): Promise<Offered> {
     // The namespace agent's am takes a harness still: its claude is where it is set and signed in.
@@ -351,8 +366,9 @@ export function drawAgentChat(
     // 「[Opus 5.5] One wait from the first ask until a chat is drawn or nothing more is coming: asking again is the same wait.」
     let arrived: (() => void) | undefined;
     let stillComing = false;
-    const ask = () => { arrived ??= waitingOn(talk, 'harnesses'); stillComing = false; return offered(agent).then(({ harnesses, arriving, said }) => {
-        if (gone) return;
+    // 「[Opus 5.5] What the node last offered this agent in is drawn at once, and what it answers now is drawn over it:」
+    // 「[Opus 5.5] a chat waited on the node's answer before anything showed (21.2 s of harnesses, 2026-12-11).」
+    const apply = ({ harnesses, arriving, said }: Offered) => {
         // Each answer is what is offered now: a tab no longer offered goes.
         for (const tab of tabs.querySelectorAll<HTMLElement>('.agents-tab')) {
             if (!harnesses.includes(tab.dataset.harness as Harness)) tab.remove();
@@ -378,8 +394,24 @@ export function drawAgentChat(
             note.textContent = arriving.length > 0 ? `${arriving.join(', ')} still arriving` : `${agent.called} is offered in no harness`;
             talk.replaceChildren(note);
         }
-        if (arriving.length > 0) again = setTimeout(ask, arrivingMs);
         stillComing = !chosen && arriving.length > 0;
+    };
+    let knewOnce = false;
+    const ask = () => {
+        arrived ??= waitingOn(talk, 'harnesses'); stillComing = false;
+        if (!knewOnce) {
+            knewOnce = true;
+            const knew = offeredBefore(agent);
+            if (knew && knew.harnesses.length > 0) {
+                apply(knew);
+                if (!stillComing) { arrived?.(); arrived = undefined; }
+            }
+        }
+        return offered(agent).then((offer) => {
+        if (gone) return;
+        rememberOffered(agent, offer);
+        apply(offer);
+        if (offer.arriving.length > 0) again = setTimeout(ask, arrivingMs);
     }).catch((err: unknown) => {
         if (gone) return;
         const why = err instanceof Error ? err.message : String(err);

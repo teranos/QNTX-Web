@@ -15,12 +15,40 @@ import { everyMs } from './trace-every';
 /** What the build stamped into the page. build.ts writes both. */
 interface Stamped {
     __SENTRY_DSN__?: string;
+    __BACKEND_URL__?: string;
+    location?: { origin: string };
     __QNTX_WEB_BUILD__?: { commit: string; build_time: string; web: string; version?: string };
 }
 
 export interface Leaving {
     dsn: string;
     release: string;
+    /** 「[Opus 5.5] The node the page answers to, as a DSN: its errors go there first, kept as qntx-web.」 */
+    node: string;
+}
+
+// "so what if that dsn is our own node, and it forwards?"
+// "no, im saying, it sits next to it, as a 2nd dsn, and we still send to sentry if we cant send to the node"
+// "And a lot, if not most of it is operational noise or bad handling of a node that is expected to go down frequently"
+/**
+ * 「[Opus 5.5] QNTX's ix/sentry on the page's node (client/url.ts backendUrl), sending as qntx-web. Every」
+ * 「[Opus 5.5] page Error went to Sentry, none to the node: on 2026-12-11 the page's "Load failed」
+ * 「[Opus 5.5] (api.q.sbvh.nl)" alone was 110 Sentry events while the node restarted. With a node, an Error」
+ * 「[Opus 5.5] it refuses waits out a restart (sacred-error's RESTART), and Sentry gets it only when the node」
+ * 「[Opus 5.5] stays gone. Empty where no node is named.」
+ */
+export function nodeOf(stamped: Stamped): string {
+    const base = stamped.__BACKEND_URL__?.trim() || stamped.location?.origin || '';
+    let at: URL;
+    try {
+        at = new URL(base);
+    } catch {
+        return '';
+    }
+    if (at.protocol !== 'https:' && at.protocol !== 'http:') return '';
+    at.username = 'qntx-web';
+    at.pathname = at.pathname.replace(/\/$/, '') + '/ix/sentry/1';
+    return at.toString();
 }
 
 /**
@@ -31,7 +59,7 @@ export interface Leaving {
 export function leavingFrom(stamped: Stamped): Leaving | null {
     const dsn = stamped.__SENTRY_DSN__?.trim() ?? '';
     if (!dsn) return null;
-    return { dsn, release: stamped.__QNTX_WEB_BUILD__?.web ?? 'unknown' };
+    return { dsn, release: stamped.__QNTX_WEB_BUILD__?.web ?? 'unknown', node: nodeOf(stamped) };
 }
 
 /** One trace in ten minutes, in milliseconds. */
@@ -43,6 +71,7 @@ export function leave(stamped: Stamped): Leaving | null {
     if (!going) return null;
     const sampleTrace = everyMs(TRACE_EVERY_MS, () => Date.now());
     report({
+        node: going.node,
         dsn: going.dsn,
         release: going.release,
         // The page says which door it is; a hostname is the deployment.

@@ -348,7 +348,7 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     let reading = '';
     let sending = false;
     let following: ReturnType<typeof setTimeout> | null = null;
-    // Each follow is its own run: an answer to an ended one asks nothing more.
+    // 「[Opus 5.5] Each follow is its own run: an answer to an ended one asks nothing more.」
     let followRun = 0;
     let picture: Blob | null = null;
     let listening: (() => void) | null = null;
@@ -575,9 +575,9 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     };
 
     // A turn that is going is read again and again until the node says it ended.
-    // One ask at a time: the next goes a beat after the last answered. An
-    // interval asked again while the node had not answered, so a slow node was
-    // asked more the slower it was (18 asks of am in one 29 s page load, 2026-12-11).
+    // 「[Opus 5.5] One ask at a time: the next goes a beat after the last answered. An」
+    // 「[Opus 5.5] interval asked again while the node had not answered, so a slow node was」
+    // 「[Opus 5.5] asked more the slower it was (18 asks of am in one 29 s page load, 2026-12-11).」
     const follow = () => {
         if (following) return;
         listen();

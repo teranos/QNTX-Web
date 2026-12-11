@@ -74,7 +74,7 @@
     "d3": "7.9.0",
     "laye-p2p": "https://github.com/Ground-Institute/laye/releases/download/v0.1.0/laye-p2p-0.1.0.tgz",
     "regl": "2.1.0",
-    "sacred-error": "github:teranos/sacred-error#8d15471",
+    "sacred-error": "github:teranos/sacred-error#f6b29a2",
     "smol-toml": "1.6.0"
   }
 }

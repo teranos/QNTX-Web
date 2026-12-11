@@ -401,7 +401,7 @@ export function drawAgentChat(
         arrived ??= waitingOn(talk, 'harnesses'); stillComing = false;
         if (!knewOnce) {
             knewOnce = true;
-            // Kept for the node's own answer alone: an answer handed in (a test, a story) is its own.
+            // 「[Opus 5.5] Kept for the node's own answer alone: an answer handed in (a test, a story) is its own.」
             const knew = offered === offeredBy ? offeredBefore(agent) : null;
             if (knew && knew.harnesses.length > 0) {
                 apply(knew);

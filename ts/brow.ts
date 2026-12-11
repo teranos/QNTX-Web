@@ -199,11 +199,11 @@ export function initBrow(doc: Document = document): (() => void) | null {
     doc.body.appendChild(brow.root);
     log.info(SEG.UI, `[Brow] Mounted with ${inset}px headroom`);
 
-    // One ask at a time: the next is set going a beat after the last answered.
-    // An interval asked again while the node had not answered, so a slow node
-    // was asked more the slower it was (29 asks in one 29 s page load, 2026-12-11).
+    // 「[Opus 5.5] One ask at a time: the next is set going a beat after the last answered.」
+    // 「[Opus 5.5] An interval asked again while the node had not answered, so a slow node」
+    // 「[Opus 5.5] was asked more the slower it was (29 asks in one 29 s page load, 2026-12-11).」
     let timer: ReturnType<typeof setTimeout> | null = null;
-    // Each start is its own run: an answer to a stopped run sets nothing going.
+    // 「[Opus 5.5] Each start is its own run: an answer to a stopped run sets nothing going.」
     let run = 0;
 
     const tick = async (mine: number) => {

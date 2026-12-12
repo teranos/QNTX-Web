@@ -129,12 +129,12 @@ const measured: EarMeasure = {
 };
 
 /**
- * Fill an ear in order: an item that does not fit in what is left is dropped whole, and the next is still tried.
+ * 「[Opus 5.5] Fill an ear in order: an item that does not fit in what is left is dropped whole, and the next is still tried.」
  * Nothing is ever clipped mid-item.
  */
 // "One line, always": what fits is measured from the items, not from the ear's scroll width. The right ear is laid
-// out from its end, and what runs past it runs off its start, which a scroll width does not count: "labels-never-break"
-// was drawn as "-break", and "rooms quiet" after it was kept only because nothing was dropped at all.
+// 「[Opus 5.5] out from its end, and what runs past it runs off its start, which a scroll width does not count: "labels-never-break"」
+// 「[Opus 5.5] was drawn as "-break", and "rooms quiet" after it was kept only because nothing was dropped at all.」
 export function fillEar(ear: HTMLElement, items: StatusItem[], measure: EarMeasure = measured): void {
     ear.textContent = '';
     const room = measure.room(ear);

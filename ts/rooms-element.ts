@@ -197,7 +197,7 @@ export function drawRoom(body: HTMLElement, room: Room, rooms: Rooms = theRooms,
     const connected = part('div', 'room-connected');
     connected.textContent = 'Asking the node about the room…';
     const agents = part('div', 'room-agents');
-    // On a phone its agents are one line at the end of the room's header, dragged sideways when they are more than it holds.
+    // 「[Opus 5.5] On a phone its agents are one line at the end of the room's header, dragged sideways when they are more than it holds.」
     agents.dataset.scroller = 'sideways';
     const board = part('div', 'room-board');
     const scroller = part('div', 'chat-scroll room-scroll');
@@ -216,7 +216,7 @@ export function drawRoom(body: HTMLElement, room: Room, rooms: Rooms = theRooms,
     send.title = 'Say';
     send.addEventListener('click', () => { sendIt(); });
     // "let's go with your proposal. I want it entirely": the room says from the package's field, as a chat does,
-    // one pill with the → at its end.
+    // 「[Opus 5.5] one pill with the → at its end.」
     const form = part('div', 'room-say');
     form.append(says, send);
     declareSay(says, { end: send });

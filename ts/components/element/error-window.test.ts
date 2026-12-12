@@ -1,10 +1,10 @@
 /**
- * The error window: the canvas's error element and a chat's slow opening are one.
+ * 「[Opus 5.5] The error window: the canvas's error element and a chat's slow opening are one.」
  *
- * Personas:
- * - Tim: Happy path — a window says what, with its presses in its title bar
- * - Spike: Edge cases — a press does what it was given and nothing of the window's
- * - Jenny: Complex scenarios — dismissed, it is told
+ * 「[Opus 5] Personas:」
+ * 「[Opus 5.5] - Tim: Happy path — a window says what, with its presses in its title bar」
+ * 「[Opus 5.5] - Spike: Edge cases — a press does what it was given and nothing of the window's」
+ * 「[Opus 5.5] - Jenny: Complex scenarios — dismissed, it is told」
  */
 
 import { describe, test, expect } from 'bun:test';

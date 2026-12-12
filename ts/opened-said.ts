@@ -29,7 +29,7 @@ export function openedTook(opening: Opening): string {
     return `opened in ${seconds(opening.tookMs)}`;
 }
 
-// The openings a person dismissed: the chat drawn again in the same element does not bring one back.
+// 「[Opus 5.5] The openings a person dismissed: the chat drawn again in the same element does not bring one back.」
 const dismissed = new WeakSet<Opening>();
 export function dismissOpening(opening: Opening): void { dismissed.add(opening); }
 export function openingDismissed(opening: Opening): boolean { return dismissed.has(opening); }

@@ -112,17 +112,40 @@ function renderItem(item: StatusItem): HTMLElement {
     return el;
 }
 
+/** How an ear is measured: the room inside it, each item's width, and the gap between items. */
+export interface EarMeasure {
+    room: (ear: HTMLElement) => number;
+    width: (item: HTMLElement) => number;
+    gap: (ear: HTMLElement) => number;
+}
+
+const measured: EarMeasure = {
+    room: (ear) => {
+        const style = ear.ownerDocument.defaultView!.getComputedStyle(ear);
+        return ear.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+    },
+    width: (item) => item.getBoundingClientRect().width,
+    gap: (ear) => parseFloat(ear.ownerDocument.defaultView!.getComputedStyle(ear).columnGap) || 0,
+};
+
 /**
- * Fill an ear, then drop whole trailing items until the line fits.
+ * Fill an ear in order: an item that does not fit in what is left is dropped whole, and the next is still tried.
  * Nothing is ever clipped mid-item.
  */
-function fillEar(ear: HTMLElement, items: StatusItem[]): void {
+// "One line, always": what fits is measured from the items, not from the ear's scroll width. The right ear is laid
+// out from its end, and what runs past it runs off its start, which a scroll width does not count: "labels-never-break"
+// was drawn as "-break", and "rooms quiet" after it was kept only because nothing was dropped at all.
+export function fillEar(ear: HTMLElement, items: StatusItem[], measure: EarMeasure = measured): void {
     ear.textContent = '';
+    const room = measure.room(ear);
+    const gap = measure.gap(ear);
+    let used = 0;
     for (const item of items) {
-        ear.appendChild(renderItem(item));
-    }
-    while (ear.lastElementChild && ear.scrollWidth > ear.clientWidth) {
-        ear.lastElementChild.remove();
+        const drawn = renderItem(item);
+        ear.appendChild(drawn);
+        const width = measure.width(drawn) + (ear.children.length > 1 ? gap : 0);
+        if (used + width > room) { drawn.remove(); continue; }
+        used += width;
     }
 }
 

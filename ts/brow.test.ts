@@ -4,10 +4,11 @@
  * Personas:
  * - Tim: happy path — geometry from the inset, items painted well/unwell
  * - Spike: edge cases — no headroom, no shell, forced preview, empty row
+ * - Jenny: complex scenarios — an ear holds what fits, whole
  */
 
 import { describe, test, expect, beforeEach } from 'bun:test';
-import { browGeometry, shouldMountBrow, buildBrow, paintBrow, type StatusItem } from './brow';
+import { browGeometry, fillEar, shouldMountBrow, buildBrow, paintBrow, type StatusItem } from './brow';
 
 beforeEach(() => {
     document.body.innerHTML = '';
@@ -107,5 +108,38 @@ describe('Spike: the brow only exists where it belongs', () => {
         paintBrow(brow, []);
         expect(brow.leftEar.querySelectorAll('.brow-item').length).toBe(0);
         expect(brow.sliver.classList.contains('brow-sliver-unwell')).toBe(false);
+    });
+});
+
+// "One line, always: an item that does not fit is dropped whole, never clipped." The right ear is laid out from its
+// end: what runs past it runs off its start, where a scroll width does not count it, so "labels-never-break" was
+// drawn as "-break". What fits is measured from the items themselves.
+describe('Jenny: an ear holds what fits, whole', () => {
+    const items = (...names: string[]) => names.map((name) => ({ symbol: '+', name }));
+    const sized = (width: number, room: number) => ({ room: () => room, width: () => width, gap: () => 8 });
+
+    test('items wider than the ear: the trailing ones are dropped whole until the rest fit', () => {
+        const ear = document.createElement('div');
+        fillEar(ear, items('a', 'b', 'c'), sized(60, 140));
+        expect(Array.from(ear.children).map((c) => c.textContent)).toEqual(['+a', '+b']);
+    });
+
+    test('items that fit are all kept', () => {
+        const ear = document.createElement('div');
+        fillEar(ear, items('a', 'b'), sized(60, 128));
+        expect(ear.children.length).toBe(2);
+    });
+
+    test('an item too wide for what is left is dropped whole, and one after it that fits is still drawn', () => {
+        const ear = document.createElement('div');
+        const widths: Record<string, number> = { '+labels-never-break': 150, '+rooms': 90 };
+        fillEar(ear, items('labels-never-break', 'rooms'), { room: () => 115, width: (item) => widths[item.textContent ?? ''] ?? 0, gap: () => 8 });
+        expect(Array.from(ear.children).map((c) => c.textContent)).toEqual(['+rooms']);
+    });
+
+    test('one item wider than the ear is dropped, not clipped', () => {
+        const ear = document.createElement('div');
+        fillEar(ear, items('labels-never-break'), sized(200, 120));
+        expect(ear.children.length).toBe(0);
     });
 });

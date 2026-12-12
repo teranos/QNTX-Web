@@ -1,10 +1,10 @@
 /**
- * An error as a window: a title bar of what went wrong and its presses, over a body that lets what it is over show through.
+ * 「[Opus 5.5] An error as a window: a title bar of what went wrong and its presses, over a body that lets what it is over show through.」
  */
 
 // "a nice transparent sacred error window element, like the canvas placed one"
 // "Bonus if you can make it into a cohered refactor since the canvas placed error is exemplary"
-// The canvas's error element (error-element.ts) and a chat's slow opening (claude-element.ts) are drawn here, once.
+// 「[Opus 5.5] The canvas's error element (error-element.ts) and a chat's slow opening (claude-element.ts) are drawn here, once.」
 
 import { gapAt } from '@teranos/elements';
 
@@ -44,7 +44,7 @@ function pressOf(glyph: string, title: string, does: (press: HTMLButtonElement) 
     press.title = title;
     press.setAttribute('aria-label', title);
     press.addEventListener('click', (e) => {
-        // A press of the window is the window's: nothing it is in is pressed with it.
+        // 「[Opus 5.5] A press of the window is the window's: nothing it is in is pressed with it.」
         e.stopPropagation();
         void does(press);
     });
@@ -55,7 +55,7 @@ function pressOf(glyph: string, title: string, does: (press: HTMLButtonElement) 
 export function errorWindow(of: ErrorWindowOf): ErrorWindow {
     const element = part('div', 'error-window');
     element.dataset.severity = of.severity;
-    // Its title bar and what went wrong are one window: they touch.
+    // 「[Opus 5.5] Its title bar and what went wrong are one window: they touch.」
     gapAt(element, 'none');
 
     const bar = part('div', 'title-bar error-window-bar');

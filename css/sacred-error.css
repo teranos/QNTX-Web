@@ -46,16 +46,20 @@
 "And no more yellow"
 "Here you see the island using a variation of bright magenta for the titlebar" / "I agree with it, but it needs to be more bright and red"
 */
-.error-window {
+/* 「[Opus 5.5] The error element (error-window.ts openErrorElement) wears the same: an element in the tray, its window」
+   「[Opus 5.5] form's own box, with this title bar and body.」 */
+.error-window, .error-element {
     --error-window-red: #ff6060;
     --error-window-title: hsl(338 100% 62%);
     --error-window-white: color-mix(in srgb, #fff 83%, red);
-    display: flex; flex-direction: column; overflow: hidden; font-family: var(--font-mono); color: #ff8282; border: 1px solid var(--error-window-red);
+    font-family: var(--font-mono);
 }
-.error-window > .error-window-bar { flex-shrink: 0; height: auto; min-height: 28px; gap: 8px; padding: 2px 2px 2px 8px; background: #1a0f0f; border-bottom: 1px solid var(--error-window-red); }
-.error-window > .error-window-bar > .error-window-symbol, .error-window > .error-window-bar > .error-window-title { flex: none; color: var(--error-window-title); font-weight: bold; text-align: left; }
-.error-window > .error-window-bar > .error-window-title { flex: 1 1 auto; }
-.error-window > .error-window-bar .titlebar-btn { color: var(--error-window-white); border-color: color-mix(in srgb, #999 83%, red); }
-.error-window > .error-window-body { padding: 12px; white-space: pre-wrap; line-height: 1.5; background: rgba(36, 18, 18, 0.85); color: #ff8282; }
-.error-window > .error-window-body:empty { display: none; }
+.error-window { display: flex; flex-direction: column; overflow: hidden; color: #ff8282; border: 1px solid var(--error-window-red); }
+.error-window > .error-window-bar, .error-element > .error-window-bar { flex-shrink: 0; height: auto; min-height: 28px; gap: 8px; padding: 2px 2px 2px 8px; background: #1a0f0f; border-bottom: 1px solid var(--error-window-red); }
+.error-window > .error-window-bar > .error-window-symbol, .error-window > .error-window-bar > .error-window-title, .error-element > .error-window-bar > .error-window-symbol, .error-element > .error-window-bar > .error-window-title { flex: none; color: var(--error-window-title); font-weight: bold; text-align: left; }
+.error-window > .error-window-bar > .error-window-title, .error-element > .error-window-bar > .error-window-title { flex: 1 1 auto; }
+.error-window > .error-window-bar .titlebar-btn, .error-element > .error-window-bar button { color: var(--error-window-white); border-color: color-mix(in srgb, #999 83%, red); }
+.error-window > .error-window-body, .error-element .error-window-body { padding: 12px; white-space: pre-wrap; line-height: 1.5; background: rgba(36, 18, 18, 0.85); color: #ff8282; }
+.error-element .error-window-body { -webkit-user-select: text; user-select: text; }
+.error-window > .error-window-body:empty, .error-element .error-window-body:empty { display: none; }
 .canvas-error-element > .error-window-bar { cursor: move; user-select: none; }

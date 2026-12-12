@@ -64,11 +64,12 @@ describe('Agents', () => {
         element.appendChild(item.renderContent!() as HTMLElement);
         document.body.appendChild(element);
         await settled();
-        expect(element.querySelector('.claude-opened')).not.toBeNull();
+        expect(element.querySelector('.claude-status')).not.toBeNull();
         expect(item.onClose).toBeDefined();
         item.onClose!();
         tellElement({ id: item.id, title: 'x', at: '', tookMs: 1200, over: false, steps: [] });
-        expect(element.querySelector('.claude-opened')?.textContent ?? '').toBe('');
+        const { tray } = await import('@teranos/elements');
+        expect(tray.has(`opened-${item.id}`)).toBe(false);
         element.remove();
     });
 

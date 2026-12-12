@@ -67,6 +67,21 @@ export function sacredEntry(error: SacredError): HTMLElement {
 }
 
 /**
+ * 「[Opus 5.5] An Error's whole chain as text, in the lines sacred-error's render draws it (sacred-error src/element.ts」
+ * 「[Opus 5.5] #draw): what the error element shows and what its copy copies.」
+ */
+export function chainOf(error: SacredError): string {
+    const lines = [`error: ${error.title}`, `why:   ${error.why}`];
+    const where = [error.context.surface, error.context.region].filter(Boolean).join(' · ');
+    if (where) lines.push(`where: ${where}`);
+    if (error.location) lines.push(`at:    ${error.location}`);
+    if (error.trace && error.trace.length > 0) lines.push('trace:', ...error.trace.map(step => `  ${step}`));
+    if (error.raw) lines.push(`raw:   ${error.raw}`);
+    if (error.requires_reload) lines.push('the module is dead — reload to continue');
+    return lines.join('\n');
+}
+
+/**
  * An API error as its turn says it (server/transcripts.go turnOf): which
  * error, a colon, and what Claude Code wrote of it, whole. 「[Opus 5.5] Made once for the turn it names.」
  */

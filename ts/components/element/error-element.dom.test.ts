@@ -2,7 +2,7 @@
  * "There are more places where something is pretending to be the true error element that can be minimised and moved
  * around, and tapped to copy, held to open an Agent and so on."
  *
- * 「[Opus 5.5] Personas:」
+ * 「[] Personas:」
  * 「[Opus 5.5] - Tim: Happy path — opened, it is an element in a window, its symbol where the hold finds it」
  * 「[Opus 5.5] - Spike: Edge cases — the same failure opened again is the same element」
  * 「[Opus 5.5] - Jenny: Complex scenarios — closed, it is gone and its dismiss is told」

@@ -22,16 +22,19 @@ Feature: ROOT uses a chat
     When I shake it
     Then the screenshot is in the chat, and what I say to it stays on the screen
 
+  # "Hide if everything is lower than 1s, otherwise show but able to dismiss"
   Scenario: ROOT opens a chat, and it says how long that took
     Given I am ROOT
     When I open the chat with the Node Agent
     Then it says how long it took to open, and each thing it waited on
+    And the chat shows nothing of it, as everything took under a second
 
   Scenario: ROOT opens a chat whose transcript is slow to come
     Given I am ROOT
     And the node takes 3 seconds to give the transcript
     When I open the chat with the Node Agent
     Then it says it took longer to open than it should, and that the transcript is what it waited on
+    And the chat shows it as an error window, which I can dismiss
 
   Scenario: ROOT opens a chat whose harness is still arriving
     Given I am ROOT

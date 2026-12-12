@@ -25,7 +25,7 @@
 // "i press send."
 // "the message get's to the Agent via the room and the Agent can put something back into the room."
 
-import { preventDrag, pressFrom, tray } from '@teranos/elements';
+import { declareSay, preventDrag, tray } from '@teranos/elements';
 import { restLevelInSidebar, enterLevel, levelRow } from './sidebar.ts';
 import { apiJson } from './client';
 import { log, SEG } from './logger.ts';
@@ -197,27 +197,29 @@ export function drawRoom(body: HTMLElement, room: Room, rooms: Rooms = theRooms,
     const connected = part('div', 'room-connected');
     connected.textContent = 'Asking the node about the room…';
     const agents = part('div', 'room-agents');
+    // 「[Opus 5.5] On a phone its agents are one line at the end of the room's header, dragged sideways when they are more than it holds.」
+    agents.dataset.scroller = 'sideways';
     const board = part('div', 'room-board');
     const scroller = part('div', 'chat-scroll room-scroll');
     scroller.append(board);
     const reach = part('div', 'room-reach');
     const failed = part('div', 'room-failed');
     const says = part('textarea', 'room-says');
-    says.rows = 2;
+    says.rows = 1;
     says.placeholder = `Say something in ${room.name}`;
     says.setAttribute('aria-label', `Message ${room.name}`);
     // "instead of 'say' i want a right arrow > glyph"
-    // The send is a press, QNTX's one button: a bare <button> in an element is shrunk to its glyph
-    // by @teranos/elements. Its title is the → glyph; what it does is below.
-    const press = pressFrom({ id: `room-send-${room.provider}-${room.id}`, title: '→', does: () => { sendIt(); } });
-    const send = press.element;
-    send.classList.add('room-send');
+    const send = part('button', 'room-send');
+    send.type = 'button';
+    send.textContent = '→';
     send.setAttribute('aria-label', 'Say');
     send.title = 'Say';
-    // Not declareSay: the package gives a declared field the whole last line to itself, and the
-    // owner wants the send at its right. The row is pinned to the bottom by its own stylesheet.
+    send.addEventListener('click', () => { sendIt(); });
+    // "let's go with your proposal. I want it entirely": the room says from the package's field, as a chat does,
+    // 「[Opus 5.5] one pill with the → at its end.」
     const form = part('div', 'room-say');
     form.append(says, send);
+    declareSay(says, { end: send });
     preventDrag(form);
     preventDrag(board);
     body.replaceChildren(connected, agents, scroller, reach, failed, form);

@@ -44,6 +44,18 @@ describe('Rooms', () => {
         stop();
     });
 
+    // "let's go with your proposal. I want it entirely": a room says from the package's field, as a chat does, the → at its end.
+    test('a room says from the package\'s field, its → a press of that field', async () => {
+        const body = document.createElement('div');
+        const stop = drawRoom(body, nodeRoom, roomsOf([]), 60_000);
+        await settled();
+        const says = body.querySelector<HTMLTextAreaElement>('.room-says')!;
+        expect(says.hasAttribute('data-say')).toBe(true);
+        expect(says.getAttribute('rows')).toBe('1');
+        expect(body.querySelector('.room-send')?.hasAttribute('data-press')).toBe(false);
+        stop();
+    });
+
     // "i press on an Agent / `@agent_name` appears in inputfield and i can type something."
     test('pressing an agent highlights it and puts its name after an @ in the box; pressing it highlighted opens its own element; a send wakes who is named', async () => {
         const log: string[] = [];

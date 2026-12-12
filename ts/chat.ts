@@ -57,13 +57,16 @@ function between(text: string, mark: string, open: string, close: string): strin
 export function renderAssistant(text: string): string {
     let out = '';
     let inCode = false;
-    for (const line of text.split('\n')) {
+    const lines = text.split('\n');
+    for (const [i, line] of lines.entries()) {
         if (line.startsWith('```')) {
             out += inCode ? '</code></pre>' : '<pre class="chat-code"><code>';
             inCode = !inCode;
             continue;
         }
         if (inCode) { out += escapeHtml(line) + '\n'; continue; }
+        // "three times as much information in there": a blank line between paragraphs is a gap the stylesheet sizes.
+        if (line === '' && i > 0 && i < lines.length - 1) { out += '<span class="chat-para"></span>'; continue; }
         out += between(between(escapeHtml(line), '**', '<b>', '</b>'), '`', '<code class="chat-inline-code">', '</code>') + '\n';
     }
     if (inCode) out += '</code></pre>';

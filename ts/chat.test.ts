@@ -23,7 +23,7 @@ describe('consecutive tool lines', () => {
     const did = (body: HTMLElement) => Array.from(body.querySelectorAll('.chat-did')).map((row) => row.textContent);
 
     // "Still it feels like you could put three times as much information in there": what a tool did, one after another,
-    // is one line, each still whole.
+    // 「[Opus 5.5] is one line, each still whole.」
     test('one after another are one line, each whole', () => {
         const body = document.createElement('div');
         renderChat(body, read([{ speaker: 'tool', text: 'ToolSearch' }, { speaker: 'mcp', text: 'mcp__qntx__github_ask' }]));

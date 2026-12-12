@@ -8,7 +8,7 @@ import { Pulse } from './sym';
 import { apiJson } from './client';
 import { log, SEG } from './logger.ts';
 import { apiError, sacredEntry } from './components/sacred';
-import { renderAssistant, renderChat, chatRow, chatText, toolUseShown, contextOf, atBottom, keepingBottom, jumpToBottom, scrollToBottom, type SessionRead } from './chat';
+import { appendRow, renderAssistant, renderChat, chatRow, chatText, toolUseShown, contextOf, atBottom, keepingBottom, jumpToBottom, scrollToBottom, type SessionRead } from './chat';
 import { spark } from './claude-spark';
 import { uploadFile } from './api/files';
 import { backendPath } from './client/url';
@@ -404,7 +404,7 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     // just see the whole thing, including +/- diffs fly by"
     const liveRow = (kind: string, ...parts: Node[]): HTMLElement => {
         const row = chatRow(kind, ...parts);
-        keepingBottom(scroller, () => live.appendChild(row));
+        keepingBottom(scroller, () => appendRow(live, row));
         return row;
     };
 

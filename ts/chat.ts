@@ -156,6 +156,25 @@ export function chatRow(kind: string, ...parts: Node[]): HTMLElement {
     return row;
 }
 
+/** The one line of what a tool did in row, when row is no more than that: no command, no diff. */
+function plainDid(row: Element | null | undefined): HTMLElement | null {
+    if (!row || !row.classList.contains('chat-did') || row.children.length !== 1) return null;
+    const tool = row.firstElementChild as HTMLElement;
+    if (!tool.classList.contains('chat-tool') || tool.children.length > 0) return null;
+    const text = tool.textContent ?? '';
+    return text.includes('\n') || text.startsWith('$ ') ? null : tool;
+}
+
+// "Still it feels like you could put three times as much information in there"
+// "i prefer to just see the whole thing": what tools did, one after another, is one line, each said whole.
+/** Puts row at the end of into; a plain tool line after another joins it. */
+export function appendRow(into: HTMLElement, row: HTMLElement): void {
+    const last = plainDid(into.lastElementChild);
+    const next = plainDid(row);
+    if (last && next) { last.textContent = `${last.textContent} · ${next.textContent}`; return; }
+    into.append(row);
+}
+
 /** One turn of a session, as the chat shows it. */
 export function turnRow(turn: Turn): HTMLElement {
     switch (turn.speaker) {
@@ -259,7 +278,7 @@ export function renderChat(body: HTMLElement, read: SessionRead): void {
     if (read.folded > 0) column.append(chatRow('marker', chatText(`${read.folded} earlier events folded by the store`)));
     for (const turn of read.turns) {
         const row = turnRow(turn);
-        if (!row.classList.contains('chat-nothing')) column.append(row);
+        if (!row.classList.contains('chat-nothing')) appendRow(column, row);
     }
     body.replaceChildren(column);
 }

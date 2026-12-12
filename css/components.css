@@ -377,6 +377,8 @@
 .chat-got { max-height: 10em; overflow-y: auto; padding-left: 8px; }
 .chat-thought, .chat-marker { font-style: italic; }
 .chat-row pre, .chat-text { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* A blank line between paragraphs (chat.ts renderAssistant): a line's height here, less on a phone. */
+.chat-para { display: block; height: 1.45em; }
 .chat-head { color: var(--text-on-dark-secondary); }
 .chat-add { color: var(--color-success); }
 .chat-del { color: var(--color-warning); }
@@ -416,6 +418,8 @@
 .agents-tabs { position: sticky; top: 0; z-index: 1; background: var(--bg-dark); display: flex; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--border-on-dark); flex-shrink: 0; }
 /* The picture a turn carries is a thumbnail: at its own size it takes the whole chat, and what is said to it falls off the screen. */
 .claude-attached { max-height: 96px; flex-shrink: 0; }
+/* With no picture it is no line of the field's row, and no gap above the pill. */
+.claude-attached:empty { display: none; }
 .claude-attached img { max-height: 88px; max-width: 100%; width: auto; height: auto; object-fit: contain; }
 .agents-tab-on { color: var(--accent-on-dark); border-bottom: 2px solid var(--accent-on-dark); }
 .agents-sessions { padding: 4px 8px; border-bottom: 1px solid var(--border-on-dark); font-size: var(--font-size-xs); color: var(--text-on-dark-secondary); flex-shrink: 0; }
@@ -464,7 +468,7 @@
 /*
 "and having our things, text be drawn on top, and still make it legible"
 */
-.room-say { display: flex; flex-wrap: nowrap; gap: 10px; align-items: flex-end; padding: 12px; border-top: 1px solid var(--border-on-dark); flex-shrink: 0; position: sticky; bottom: 0; background: transparent; }
+.room-say { display: flex; gap: 4px; align-items: stretch; padding: 4px 6px; border-top: 1px solid var(--border-on-dark); flex-shrink: 0; }
 .room .chat-scroll { background: transparent; padding: 12px 16px; }
 /* Users' invite link and list measured 1160px, which is more than a window may be (fitsAsWindow): the link wraps, the list scrolls. */
 /*
@@ -485,4 +489,34 @@
     .content-area.chat, .chat .claude-say { padding-bottom: 0; }
     .chat-you { max-width: 92%; }
     .claude-says { font-size: var(--font-size-field); }
+
+    /* "Still it feels like you could put three times as much information in there"; "let's go with your proposal. I want
+       it entirely": on a phone a chat and a room are one shell in the room's style, and the package's body is the one edge. */
+    .content-area.chat { padding: 0; }
+    .chat-scroll, .room .chat-scroll { padding: 4px 0; background: transparent; line-height: 1.38; }
+    .chat-para { height: 4px; }
+    .chat-row { margin: 2px 0; }
+    .chat-you { background: transparent; padding: 0; margin: 6px 0 2px; }
+    .chat-said, .chat-you, .chat-did, .chat-got, .chat-thought, .chat-marker { max-width: none; }
+    .chat-said, .chat-you, .room-message-content { font-family: system-ui, -apple-system, sans-serif; font-size: var(--font-size-sm); line-height: 1.38; }
+    .chat-code, .chat-inline-code, .room-message-content pre, .room-message-content code { font-family: var(--font-mono, monospace); }
+    /* A command is one line, read by scrolling it sideways. */
+    .chat-did .chat-tool { white-space: pre; overflow-x: auto; }
+    /* The chat's header is one line of its harnesses. */
+    .agents-tabs { height: 24px; padding: 0 4px; gap: 8px; align-items: center; }
+    .agents-tabs .agents-tab { height: 24px; min-height: 0; padding: 0 4px; background: transparent; border-width: 0 0 2px; border-color: transparent; color: var(--text-on-dark-secondary); }
+    .agents-tabs .agents-tab-on { color: var(--accent-on-dark); border-color: var(--accent-on-dark); }
+    /* How long it took to open stays "on the screen, in the chat, where the person sees it and can screenshot it", tight. */
+    .agents-talk > .claude-status { min-height: 0; padding: 0; line-height: 1.3; }
+    /* The room's header is one line: what it is connected to, and its agents at the end. */
+    .content-area.room { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); grid-template-rows: minmax(24px, auto) minmax(0, 1fr); column-gap: 8px; }
+    .content-area.room > * { grid-column: 1 / -1; }
+    .content-area.room > .room-connected { grid-column: 1; align-self: center; padding: 0; }
+    .content-area.room > .room-agents { grid-column: 2; align-self: center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px; padding: 0; border: 0; }
+    .room-agents .room-agent { min-height: 0; height: 18px; padding: 0 6px; border: 1px solid var(--border-on-dark); border-radius: var(--border-radius-lg); }
+    .room-board { gap: 4px; }
+    .room-row.chat-row { grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; row-gap: 0; padding: 4px 0; }
+    .room-message-content { grid-column: 1 / -1; }
+    .room-message-content p { margin: 0 0 4px; }
+    .room-say, .chat .claude-say { padding: 4px 0 0; border-top: 0; }
 }

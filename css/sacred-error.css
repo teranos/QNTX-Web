@@ -37,3 +37,17 @@
 .se-panic { color: var(--sacred-panic); }
 .se-open-why { white-space: pre-wrap; overflow-wrap: anywhere; }
 .se-meta { font-size: var(--font-size-xs); color: var(--sacred-trace); overflow-wrap: anywhere; }
+
+/* An error as a window (error-window.ts): the canvas's error element, and a chat's slow opening. Its body lets what it
+   is over show through; its edge, symbol and title are in the colour of how bad it is. */
+/*
+"a nice transparent sacred error window element, like the canvas placed one"
+*/
+.error-window { --error-window-colour: var(--sacred-error); display: flex; flex-direction: column; overflow: hidden; font-family: var(--font-mono); color: var(--sacred-why); border: 1px solid var(--error-window-colour); }
+.error-window[data-severity="warn"] { --error-window-colour: var(--sacred-warn); }
+.error-window > .error-window-bar { flex-shrink: 0; height: auto; min-height: 28px; gap: 8px; padding: 2px 2px 2px 8px; background: color-mix(in srgb, var(--sacred-ground) 80%, transparent); border-bottom: 1px solid var(--error-window-colour); }
+.error-window > .error-window-bar > .error-window-symbol, .error-window > .error-window-bar > .error-window-title { flex: none; color: var(--error-window-colour); font-weight: bold; text-align: left; }
+.error-window > .error-window-bar > .error-window-title { flex: 1 1 auto; }
+.error-window > .error-window-body { padding: 12px; white-space: pre-wrap; line-height: 1.5; background: color-mix(in srgb, var(--sacred-ground) 85%, transparent); color: var(--sacred-why); }
+.error-window > .error-window-body:empty { display: none; }
+.canvas-error-element > .error-window-bar { cursor: move; user-select: none; }

@@ -14,6 +14,7 @@ import { log, SEG } from '../../logger';
 import { uiState } from '../../state/ui';
 import { applyCanvasElementLayout, storeCleanup, setupElementResizeObserver, runCleanup } from '@teranos/elements';
 import { createPromptElement } from './prompt-element';
+import { errorWindow } from './error-window';
 
 /**
  * Error context for diagnostic display
@@ -44,126 +45,6 @@ export function createErrorElement(
     position: { x: number; y: number },
     error: ErrorContext
 ): HTMLElement {
-    const element = document.createElement('div');
-    element.className = 'canvas-error-element canvas-element';
-    const errorId = `error-${crypto.randomUUID()}`;
-    element.dataset.elementId = errorId;
-    element.dataset.symbol = 'error';
-
-    const width = 420;
-    const minHeight = 150;
-
-    // Apply canvas layout with minHeight for auto-sizing
-    applyCanvasElementLayout(element, { x: position.x, y: position.y, width, height: minHeight, useMinHeight: true });
-
-    // Error styling - darker red like erroring AX elements
-    // No background on parent - let header and content provide backgrounds
-    element.style.border = '1px solid #ff6060'; // Bright red border
-    element.style.color = '#e09999'; // Brighter red for content
-    element.style.fontFamily = 'var(--font-mono)';
-    element.style.overflow = 'hidden';
-    element.style.display = 'flex';
-    element.style.flexDirection = 'column';
-
-    // Header with symbol, title, convert, and dismiss buttons
-    const header = document.createElement('div');
-    header.style.padding = '4px 4px 4px 8px';
-    header.style.borderBottom = '1px solid #ff6060';
-    header.style.display = 'flex';
-    header.style.justifyContent = 'space-between';
-    header.style.alignItems = 'center';
-    header.style.backgroundColor = '#1a0f0f'; // 10% darker than bg-tertiary for error state
-    header.style.cursor = 'move';
-    header.style.userSelect = 'none';
-    header.style.flexShrink = '0';
-
-    // Symbol (red X) and title
-    const leftSection = document.createElement('div');
-    leftSection.style.display = 'flex';
-    leftSection.style.alignItems = 'center';
-    leftSection.style.gap = '8px';
-
-    const symbol = document.createElement('span');
-    symbol.textContent = '✕';
-    symbol.style.color = '#ff6060'; // More pure red for error emphasis
-    symbol.style.fontWeight = 'bold';
-    leftSection.appendChild(symbol);
-
-    const title = document.createElement('span');
-    title.style.fontWeight = 'bold';
-    title.style.color = '#ff6060'; // More pure red than default error text
-    title.textContent = 'Element Rendering Error';
-    leftSection.appendChild(title);
-
-    header.appendChild(leftSection);
-
-    // Button section
-    const buttonSection = document.createElement('div');
-    buttonSection.style.display = 'flex';
-    buttonSection.style.gap = '4px';
-
-    // Copy button
-    const copyBtn = document.createElement('button');
-    copyBtn.className = 'titlebar-btn';
-    copyBtn.textContent = '📋';
-    copyBtn.title = 'Copy error details';
-    copyBtn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        const errorText = content.textContent || '';
-        await navigator.clipboard.writeText(errorText);
-        log.info(SEG.ELEMENT, '[ErrorElement] Copied error details to clipboard');
-    });
-    buttonSection.appendChild(copyBtn);
-
-    // Convert to prompt button
-    const convertBtn = document.createElement('button');
-    convertBtn.className = 'titlebar-btn';
-    convertBtn.textContent = '⟶';
-    convertBtn.title = 'Convert to prompt for debugging';
-    convertBtn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        try {
-            await convertErrorToPrompt(element, failedElementId, failedSymbol, error);
-        } catch (err) {
-            // Visual feedback on conversion failure
-            convertBtn.textContent = '⚠';
-            convertBtn.title = `Conversion failed: ${err instanceof Error ? err.message : String(err)}`;
-            setTimeout(() => {
-                convertBtn.textContent = '⟶';
-                convertBtn.title = 'Convert to prompt for debugging';
-            }, 3000);
-        }
-    });
-    buttonSection.appendChild(convertBtn);
-
-    // Dismiss button
-    const dismissBtn = document.createElement('button');
-    dismissBtn.className = 'titlebar-btn';
-    dismissBtn.textContent = '✕';
-    dismissBtn.title = 'Dismiss and remove broken element from state';
-    dismissBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        // Remove the broken element from state
-        uiState.removeCanvasElement(failedElementId);
-        // Clean up event listeners before removing from DOM
-        runCleanup(element);
-        element.remove();
-        log.info(SEG.ELEMENT, `[ErrorElement] Dismissed and removed broken element ${failedElementId}`);
-    });
-    buttonSection.appendChild(dismissBtn);
-
-    header.appendChild(buttonSection);
-    element.appendChild(header);
-
-    // Content area - auto-sizing
-    const content = document.createElement('div');
-    content.className = 'error-element-content content-area';
-    content.style.padding = '12px';
-    content.style.whiteSpace = 'pre-wrap';
-    content.style.lineHeight = '1.5';
-    content.style.backgroundColor = 'rgba(36, 18, 18, 0.85)'; // 15% transparency
-    content.style.color = '#ff8282'; // More pure red
-
     const lines = [
         `Failed Element: ${failedSymbol}`,
         `ID: ${failedElementId}`,
@@ -180,8 +61,49 @@ export function createErrorElement(
         }
     }
 
-    content.textContent = lines.join('\n');
-    element.appendChild(content);
+    // The error window (error-window.ts), which a chat's slow opening is drawn as too: what is the canvas's here is
+    // its place on the canvas, the press that makes it a prompt, and what its dismiss removes.
+    const { element, bar: header, body: content } = errorWindow({
+        severity: 'error',
+        title: 'Element Rendering Error',
+        text: lines.join('\n'),
+        presses: [{
+            glyph: '⟶',
+            title: 'Convert to prompt for debugging',
+            does: async (convertBtn) => {
+                try {
+                    await convertErrorToPrompt(element, failedElementId, failedSymbol, error);
+                } catch (err) {
+                    // Visual feedback on conversion failure
+                    convertBtn.textContent = '⚠';
+                    convertBtn.title = `Conversion failed: ${err instanceof Error ? err.message : String(err)}`;
+                    setTimeout(() => {
+                        convertBtn.textContent = '⟶';
+                        convertBtn.title = 'Convert to prompt for debugging';
+                    }, 3000);
+                }
+            },
+        }],
+        dismiss: {
+            title: 'Dismiss and remove broken element from state',
+            does: () => {
+                // Remove the broken element from state
+                uiState.removeCanvasElement(failedElementId);
+                // Clean up event listeners before removing from DOM
+                runCleanup(element);
+                element.remove();
+                log.info(SEG.ELEMENT, `[ErrorElement] Dismissed and removed broken element ${failedElementId}`);
+            },
+        },
+    });
+    element.classList.add('canvas-error-element', 'canvas-element');
+    const errorId = `error-${crypto.randomUUID()}`;
+    element.dataset.elementId = errorId;
+    element.dataset.symbol = 'error';
+    const buttonSection = header.querySelector('.title-bar-presses')!;
+
+    // Apply canvas layout with minHeight for auto-sizing
+    applyCanvasElementLayout(element, { x: position.x, y: position.y, width: 420, height: 150, useMinHeight: true });
 
     // Set up ResizeObserver for auto-sizing to content
     setupElementResizeObserver(element, content, `Error ${errorId}`);

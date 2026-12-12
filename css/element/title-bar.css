@@ -44,9 +44,12 @@
 
 /* ── Buttons (averaged from window controls + result header) ────── */
 
+/* "make any titlebar button square ratio always": as tall as it is wide, whatever it holds, never squeezed. */
 .title-bar button {
     width: 22px;
     height: 22px;
+    aspect-ratio: 1;
+    flex: none;
     padding: 1px 2px;
     font-size: var(--font-size-md);
     background: rgba(104, 105, 105, 0.67);
@@ -71,6 +74,8 @@
 .titlebar-btn {
     width: 20px;
     height: 20px;
+    aspect-ratio: 1;
+    flex: none;
     padding: 0;
     font-size: var(--font-size-sm);
     border-radius: var(--border-radius);

@@ -1336,10 +1336,54 @@ describe('Claude - it shows how long it took to open', () => {
         tellElement({ id: element.dataset.elementId!, title: 'Node Agent', at: '', tookMs: 41234, over: true, steps: [
             { what: 'who answers', fromMs: 0, toMs: 300 }, { what: 'transcript', fromMs: 300, toMs: 41234 },
         ] });
-        const shown = body.querySelector<HTMLElement>('.claude-opened');
-        expect(shown?.textContent).toBe('opened in 41.2 s · who answers 0.3 s · transcript 40.9 s');
-        expect(shown?.isConnected).toBe(true);
+        const shown = body.querySelector<HTMLElement>('.claude-opened')!;
+        expect(shown.hidden).toBe(false);
+        expect(shown.querySelector('.error-window')?.getAttribute('data-severity')).toBe('warn');
+        expect(shown.querySelector('.error-window-title')?.textContent).toBe('opened in 41.2 s');
+        expect(shown.querySelector('.error-window-body')?.textContent).toBe('who answers 0.3 s\ntranscript 40.9 s');
         stop();
+    });
+
+    // "Hide if everything is lower than 1s, otherwise show but able to dismiss"
+    test('Tim: an opening where everything took under a second is not drawn', async () => {
+        const body = inChatElement();
+        const stop = drawClaude(body, node({}, { ...am, session: SESSION }));
+        await settled();
+        const element = body.closest<HTMLElement>('[data-element-id]')!;
+        tellElement({ id: element.dataset.elementId!, title: 'Node Agent', at: '', tookMs: 900, over: false, steps: [
+            { what: 'who answers', fromMs: 0, toMs: 300 }, { what: 'transcript', fromMs: 300, toMs: 900 },
+        ] });
+        const shown = body.querySelector<HTMLElement>('.claude-opened')!;
+        expect(shown.hidden).toBe(true);
+        expect(shown.querySelector('.error-window')).toBeNull();
+        stop();
+    });
+
+    test('Spike: one step of a second is enough to draw it', async () => {
+        const body = inChatElement();
+        const stop = drawClaude(body, node({}, { ...am, session: SESSION }));
+        await settled();
+        const element = body.closest<HTMLElement>('[data-element-id]')!;
+        tellElement({ id: element.dataset.elementId!, title: 'Node Agent', at: '', tookMs: 999, over: false, steps: [
+            { what: 'transcript', fromMs: 0, toMs: 1000 },
+        ] });
+        expect(body.querySelector<HTMLElement>('.claude-opened')!.hidden).toBe(false);
+        stop();
+    });
+
+    test('Jenny: dismissed, it stays dismissed when the chat is drawn again in its element', async () => {
+        const body = inChatElement();
+        const first = drawClaude(body, node({}, { ...am, session: SESSION }));
+        await settled();
+        const element = body.closest<HTMLElement>('[data-element-id]')!;
+        tellElement({ id: element.dataset.elementId!, title: 'Node Agent', at: '', tookMs: 2400, over: false, steps: [] });
+        body.querySelector<HTMLButtonElement>('.claude-opened button[title="Dismiss"]')!.click();
+        expect(body.querySelector<HTMLElement>('.claude-opened')!.hidden).toBe(true);
+        first();
+        const again = drawClaude(body, node({}, { ...am, session: SESSION }));
+        await settled();
+        expect(body.querySelector<HTMLElement>('.claude-opened')!.hidden).toBe(true);
+        again();
     });
 
     // 「[Opus 5.5] A harness pressed draws the chat anew in the same element, which opens no more: what its opening took stays said.」
@@ -1354,7 +1398,7 @@ describe('Claude - it shows how long it took to open', () => {
         first();
         const again = drawClaude(body, node({}, { ...am, session: SESSION }));
         await settled();
-        expect(body.querySelector<HTMLElement>('.claude-opened')?.textContent).toBe('opened in 41.2 s · who answers 0.3 s · transcript 40.9 s');
+        expect(body.querySelector<HTMLElement>('.claude-opened .error-window-title')?.textContent).toBe('opened in 41.2 s');
         again();
     });
 

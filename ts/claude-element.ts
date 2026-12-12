@@ -17,7 +17,7 @@ import { collectedFrom, theCollection, type Collection } from './collected-eleme
 import { outboxFrom } from './outbox-element';
 import { timeOpening } from './chat-opened';
 import { OPENED_EVENT, dismissOpening, openedSlow, openedSteps, openedTook, openingDismissed, openingOf } from './opened-said';
-import { errorWindow } from './components/element/error-window';
+import { openErrorElement } from './components/element/error-window';
 
 // Who the Node Agent is and how the node runs it (claude am).
 export interface ClaudeAm {
@@ -292,21 +292,20 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     const status = part('div', 'claude-status');
     // The context the last message was answered on, in tokens.
     const context = part('span', 'claude-context');
-    // 「[Opus 5.5] How long this chat took to open and what it waited on, drawn here once its element is told (opened-said.ts).」
     // "Hide if everything is lower than 1s, otherwise show but able to dismiss, so a nice transparent sacred error window
     // element, like the canvas placed one"
-    const openedShown = part('div', 'claude-opened');
-    openedShown.hidden = true;
+    // "Same goes for this one, it also breaks contract"
+    // 「[Opus 5.5] How long this chat took to open and what it waited on is the one error element, in the tray, once its」
+    // 「[Opus 5.5] element is told (opened-said.ts): its id is the opening's, so one opening is one element.」
     const showOpened = (opening: Opening): void => {
-        if (!openedSlow(opening) || openingDismissed(opening)) { openedShown.replaceChildren(); openedShown.hidden = true; return; }
-        const shown = errorWindow({
+        if (!openedSlow(opening) || openingDismissed(opening)) return;
+        openErrorElement({
+            id: `opened-${opening.id}`,
             severity: 'warn',
             title: openedTook(opening),
             text: openedSteps(opening),
-            dismiss: { title: 'Dismiss', does: () => { dismissOpening(opening); keepingBottom(scroller, () => { openedShown.replaceChildren(); openedShown.hidden = true; }); } },
+            onDismiss: () => dismissOpening(opening),
         });
-        openedShown.replaceChildren(shown.element);
-        openedShown.hidden = false;
     };
     const denied = part('div', 'claude-denied');
     const failed = part('div', 'claude-failed');
@@ -348,14 +347,13 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     // the say at its end, its pills above it. Declared once the node said what there is to choose.
     const declareField = (choosing: HTMLElement[], waits: HTMLElement[]): void => declareSay(says, { start: attach, end: send, pills: choosing, waiting: waits });
 
-    body.replaceChildren(who, scroller, openedShown, status, denied, failed, form);
+    body.replaceChildren(who, scroller, status, denied, failed, form);
     const toldBefore = openingOf(body);
     if (toldBefore) showOpened(toldBefore);
     const toldOpened = (event: Event) => {
         const of = event.target as Node | null;
         if (!of || typeof of.contains !== 'function' || !of.contains(body)) return;
-        // 「[Opus 5.5] The line arrives after the chat stood at its newest message; it makes the status taller and the scroller shorter.」
-        keepingBottom(scroller, () => { showOpened((event as CustomEvent<Opening>).detail); });
+        showOpened((event as CustomEvent<Opening>).detail);
     };
     document.addEventListener(OPENED_EVENT, toldOpened, true);
 

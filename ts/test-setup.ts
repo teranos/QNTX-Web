@@ -155,6 +155,22 @@ if (USE_JSDOM) {
     }
 }
 
+// 「[Opus 5.5] A window form morphs with element.animate and settles by getComputedStyle; neither test DOM has both.」
+// 「[Opus 5.5] One stub for every file: an animation finishes at once. A file's own stub would win for the files after it.」
+if (!HTMLElement.prototype.animate) {
+    (HTMLElement.prototype as unknown as { animate: () => unknown }).animate = function () {
+        const animation = {
+            finished: Promise.resolve(), onfinish: null as null | (() => void),
+            cancel: () => {}, finish: () => {}, play: () => {}, pause: () => {},
+            addEventListener: (type: string, cb: () => void) => { if (type === 'finish') queueMicrotask(cb); },
+            removeEventListener: () => {},
+        };
+        queueMicrotask(() => animation.onfinish?.());
+        return animation;
+    };
+}
+if (typeof globalThis.getComputedStyle !== 'function') globalThis.getComputedStyle = window.getComputedStyle.bind(window);
+
 // Which kinds meld is QNTX's to say (main.ts); a test that melds is told the same.
 const { configureElements } = await import('@teranos/elements');
 const { MELDABILITY } = await import('./components/element/meld/meldability');

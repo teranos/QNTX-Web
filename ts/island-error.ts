@@ -10,7 +10,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { pass, type SacredError } from 'sacred-error';
 import { inApp } from './app-door';
-import { here, sacredEntry } from './components/sacred';
+import { here, chainOf } from './components/sacred';
+import { openErrorElement } from './components/element/error-window';
 import { log, SEG } from './logger';
 
 /** Where the island opens a press not done. */
@@ -36,13 +37,16 @@ export function islandErrorIn(urls: string[]): SacredError | null {
     return null;
 }
 
-// 「[Opus 5.5] The Error drawn over the page, whole; another opened takes its place.」
-export function openIslandError(error: SacredError): void {
-    document.querySelector('.island-error')?.remove();
-    const shown = document.createElement('div');
-    shown.className = 'island-error';
-    shown.append(sacredEntry(error));
-    document.body.append(shown);
+// "This "error" isnt a real element."
+// 「[Opus 5.5] The Error opened as the error element, whole: its id is the Error's, so the same press tapped again is」
+// 「[Opus 5.5] the same element. It is no overlay: the tray holds it, and it is minimised, moved, copied and held as one.」
+export function openIslandError(error: SacredError): HTMLElement | null {
+    return openErrorElement({
+        id: `error-${error.id}`,
+        severity: error.severity === 'warn' || error.severity === 'info' ? 'warn' : 'error',
+        title: error.title,
+        text: chainOf(error),
+    });
 }
 
 // 「[Opus 5.5] Takes every press not done the app is handed: the one that opened it, and each after. A deep」

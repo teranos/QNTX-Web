@@ -4,7 +4,7 @@
  * Personas:
  * - Tim: happy path — geometry from the inset, items painted well/unwell
  * - Spike: edge cases — no headroom, no shell, forced preview, empty row
- * - Jenny: complex scenarios — an ear holds what fits, whole
+ * 「[Opus 5.5] - Jenny: complex scenarios — an ear holds what fits, whole」
  */
 
 import { describe, test, expect, beforeEach } from 'bun:test';
@@ -112,8 +112,8 @@ describe('Spike: the brow only exists where it belongs', () => {
 });
 
 // "One line, always: an item that does not fit is dropped whole, never clipped." The right ear is laid out from its
-// end: what runs past it runs off its start, where a scroll width does not count it, so "labels-never-break" was
-// drawn as "-break". What fits is measured from the items themselves.
+// 「[Opus 5.5] end: what runs past it runs off its start, where a scroll width does not count it, so "labels-never-break" was」
+// 「[Opus 5.5] drawn as "-break". What fits is measured from the items themselves.」
 describe('Jenny: an ear holds what fits, whole', () => {
     const items = (...names: string[]) => names.map((name) => ({ symbol: '+', name }));
     const sized = (width: number, room: number) => ({ room: () => room, width: () => width, gap: () => 8 });

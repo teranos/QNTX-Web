@@ -61,8 +61,8 @@ export function createErrorElement(
         }
     }
 
-    // The error window (error-window.ts), which a chat's slow opening is drawn as too: what is the canvas's here is
-    // its place on the canvas, the press that makes it a prompt, and what its dismiss removes.
+    // 「[Opus 5.5] The error window (error-window.ts), which a chat's slow opening is drawn as too: what is the canvas's here is」
+    // 「[Opus 5.5] its place on the canvas, the press that makes it a prompt, and what its dismiss removes.」
     const { element, bar: header, body: content } = errorWindow({
         severity: 'error',
         title: 'Element Rendering Error',
@@ -74,7 +74,7 @@ export function createErrorElement(
                 try {
                     await convertErrorToPrompt(element, failedElementId, failedSymbol, error);
                 } catch (err) {
-                    // Visual feedback on conversion failure
+                    // 「[Opus 5.5] Visual feedback on conversion failure」
                     convertBtn.textContent = '⚠';
                     convertBtn.title = `Conversion failed: ${err instanceof Error ? err.message : String(err)}`;
                     setTimeout(() => {
@@ -87,9 +87,9 @@ export function createErrorElement(
         dismiss: {
             title: 'Dismiss and remove broken element from state',
             does: () => {
-                // Remove the broken element from state
+                // 「[Opus 5.5] Remove the broken element from state」
                 uiState.removeCanvasElement(failedElementId);
-                // Clean up event listeners before removing from DOM
+                // 「[Opus 5.5] Clean up event listeners before removing from DOM」
                 runCleanup(element);
                 element.remove();
                 log.info(SEG.ELEMENT, `[ErrorElement] Dismissed and removed broken element ${failedElementId}`);
@@ -102,7 +102,7 @@ export function createErrorElement(
     element.dataset.symbol = 'error';
     const buttonSection = header.querySelector('.title-bar-presses')!;
 
-    // Apply canvas layout with minHeight for auto-sizing
+    // 「[Opus 5.5] Apply canvas layout with minHeight for auto-sizing」
     applyCanvasElementLayout(element, { x: position.x, y: position.y, width: 420, height: 150, useMinHeight: true });
 
     // Set up ResizeObserver for auto-sizing to content

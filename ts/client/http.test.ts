@@ -22,7 +22,7 @@ mock.module('./connectivity', () => ({
     },
 }));
 
-const { apiFetch } = await import('./http');
+const { apiFetch, failedAnswer } = await import('./http');
 
 const originalFetch = globalThis.fetch;
 
@@ -93,5 +93,34 @@ describe('what an answer took is heard', () => {
         expect(heard[0].status).toBe(401);
         expect(nodeTook('cache;dur=3, node;dur=0.4')).toBe(0.4);
         expect(nodeTook('node')).toBeNull();
+    });
+});
+
+// "With rows of most frequently firing errors"
+// 「[Opus 5.5] Two failures of one Error of the node read the same, so the node counts them as one error.」
+describe('a failed answer says what the node said', () => {
+    const nodeSaid = (id: string, at: string) => JSON.stringify({
+        at, code: { domain: 'qntx', reason: 'failed' }, context: { surface: 'list' },
+        error: 'laye answered /laye/collected/for 429 Too Many Requests: error code: 1015', id,
+        location: 'github.com/teranos/QNTX/server.refusalEnvelope:120', severity: 'error', source: 'qntx',
+        surface: 'list', timestamp: 1797136549,
+        title: 'laye answered /laye/collected/for 429 Too Many Requests: error code: 1015', why: '',
+    });
+
+    test('Tim: the node\'s Error is said by its title, and is the cause whole', () => {
+        const failed = failedAnswer('/api/collected', 500, nodeSaid('qntx-1797136549779-2537', '2026-12-13T04:35:49.779177042Z'));
+        expect(failed.message).toBe('/api/collected: HTTP 500 laye answered /laye/collected/for 429 Too Many Requests: error code: 1015');
+        expect((failed.cause as { id: string }).id).toBe('qntx-1797136549779-2537');
+    });
+
+    test('Spike: the same Error twice, at two times, reads the same', () => {
+        const first = failedAnswer('/api/collected', 500, nodeSaid('qntx-1797136549779-2537', '2026-12-13T04:35:49.779177042Z'));
+        const again = failedAnswer('/api/collected', 500, nodeSaid('qntx-1797136551000-2540', '2026-12-13T04:35:51.000000000Z'));
+        expect(again.message).toBe(first.message);
+    });
+
+    test('Jenny: a body that is no Error is said as it came', () => {
+        expect(failedAnswer('/api/x', 502, 'Bad Gateway').message).toBe('/api/x: HTTP 502 Bad Gateway');
+        expect(failedAnswer('/api/x', 500, '{"nope":1}').message).toBe('/api/x: HTTP 500 {"nope":1}');
     });
 });

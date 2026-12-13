@@ -1005,6 +1005,28 @@ describe('Claude - the session while it runs', () => {
         stop();
     });
 
+    // 「[Opus 5.5] > Doesn’t seem like anything is happening」
+    // 「[Opus 5.5] What the turn waits on before its agent starts is said where "answering…" stands, and is no row of the chat.」
+    test('what the turn waits on is said in place of answering, until it prints', async () => {
+        const body = document.createElement('div');
+        let landed: ((e: LiveEvent) => void) | null = null;
+        const stop = drawClaude(body, node({
+            say: () => new Promise(() => {}),
+            live: onEvent => { landed = onEvent; return () => {}; },
+        }));
+        await settled();
+        say(body, 'who are you?');
+        await settled();
+        const status = () => body.querySelector('.claude-status-text')?.textContent;
+        expect(status()).toBe('answering…');
+        landed!(event('waiting', 'qntx-a waits for an agent in the agents\' core to finish: mycelia says 772 MiB available'));
+        expect(status()).toBe('qntx-a waits for an agent in the agents\' core to finish: mycelia says 772 MiB available');
+        expect(body.querySelector('.chat-live')!.textContent).not.toContain('mycelia');
+        landed!(event('delta', 'I am'));
+        expect(status()).toBe('answering…');
+        stop();
+    });
+
     // "「[Opus 5.5] why do i see the result come in twice on myy phone,a dn then it dissapears, like a bug」"
     // 「[Opus 5.5] The session was read twice once it answered: after the first read the answer stood in the session」
     // 「[Opus 5.5] and in the live view, until the second came back. On a slow node that was seconds.」

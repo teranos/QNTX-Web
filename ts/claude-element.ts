@@ -401,8 +401,18 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
         return row;
     };
 
+    // 「[Opus 5.5] > Doesn’t seem like anything is happening」
+    // 「[Opus 5.5] Before the agent starts, the node says what it waits on (memory, as mycelia reads it):」
+    // 「[Opus 5.5] said where "answering…" stands, until the turn prints.」
+    const statusSays = (words: string) => {
+        const said = status.querySelector<HTMLElement>('.claude-status-text');
+        if (said && said.textContent !== words) said.textContent = words;
+    };
+
     // What the stream says happened, drawn as it lands.
     const landed = (event: LiveEvent) => {
+        if (event.kind === 'waiting') { statusSays(event.text); return; }
+        statusSays('answering…');
         switch (event.kind) {
             case 'delta':
                 if (!draft) { draft = liveRow('said', part('span', 'chat-words')); drafted = ''; }

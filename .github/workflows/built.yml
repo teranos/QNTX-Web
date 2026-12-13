@@ -47,7 +47,7 @@
         },
         {
           "name": "The tree",
-          "run": "bun install --frozen-lockfile\nbun run build\nmkdir tree\nbun build --compile --target=bun-linux-x64 dev-server.ts --outfile tree/qntx-web\ncp -R dist tree/dist\nprintf '%s\\n' \"$COMMIT\" > tree/commit\ntar -czf \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\" -C tree .\nls -l \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\"\n"
+          "run": "bun install --frozen-lockfile\nbun run build\nmkdir tree\n# 「[Opus 5.5] baseline: T's i5-2500S has no AVX2, and bun-linux-x64's qntx-web died there」\n# 「[Opus 5.5] at its first instruction of it (SIGILL, 2026-12-13).」\nbun build --compile --target=bun-linux-x64-baseline dev-server.ts --outfile tree/qntx-web\ncp -R dist tree/dist\nprintf '%s\\n' \"$COMMIT\" > tree/commit\ntar -czf \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\" -C tree .\nls -l \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\"\n"
         },
         {
           "name": "It serves the page from the tree, opened where nothing was built",

@@ -58,7 +58,9 @@ in
           bun install --frozen-lockfile
           bun run build
           mkdir tree
-          bun build --compile --target=bun-linux-x64 dev-server.ts --outfile tree/qntx-web
+          # 「[Opus 5.5] baseline: T's i5-2500S has no AVX2, and bun-linux-x64's qntx-web died there」
+          # 「[Opus 5.5] at its first instruction of it (SIGILL, 2026-12-13).」
+          bun build --compile --target=bun-linux-x64-baseline dev-server.ts --outfile tree/qntx-web
           cp -R dist tree/dist
           printf '%s\n' "$COMMIT" > tree/commit
           tar -czf "QNTX-Web-x86_64-linux-$COMMIT.tar.gz" -C tree .

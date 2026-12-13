@@ -8,7 +8,7 @@
  */
 
 import { apiFetch } from '../../client';
-import { fetchProviders, renderCeremony } from '../../ceremony';
+import { fetchProviders, renderCeremony, type ProviderDescription } from '../../ceremony';
 import { copyable } from '../../copyable';
 import { log, SEG } from '../../logger';
 import { tray } from '@teranos/elements';
@@ -19,7 +19,7 @@ const GITHUB_ELEMENT_ID = 'github-sign-in';
 
 async function askedNow(): Promise<string | null> {
     const response = await apiFetch('/api/github');
-    if (!response.ok) return null;
+    if (!response.ok) throw new Error(`the node did not say how its GitHub is: /api/github answered ${response.status} ${response.statusText}`);
     return signInAsked(await response.json() as GitHubStatus);
 }
 
@@ -53,14 +53,14 @@ function renderGitHubContent(said: string): HTMLElement {
 
     container.append(header, why, sign, status);
 
-    fetchProviders()
-        .then(providers => {
-            const github = providers.filter(p => p.id === 'github');
-            if (github.length === 0) {
-                say('this node offers no GitHub sign-in', true);
-                return;
-            }
-            return renderCeremony(sign, github, say).then(async () => {
+    const told = (err: unknown): string => err instanceof Error ? err.message : String(err);
+
+    // The ceremony takes its form away as it finishes, so whatever the node
+    // says after, short of its GitHub working, the sign-in is drawn again.
+    function offer(github: ProviderDescription[]): void {
+        sign.replaceChildren();
+        renderCeremony(sign, github, say)
+            .then(async () => {
                 const still = await askedNow();
                 if (still === null) {
                     tray.remove(GITHUB_ELEMENT_ID);
@@ -68,9 +68,24 @@ function renderGitHubContent(said: string): HTMLElement {
                 }
                 why.textContent = still;
                 say('signed in, and the node still says its GitHub does not work', true);
+                offer(github);
+            })
+            .catch((err: unknown) => {
+                say(told(err), true);
+                offer(github);
             });
+    }
+
+    fetchProviders()
+        .then(providers => {
+            const github = providers.filter(p => p.id === 'github');
+            if (github.length === 0) {
+                say('this node offers no GitHub sign-in', true);
+                return;
+            }
+            offer(github);
         })
-        .catch((err: unknown) => say(err instanceof Error ? err.message : String(err), true));
+        .catch((err: unknown) => say(told(err), true));
 
     return container;
 }

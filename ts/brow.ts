@@ -9,7 +9,7 @@
  * the sliver above the island carries a hairline that goes solid when
  * anything on the row is unwell. Items come from /am/statusline?format=json —
  * the node decides what is worth saying; this file is only the palette for
- * one more surface.
+ * 「[Opus 5.5] one more surface.」
  *
  * "Nothing about the fact that you have room to put more in there?"
  * "Three times as much because they can be three lines ?"
@@ -96,7 +96,7 @@ function renderItem(item: StatusItem): HTMLElement {
     el.className = item.symbol === SYMBOL_WELL ? 'brow-item brow-well' : 'brow-item brow-unwell';
     el.title = item.note ? `${item.name} ${item.note}` : item.name;
 
-    // The symbol and the name stay on one line together; a line breaks only at a space.
+    // 「[Opus 5.5] The symbol and the name stay on one line together; a line breaks only at a space.」
     const head = document.createElement('span');
     head.className = 'brow-head';
     el.appendChild(head);
@@ -126,7 +126,7 @@ export type EarFits = (ear: HTMLElement) => boolean;
 const fitsLaidOut: EarFits = (ear) => {
     const flow = ear.firstElementChild as HTMLElement | null;
     if (!flow) return true;
-    // The flow's own height is its lines; a glyph below the last line is not one.
+    // 「[Opus 5.5] The flow's own height is its lines; a glyph below the last line is not one.」
     return flow.getBoundingClientRect().height <= ear.clientHeight && flow.scrollWidth <= flow.clientWidth;
 };
 
@@ -139,8 +139,8 @@ function flowOf(ear: HTMLElement): HTMLElement {
 }
 
 /**
- * Fill the ears in reading order, the left's lines and then the right's. An item that does not fit in what is
- * left of the left ear goes to the right; one that fits in neither is dropped whole, and the next is still tried.
+ * 「[Opus 5.5] Fill the ears in reading order, the left's lines and then the right's. An item that does not fit in what is」
+ * 「[Opus 5.5] left of the left ear goes to the right; one that fits in neither is dropped whole, and the next is still tried.」
  */
 export function fillBrow(brow: BrowElements, items: StatusItem[], fits: EarFits = fitsLaidOut): void {
     const ears = [brow.leftEar, brow.rightEar];

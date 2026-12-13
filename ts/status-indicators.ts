@@ -11,6 +11,7 @@ import { DB, Sigma } from './sym';
 import { openDoor, signedIn, standAtTheDoor } from './signin';
 import { log, SEG } from './logger';
 import { signalConnectivityInTray, spawnConnectivityElement } from './components/element/connectivity-element';
+import { askForGitHubAgain } from './components/element/github-element';
 import { openElement } from './sidebar.ts';
 import { connectingLabel } from './reconnect';
 
@@ -64,6 +65,7 @@ class StatusIndicatorManager {
 
         // Connectivity: auto-open diagnostic element on the first failure
         this.setupConnectivityDiagnostic();
+        this.setupGitHubSignIn();
 
         // Subscribe to connectivity state for connection indicator
         let firstCallback = true;
@@ -230,6 +232,19 @@ class StatusIndicatorManager {
      * "On mobile it's actively harming user experience in any circumstance it pops up"
      * "While it's in the tray, it may change dot color on activity"
      */
+    /**
+     * Once a session is admitted, each time the app opens: where the node's
+     * own GitHub no longer works, the element asking to sign in again opens.
+     */
+    private setupGitHubSignIn(): void {
+        let asked = false;
+        connectivity.subscribeAuth((admitted: Admission) => {
+            if (admitted !== true || asked) return;
+            asked = true;
+            void askForGitHubAgain();
+        });
+    }
+
     private setupConnectivityDiagnostic(): void {
         const phone = window.matchMedia('(max-width: 768px)');
         connectivity.subscribeFailures(() => {

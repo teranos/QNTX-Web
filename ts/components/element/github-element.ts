@@ -1,0 +1,99 @@
+/**
+ * GitHub Element — the node's own GitHub sign-in no longer works.
+ *
+ * Asked once each time the app opens: where the node's GitHub (its system
+ * namespace) answers that its token does not work, this opens with what the
+ * node said, and the GitHub sign-in that gives the node a fresh one. Signed in
+ * and working again, it leaves the tray.
+ */
+
+import { apiFetch } from '../../client';
+import { fetchProviders, renderCeremony } from '../../ceremony';
+import { copyable } from '../../copyable';
+import { log, SEG } from '../../logger';
+import { tray } from '@teranos/elements';
+import type { Element } from '@teranos/elements';
+import { signInAsked, type GitHubStatus } from './github-sign-in';
+
+const GITHUB_ELEMENT_ID = 'github-sign-in';
+
+async function askedNow(): Promise<string | null> {
+    const response = await apiFetch('/api/github');
+    if (!response.ok) return null;
+    return signInAsked(await response.json() as GitHubStatus);
+}
+
+function renderGitHubContent(said: string): HTMLElement {
+    const container = document.createElement('div');
+    container.className = 'element-content';
+    container.style.display = 'flex';
+    container.style.flexDirection = 'column';
+    container.style.gap = '8px';
+    container.style.padding = '10px 12px';
+    container.style.color = 'var(--text-on-dark)';
+
+    const header = document.createElement('div');
+    header.textContent = 'Sign in with GitHub again';
+
+    const why = document.createElement('pre');
+    why.style.margin = '0';
+    why.style.whiteSpace = 'pre-wrap';
+    why.style.fontFamily = 'var(--font-mono)';
+    why.style.color = '#e06060';
+    why.textContent = said;
+    copyable(why);
+
+    const sign = document.createElement('div');
+    const status = document.createElement('div');
+    status.style.fontFamily = 'var(--font-mono)';
+    const say = (message: string, bad?: boolean): void => {
+        status.textContent = message;
+        status.style.color = bad ? '#e06060' : 'var(--text-secondary)';
+    };
+
+    container.append(header, why, sign, status);
+
+    fetchProviders()
+        .then(providers => {
+            const github = providers.filter(p => p.id === 'github');
+            if (github.length === 0) {
+                say('this node offers no GitHub sign-in', true);
+                return;
+            }
+            return renderCeremony(sign, github, say).then(async () => {
+                const still = await askedNow();
+                if (still === null) {
+                    tray.remove(GITHUB_ELEMENT_ID);
+                    return;
+                }
+                why.textContent = still;
+                say('signed in, and the node still says its GitHub does not work', true);
+            });
+        })
+        .catch((err: unknown) => say(err instanceof Error ? err.message : String(err), true));
+
+    return container;
+}
+
+/**
+ * Ask the node whether its GitHub works; where it does not, put this in the
+ * tray and open it. Called once as the app opens.
+ */
+export async function askForGitHubAgain(): Promise<void> {
+    let said: string | null;
+    try {
+        said = await askedNow();
+    } catch (err) {
+        log.warn(SEG.ELEMENT, '[GitHubElement] The node was not asked about its GitHub', err);
+        return;
+    }
+    if (said === null) return;
+    const item: Element = {
+        id: GITHUB_ELEMENT_ID,
+        title: 'GitHub',
+        color: '#e06060',
+        renderContent: () => renderGitHubContent(said),
+    };
+    if (!tray.has(GITHUB_ELEMENT_ID)) tray.add(item);
+    tray.open(GITHUB_ELEMENT_ID);
+}

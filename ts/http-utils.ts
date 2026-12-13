@@ -2,6 +2,8 @@
  * HTTP utilities — status extraction and URL manipulation using string methods (no regex).
  */
 
+import { decode, NotAnError, type SacredError } from 'sacred-error';
+
 /**
  * Extract an HTTP status code from an error message string.
  * Looks for patterns like "HTTP 404", "HTTP404", "http 500".
@@ -42,7 +44,7 @@ export function stripProtocol(url: string): string {
 export async function assertOk(response: Response, context: string): Promise<void> {
     if (response.ok) return;
     const body = await response.text().catch((err: unknown) => `(unreadable body: ${err})`);
-    throw new Error(`${context}: HTTP ${response.status} ${body || response.statusText}`);
+    throw failedAnswer(context, response.status, body || response.statusText);
 }
 
 /**
@@ -54,4 +56,19 @@ export function jsonBody(method: string, data: unknown): RequestInit {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
     };
+}
+
+// "With rows of most frequently firing errors"
+// 「[Opus 5.5] A node that answers with an Error says it whole: its id and its time are in it, so pasted into a」
+// 「[Opus 5.5] title no two of its failures read the same, and the node counted each as a different error. The」
+// 「[Opus 5.5] title says what the node's Error says; the Error itself, id and time and all, is the cause.」
+export function failedAnswer(path: string, status: number, body: string): Error {
+    let said: SacredError | null = null;
+    try {
+        said = decode(JSON.parse(body));
+    } catch (err) {
+        if (!(err instanceof SyntaxError) && !(err instanceof NotAnError)) throw err;
+    }
+    if (!said) return new Error(`${path}: HTTP ${status} ${body}`);
+    return Object.assign(new Error(`${path}: HTTP ${status} ${said.title}`), { cause: said });
 }

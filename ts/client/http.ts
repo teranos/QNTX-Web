@@ -8,6 +8,9 @@
 import { backendUrl } from './url';
 import { connectivity } from './connectivity';
 import { bearing } from './session';
+import { failedAnswer } from '../http-utils';
+
+export { failedAnswer };
 
 /**
  * Fetch + assertOk + JSON parse in one call.
@@ -18,10 +21,11 @@ export async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
     const response = await apiFetch(path, init);
     if (!response.ok) {
         const body = await response.text().catch((err: unknown) => `(unreadable body: ${err})`);
-        throw new Error(`${path}: HTTP ${response.status} ${body || response.statusText}`);
+        throw failedAnswer(path, response.status, body || response.statusText);
     }
     return await response.json() as T;
 }
+
 
 // 「[Opus 5.5] One answer as this page saw it: the path asked, its status, when it was asked (performance.now()),」
 // 「[Opus 5.5] the milliseconds until its headers arrived, and what the node said it took (Server-Timing node;dur), or null.」

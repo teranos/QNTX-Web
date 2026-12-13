@@ -373,6 +373,14 @@
 .chat-did { border-left: 2px solid var(--border-on-dark); padding-left: 6px; }
 .chat-got { max-height: 10em; overflow-y: auto; padding-left: 8px; }
 .chat-thought, .chat-marker { font-style: italic; }
+/* "most hide it between something else tht you can expand": what tools did, one line; opened, all of it */
+.chat-fold { align-self: stretch; color: var(--text-on-dark-secondary); }
+.chat-fold > summary { list-style: none; cursor: pointer; font-family: var(--font-mono); position: relative; overflow-wrap: anywhere; }
+.chat-fold > summary::-webkit-details-marker { display: none; }
+.chat-fold > summary::before { content: '▸ '; }
+.chat-fold[open] > summary::before { content: '▾ '; }
+.chat-fold > summary::after { content: ''; position: absolute; inset: -8px 0; }
+.chat-fold > .chat-row { border-left: 2px solid var(--border-on-dark); padding-left: 8px; }
 .chat-row pre, .chat-text { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* A blank line between paragraphs (chat.ts renderAssistant): a line's height here, less on a phone. */
 .chat-para { display: block; height: 1.45em; }
@@ -492,9 +500,11 @@
     .chat-scroll, .room .chat-scroll { padding: 4px 0; background: transparent; line-height: 1.38; }
     .chat-para { height: 4px; }
     .chat-row { margin: 2px 0; }
-    .chat-you { background: transparent; padding: 0; margin: 6px 0 2px; }
-    .chat-said, .chat-you, .chat-did, .chat-got, .chat-thought, .chat-marker { max-width: none; }
-    .chat-said, .chat-you, .room-message-content { font-family: system-ui, -apple-system, sans-serif; font-size: var(--font-size-sm); line-height: 1.38; }
+    /* "Make the user message right aligned, no symbol, with an area with bg fill, lighter color and darker text" */
+    .chat-you { align-self: flex-end; max-width: 80%; background: var(--term-bright-white); color: var(--term-black); padding: 6px 10px; border-radius: var(--border-radius-lg); }
+    .chat-you::before { content: none; }
+    .chat-said, .chat-did, .chat-got, .chat-thought, .chat-marker { max-width: none; }
+    .chat-said, .chat-you, .room-message-content { font-family: system-ui, -apple-system, sans-serif; line-height: 1.38; }
     .chat-code, .chat-inline-code, .room-message-content pre, .room-message-content code { font-family: var(--font-mono, monospace); }
     /* A command is one line, read by scrolling it sideways. */
     .chat-did .chat-tool { white-space: pre; overflow-x: auto; }

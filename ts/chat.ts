@@ -3,6 +3,7 @@
 // "WHEN I AM IN A CHAT, I WANT A CHAT ONLY"
 // "ONLY CHAT FROM NOW ON"
 
+import { sizeText } from '@teranos/elements';
 import { apiError, sacredEntry } from './components/sacred';
 
 // One thing said or done in a session (protocol.Turn).
@@ -152,8 +153,51 @@ export function toolUseShown(tool: string, input: string): HTMLElement {
 /** A row of the chat: the thing itself, with no speaker in front of it. */
 export function chatRow(kind: string, ...parts: Node[]): HTMLElement {
     const row = part('div', `chat-row chat-${kind}`);
+    // "Why are they different in the first place, it's frustrating beyond belief"
+    if (PROSE.includes(kind)) sizeText(row, PROSE_SIZE);
     row.append(...parts);
     return row;
+}
+
+/** What you and an agent say: the one size of it, a chat's and a room's (room-media.ts). */
+export const PROSE_SIZE = 'md';
+const PROSE = ['you', 'said'];
+
+// "Why make the terminal output take precedence over the prose output? No chat does it, most hide it between
+// something else tht you can expand"
+const MACHINE = ['chat-did', 'chat-got'];
+
+/** What a tool's row did, in a few words: a command is run, anything else is its own first line. */
+function didPhrase(row: Element): string {
+    const tool = row.querySelector('.chat-tool');
+    const first = (tool?.querySelector('.chat-head')?.textContent ?? tool?.textContent ?? '').split('\n')[0] ?? '';
+    return first.startsWith('$ ') ? 'ran a command' : first;
+}
+
+/** A fold's one line: what its tools did, in order, the same thing in a row counted. */
+function foldSaid(fold: Element): string {
+    const runs: Array<{ phrase: string; n: number }> = [];
+    for (const row of Array.from(fold.querySelectorAll(':scope > .chat-did'))) {
+        const phrase = didPhrase(row);
+        const last = runs[runs.length - 1];
+        if (last && last.phrase === phrase) last.n += 1;
+        else runs.push({ phrase, n: 1 });
+    }
+    if (!runs.length) return 'what a tool gave back';
+    return runs.map(({ phrase, n }) => n === 1 ? phrase : phrase === 'ran a command' ? `ran ${n} commands` : `${phrase} ×${n}`).join(' · ');
+}
+
+/** Puts row at the end of into; what a tool did or gave back goes into the fold before it, or a new one. */
+export function appendRow(into: HTMLElement, row: HTMLElement): void {
+    if (!MACHINE.some((c) => row.classList.contains(c))) { into.append(row); return; }
+    let fold = into.lastElementChild;
+    if (!(fold instanceof HTMLElement) || !fold.classList.contains('chat-fold')) {
+        fold = part('details', 'chat-fold');
+        fold.append(part('summary', 'chat-fold-said'));
+        into.append(fold);
+    }
+    fold.append(row);
+    fold.querySelector(':scope > summary')!.textContent = foldSaid(fold);
 }
 
 /** One turn of a session, as the chat shows it. */
@@ -259,7 +303,7 @@ export function renderChat(body: HTMLElement, read: SessionRead): void {
     if (read.folded > 0) column.append(chatRow('marker', chatText(`${read.folded} earlier events folded by the store`)));
     for (const turn of read.turns) {
         const row = turnRow(turn);
-        if (!row.classList.contains('chat-nothing')) column.append(row);
+        if (!row.classList.contains('chat-nothing')) appendRow(column, row);
     }
     body.replaceChildren(column);
 }

@@ -2,6 +2,7 @@ import { defaultMarkdownParser } from 'prosemirror-markdown';
 import { DOMSerializer } from 'prosemirror-model';
 import { sizeText } from '@teranos/elements';
 import { apiFetch, backendUrl } from './client';
+import { PROSE_SIZE } from './chat';
 
 /** Links in a room's body are the existing rooms.proto contract, not attachments. */
 export function roomResource(value: string): { url: string; file?: string } | undefined {
@@ -27,7 +28,7 @@ export interface RoomAttachment { name: string; type: string; url: string }
 export function roomBody(text: string, fetchFile: typeof apiFetch = apiFetch, attachments: RoomAttachment[] = []): { element: HTMLElement; dispose: () => void } {
     const element = document.createElement('div');
     element.className = 'room-message-content';
-    sizeText(element, 'md');
+    sizeText(element, PROSE_SIZE);
     const controller = new AbortController();
     const blobs = new Map<string, Promise<{ url: string; type: string }>>();
     const urls: string[] = [];

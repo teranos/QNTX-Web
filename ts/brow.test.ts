@@ -4,10 +4,11 @@
  * Personas:
  * - Tim: happy path — geometry from the inset, items painted well/unwell
  * - Spike: edge cases — no headroom, no shell, forced preview, empty row
+ * 「[Opus 5.5] - Jenny: complex scenarios — an ear holds what fits, whole」
  */
 
 import { describe, test, expect, beforeEach } from 'bun:test';
-import { browGeometry, shouldMountBrow, buildBrow, paintBrow, type StatusItem } from './brow';
+import { browGeometry, fillBrow, shouldMountBrow, buildBrow, paintBrow, type StatusItem } from './brow';
 
 beforeEach(() => {
     document.body.innerHTML = '';
@@ -43,15 +44,14 @@ describe('Tim: the row is painted from the node’s items', () => {
         { name: 'pty', symbol: '!' },
     ];
 
-    test('first item takes the left ear, the rest the right', () => {
+    test('every item is painted, the first in the left ear', () => {
         const brow = buildBrow(59, 393);
         document.body.appendChild(brow.root);
         paintBrow(brow, items);
 
-        expect(brow.leftEar.textContent).toContain('QNTX');
-        expect(brow.rightEar.textContent).toContain('pulse');
-        expect(brow.rightEar.textContent).toContain('pty');
-        expect(brow.leftEar.textContent).not.toContain('pty');
+        expect(brow.leftEar.textContent).toStartWith('+QNTX');
+        expect(brow.root.textContent).toContain('pulse');
+        expect(brow.root.textContent).toContain('pty');
     });
 
     test('well and unwell wear their classes; notes ride along dimmed', () => {
@@ -60,8 +60,8 @@ describe('Tim: the row is painted from the node’s items', () => {
         paintBrow(brow, items);
 
         expect(brow.leftEar.querySelector('.brow-well')).not.toBeNull();
-        expect(brow.rightEar.querySelector('.brow-unwell')!.textContent).toContain('pty');
-        expect(brow.rightEar.querySelector('.brow-note')!.textContent).toBe('0.4.2');
+        expect(brow.root.querySelector('.brow-unwell')!.textContent).toContain('pty');
+        expect(brow.root.querySelector('.brow-note')!.textContent).toBe('0.4.2');
     });
 
     test('anything unwell turns the sliver solid', () => {
@@ -80,7 +80,7 @@ describe('Tim: the row is painted from the node’s items', () => {
         document.body.appendChild(brow.root);
         paintBrow(brow, items);
         paintBrow(brow, items);
-        expect(brow.rightEar.querySelectorAll('.brow-item').length).toBe(2);
+        expect(brow.root.querySelectorAll('.brow-item').length).toBe(3);
     });
 });
 
@@ -107,5 +107,52 @@ describe('Spike: the brow only exists where it belongs', () => {
         paintBrow(brow, []);
         expect(brow.leftEar.querySelectorAll('.brow-item').length).toBe(0);
         expect(brow.sliver.classList.contains('brow-sliver-unwell')).toBe(false);
+    });
+});
+
+// "Nothing about the fact that you have room to put more in there?"
+// "Three times as much because they can be three lines ?"
+describe('Jenny: the ears are read in order, as many lines as they hold', () => {
+    const items = (...names: string[]) => names.map((name) => ({ symbol: '+', name }));
+    const kept = (ear: HTMLElement) => Array.from(ear.querySelectorAll('.brow-item')).map((c) => c.textContent);
+    // An ear holds this many characters, whatever lines they fall on.
+    const holding = (left: number, right: number) => {
+        const brow = buildBrow(59, 393);
+        const fits = (ear: HTMLElement) => (ear.textContent ?? '').length <= (ear === brow.leftEar ? left : right);
+        return { brow, fits };
+    };
+
+    test('the left ear fills first, then the right', () => {
+        const { brow, fits } = holding(10, 10);
+        fillBrow(brow, items('aaa', 'bbb', 'ccc', 'ddd'), fits);
+        expect(kept(brow.leftEar)).toEqual(['+aaa', '+bbb']);
+        expect(kept(brow.rightEar)).toEqual(['+ccc', '+ddd']);
+    });
+
+    test('an item that does not fit in what is left of the left ear goes to the right, and the left takes nothing after it', () => {
+        const { brow, fits } = holding(12, 30);
+        fillBrow(brow, items('QNTX', 'attestations', 'a'), fits);
+        expect(kept(brow.leftEar)).toEqual(['+QNTX']);
+        expect(kept(brow.rightEar)).toEqual(['+attestations', '+a']);
+    });
+
+    test('an item that fits in neither ear is dropped whole, and the next is still drawn', () => {
+        const { brow, fits } = holding(6, 12);
+        fillBrow(brow, items('QNTX', 'labels-never-break', 'rooms'), fits);
+        expect(kept(brow.leftEar)).toEqual(['+QNTX']);
+        expect(kept(brow.rightEar)).toEqual(['+rooms']);
+    });
+
+    test('a name and its note are one item: dropped together', () => {
+        const { brow, fits } = holding(6, 12);
+        fillBrow(brow, [{ symbol: '+', name: 'QNTX' }, { symbol: '+', name: 'datapunt', note: '0.3.12-f95f8b2dd930fbfd' }], fits);
+        expect(brow.root.textContent).not.toContain('datapunt');
+        expect(brow.root.textContent).not.toContain('0.3.12');
+    });
+
+    test('ears that hold nothing hold nothing', () => {
+        const { brow, fits } = holding(0, 0);
+        fillBrow(brow, items('a'), fits);
+        expect(brow.root.querySelectorAll('.brow-item').length).toBe(0);
     });
 });

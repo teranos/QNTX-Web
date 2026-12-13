@@ -44,7 +44,9 @@ Then('its words arrive while it answers', async ({ page }) => {
 Then('when I scroll up in them, I am left where I am while more arrive', async ({ page }) => {
     const scroll = page.locator('.chat-scroll');
     const assistant = page.locator('.chat-live .chat-said .chat-words');
-    // There is more than fits: the write's lines, so the conversation scrolls.
+    // There is more than fits: the write's lines, so the conversation scrolls. They are folded into one line ("most
+    // hide it between something else tht you can expand"), so they are opened, as a person opens them.
+    await page.locator('.chat-live .chat-fold > summary').first().click();
     await expect.poll(() => scroll.evaluate(el => el.scrollHeight > el.clientHeight + 40)).toBe(true);
     await scroll.evaluate(el => { el.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); });
     const before = await assistant.textContent();

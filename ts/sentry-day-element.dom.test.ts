@@ -3,7 +3,7 @@
  * "One row per violating project and a link to the App and an element for it in Web"
  * "With rows of most frequently firing errors and able to press an error and be brought to that element error with full error detail and callchain"
  *
- * 「[Opus 5.5] Personas:」
+ * 「[] Personas:」
  * 「[Opus 5.5] - Tim: Happy path — a full project first with its +10, today's errors most counted first, one pressed opens whole」
  * 「[Opus 5.5] - Spike: Edge cases — another day's errors are not drawn, the same error pressed again is the one element」
  * 「[Opus 5.5] - Jenny: Complex scenarios — what the node did not say is said, and the island's link opens the element」

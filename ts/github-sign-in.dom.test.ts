@@ -50,7 +50,7 @@ mock.module('./client', () => ({
 }));
 
 const { openWhereSignInIsAsked, ELEMENT_ID } = await import('./github-element');
-const { tray } = await import('@teranos/elements');
+const { tray, getForm } = await import('@teranos/elements');
 
 describe('ROOT opens the app while the node\'s GitHub is refused', () => {
     test('the GitHub element is in the tray, open, without being asked for', async () => {
@@ -69,6 +69,9 @@ describe('ROOT opens the app while the node\'s GitHub is refused', () => {
         }
         expect(asked.slice(0, 2)).toEqual(['/i/reaches?paths=%2Fapi%2Fgithub', '/api/github']);
         expect(tray.has(ELEMENT_ID)).toBe(true);
-        expect(document.querySelector(`[data-element-id="${ELEMENT_ID}"]`)).toBeTruthy();
+        await new Promise(r => setTimeout(r, 0));
+        const el = document.querySelector(`[data-element-id="${ELEMENT_ID}"]`) as HTMLElement;
+        expect(el).toBeTruthy();
+        expect(getForm(el)).toBe('window');
     });
 });

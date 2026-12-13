@@ -17,7 +17,6 @@ import { tray } from '@teranos/elements';
 import { listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
 import { drawClaude, elementAgent, newElementChat } from './claude-element';
-import type { ElementAs } from './claude-element';
 import { log, SEG } from './logger.ts';
 import { Shake } from './sym';
 import type { Person } from './self-person';
@@ -120,8 +119,8 @@ function part<K extends keyof HTMLElementTagNameMap>(tag: K, className: string):
 
 // 「[Opus 5.5] > Perhaps you can rework the ROOT SHAKE so that when a root shake element chat is put on the screen the first time, you get to choose if you want to continue an existing chat, or new, or just cancel.」
 
-/** Which of its agents each element's chat was chosen to be with, since the page opened. */
-const chosen = new Map<string, ElementAs>();
+/** Each element whose chat was chosen, continued or new, since the page opened. */
+const chosen = new Set<string>();
 
 function press(label: string, does: () => void | Promise<void>, said: HTMLElement): HTMLButtonElement {
     const button = part('button', 'qntx-btn shake-choice');
@@ -145,30 +144,17 @@ function drawChoice(into: HTMLElement, shaken: Shaken): void {
     const choices = part('div', 'shake-choices');
     const said = part('div', 'shake-said');
     into.replaceChildren(head, choices, said);
-    const go = (as: ElementAs) => { chosen.set(shaken.id, as); draw(into, shaken); };
-    const first = () => {
-        const asking = part('div', 'shake-asking');
-        asking.textContent = 'Looking for a chat with it…';
-        choices.replaceChildren(asking);
-        const kept = (as: ElementAs) => elementAgent(shaken.id, as).am().then(am => am.session !== '', () => false);
-        void Promise.all([kept('root'), kept('herdr')]).then(([root, herdr]) => {
-            const shown: HTMLElement[] = [];
-            if (root) shown.push(press('Continue the chat', () => go('root'), said));
-            if (herdr) shown.push(press('Continue the herdr-core chat', () => go('herdr'), said));
-            shown.push(press('New chat', second, said), press('Cancel', cancel, said));
-            choices.replaceChildren(...shown);
-        });
-    };
-    // 「[Opus 5.5] > And when chosen new then you get the choice between actually being the root agent of that element or the Phase 2 herdr-core one.」
-    const second = () => {
-        const fresh = (as: ElementAs) => async () => { await newElementChat(shaken.id, as); go(as); };
-        choices.replaceChildren(
-            press(`As ROOT's agent of ${shaken.id}`, fresh('root'), said),
-            press('In herdr-core (Phase 2)', fresh('herdr'), said),
-            press('Back', first, said),
-        );
-    };
-    first();
+    const go = () => { chosen.add(shaken.id); draw(into, shaken); };
+    const fresh = async () => { await newElementChat(shaken.id); go(); };
+    const asking = part('div', 'shake-asking');
+    asking.textContent = 'Looking for a chat with it…';
+    choices.replaceChildren(asking);
+    void elementAgent(shaken.id).am().then(am => am.session !== '', () => false).then(kept => {
+        const shown: HTMLElement[] = [];
+        if (kept) shown.push(press('Continue the chat', go, said));
+        shown.push(press('New chat', fresh, said), press('Cancel', cancel, said));
+        choices.replaceChildren(...shown);
+    });
 }
 
 /** Cancel: the shake's chat goes away, and the next shake asks again. */
@@ -186,17 +172,16 @@ function cancel(): void {
 
 // > DAY 3 SHAKE AGAIN, SAME ELEMENT
 function draw(into: HTMLElement, shaken: Shaken): void {
-    const as = chosen.get(shaken.id);
-    if (!as) {
+    if (!chosen.has(shaken.id)) {
         drawChoice(into, shaken);
         return;
     }
     settle();
     const head = part('div', 'shake-head');
-    head.textContent = `${shaken.symbol} ${shaken.id}${as === 'herdr' ? ' · herdr-core' : ''}`.trim();
+    head.textContent = `${shaken.symbol} ${shaken.id}`.trim();
     const talk = part('div', 'shake-talk');
     into.replaceChildren(head, talk);
-    settle = drawClaude(talk, elementAgent(shaken.id, as), undefined, shaken.image ? { image: shaken.image } : {});
+    settle = drawClaude(talk, elementAgent(shaken.id), undefined, shaken.image ? { image: shaken.image } : {});
     const says = talk.querySelector<HTMLTextAreaElement>('.claude-says');
     if (says) {
         says.placeholder = `Say what is wrong with ${shaken.id}`;

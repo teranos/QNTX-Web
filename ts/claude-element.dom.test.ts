@@ -1099,7 +1099,8 @@ describe('Claude - the session while it runs', () => {
             { at: '2026-10-05T09:00:03Z', speaker: 'compaction', text: 'compacted', of: 'c-1' },
         ] });
         const rows = Array.from(body.querySelectorAll('.chat-row')).map(r => r.textContent?.trim());
-        expect(rows.slice(-3)).toEqual(['edited server/a.go', 'asked qntx: reach_list', 'the context was compacted here']);
+        // "three times as much information in there": one after another, what tools did is one line, each whole.
+        expect(rows.slice(-2)).toEqual(['edited server/a.go · asked qntx: reach_list', 'the context was compacted here']);
         expect(body.textContent).not.toContain('[');
         expect(body.querySelector('[title]')).toBeNull();
     });

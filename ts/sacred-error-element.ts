@@ -54,6 +54,9 @@ export interface Kept {
     first_seen: string;
     last_seen: string;
     hours?: Record<string, number>;
+    // "With rows of most frequently firing errors"
+    // 「[Opus 5.5] How often it fired on the UTC day the node read it (QNTX errors_kept_days); a node before it says none.」
+    today?: number;
     error: Record<string, unknown>;
 }
 

@@ -24,7 +24,7 @@ export const ELEMENT_ID = 'sentry-day-element';
 // 「[Opus 5.5] Where the island's link opens: <scheme>://sentry-day (QNTX server/phones_sentry.go sentryDayLink).」
 export const SENTRY_DAY_LINK = 'qntx://sentry-day';
 
-// 「[Opus 5.5] How many of the errors seen today are drawn, the most counted first.」
+// 「[Opus 5.5] How many of the errors firing today are drawn, the most fired today first.」
 const ERRORS_SHOWN = 25;
 
 /** 「[Opus 5.5] One capped project's day, as GET /api/sentry/day says it (QNTX HandleSentryDay).」 */
@@ -50,8 +50,18 @@ export interface SentryMonth {
     projected: number[];
 }
 
-/** 「[Opus 5.5] The errors seen on day (UTC, 2006-01-02), the most counted first; count is since each was first seen.」 */
+// "With rows of most frequently firing errors"
+/** 「[Opus 5.5] Whether the node said how often each fired today; a node before errors_kept_days says no count of a day.」 */
+export function countsToday(rows: Kept[]): boolean {
+    return rows.length > 0 && rows.every(row => typeof row.today === 'number');
+}
+
+/** 「[Opus 5.5] The errors that fired on day (UTC, 2006-01-02), the most fired today first. A node that counts no day:」
+ *  「[Opus 5.5] those last seen on day, the most counted since first seen first, and the list says so.」 */
 export function firingOn(day: string, rows: Kept[]): Kept[] {
+    if (countsToday(rows)) {
+        return rows.filter(row => (row.today ?? 0) > 0).sort((a, b) => (b.today ?? 0) - (a.today ?? 0) || b.count - a.count);
+    }
     return rows.filter(row => row.last_seen.slice(0, 10) === day).sort((a, b) => b.count - a.count);
 }
 
@@ -85,6 +95,7 @@ export function detailOf(row: Kept): string {
         chainOf(error),
         `source: ${text(row.error.source)}`,
         `seen:  ${row.count.toLocaleString('en')} times, first ${row.first_seen}, last ${row.last_seen}`,
+        ...(typeof row.today === 'number' ? [`today: ${row.today.toLocaleString('en')} times`] : []),
     ].join('\n');
 }
 
@@ -121,8 +132,9 @@ export function drawSentryDay(body: HTMLElement, raise: (project: string) => Pro
     let drawn = '';
     const draw = () => {
         const day = read?.day ?? new Date(now()).toISOString().slice(0, 10);
+        const byToday = countsToday(rows);
         const firing = firingOn(day, rows).slice(0, ERRORS_SHOWN);
-        const shown = JSON.stringify([read, firing.map(row => [row.key, row.count, row.last_seen]), month, dayWhy, errorsWhy]);
+        const shown = JSON.stringify([read, firing.map(row => [row.key, row.count, row.today, row.last_seen]), month, dayWhy, errorsWhy]);
         if (shown === drawn) return;
         drawn = shown;
         const view = make('div', 'sd-view');
@@ -149,7 +161,9 @@ export function drawSentryDay(body: HTMLElement, raise: (project: string) => Pro
             view.appendChild(make('div', 'sd-month', `This month: ${month.sent} of ${month.per_month} sent to Sentry; at this pace, ${month.projected[0] ?? month.sent} by its end.`));
         }
 
-        view.appendChild(make('div', 'sd-section', 'Errors seen today, most counted first'));
+        view.appendChild(make('div', 'sd-section', byToday
+            ? 'Errors firing today, most fired today first'
+            : 'Errors seen today, most counted since first seen: this node counts no day'));
         const list = make('div', 'sd-errors');
         for (const one of firing) {
             const row = make('button', `sd-error sd-sev-${severityOf(one)}`);
@@ -158,7 +172,7 @@ export function drawSentryDay(body: HTMLElement, raise: (project: string) => Pro
             row.dataset.ownBox = '';
             row.dataset.key = one.key;
             row.append(
-                make('span', 'sd-count', one.count.toLocaleString('en')),
+                make('span', 'sd-count', (byToday ? one.today ?? 0 : one.count).toLocaleString('en')),
                 make('span', 'sd-title', text(one.error.title)),
                 make('span', 'sd-when', `${text(one.error.source)} · ${relative(Date.parse(one.last_seen), now())}`),
             );

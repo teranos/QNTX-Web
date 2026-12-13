@@ -91,6 +91,37 @@ describe('Tim: the day of each project, and what fires most', () => {
     });
 });
 
+// "With rows of most frequently firing errors"
+// 「[Opus 5.5] A node that counts each day: the most fired today first, by today's count, whatever was counted before.」
+describe('Tim: what fires most today', () => {
+    const counted: Kept[] = [
+        { ...rows[0]!, today: 8 },
+        { ...rows[1]!, today: 40 },
+        { ...rows[2]!, today: 0 },
+        { ...rows[1]!, key: 'k-laye', count: 181, today: 181, error: { ...rows[1]!.error, title: '/api/collected: HTTP 500 laye answered /laye/collected/for 429 Too Many Requests: error code: 1015' } },
+    ];
+
+    test('ordered by today\'s count, and one that did not fire today is not drawn', () => {
+        expect(firingOn('2026-12-12', counted).map(r => r.key)).toEqual(['k-laye', 'k-turn', 'k-island']);
+    });
+
+    test('the list says it is today\'s, each row its count today, and the detail says both', () => {
+        const body = document.createElement('div');
+        drawSentryDay(body, async () => {}, now).errors(counted, null);
+        expect([...body.querySelectorAll('.sd-section')].at(-1)?.textContent).toBe('Errors firing today, most fired today first');
+        expect([...body.querySelectorAll('.sd-count')].map(c => c.textContent)).toEqual(['181', '40', '8']);
+        expect(detailOf(counted[1]!)).toContain('seen:  3,860 times');
+        expect(detailOf(counted[1]!)).toContain('today: 40 times');
+    });
+
+    test('Jenny: a node that counts no day is said to, and its rows are by count since first seen', () => {
+        const body = document.createElement('div');
+        drawSentryDay(body, async () => {}, now).errors(rows, null);
+        expect([...body.querySelectorAll('.sd-section')].at(-1)?.textContent).toBe('Errors seen today, most counted since first seen: this node counts no day');
+        expect([...body.querySelectorAll('.sd-count')].map(c => c.textContent)).toEqual(['3,860', '8']);
+    });
+});
+
 describe('Spike: what is not today, and what is pressed twice', () => {
     test('an error last seen another day is not drawn', () => {
         expect(firingOn('2026-12-12', rows).map(r => r.key)).toEqual(['k-turn', 'k-island']);

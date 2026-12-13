@@ -31,7 +31,7 @@ mock.module('./client', () => ({
     unregisterHandler: () => {},
 }));
 
-const { renderActions, renderFrom, renderNamespaces, renderNode, sourceInWords } = await import('./github-element');
+const { renderActions, renderFrom, renderNamespaces, renderNode, signInAsked, sourceInWords } = await import('./github-element');
 type GitHubNamespace = Parameters<typeof renderNamespaces>[1][number];
 type GitHubRunner = Parameters<typeof renderActions>[1];
 
@@ -190,5 +190,53 @@ describe('Tim: ROOT gives a namespace the system namespace\'s GitHub', () => {
 
         expect(sent).toEqual({ path: '/api/github/from', body: { namespace: 'market', from: 'system' } });
         expect(reloaded).toBe(true);
+    });
+});
+
+describe('Tim: ROOT signs the node\'s GitHub in again', () => {
+    const status = (system: Partial<GitHubNamespace> | null, enabled = true) => ({
+        enabled,
+        namespaces: system ? [ns({ namespace: 'system', source: 'oauth', ...system })] : [],
+        runner: runner(),
+        webhook: true,
+        webhook_path: '/github/webhook',
+        webhook_url: 'http://localhost/github/webhook',
+    });
+    const refusedBy = "namespace system's GitHub token expired and was not refreshed: bad_refresh_token";
+
+    test('the node asks where its own GitHub is refused, in its own words', () => {
+        expect(signInAsked(status({ auth_ok: false, auth_error: refusedBy }))).toBe(refusedBy);
+    });
+
+    test('nothing is asked where the node\'s GitHub works, is off, or was never given', () => {
+        expect(signInAsked(status({ auth_ok: true }))).toBeNull();
+        expect(signInAsked(status({ auth_ok: false, auth_error: refusedBy }, false))).toBeNull();
+        expect(signInAsked(status(null))).toBeNull();
+    });
+
+    test('the Node section says why and draws GitHub\'s sign-in', async () => {
+        answer = (path) => path === '/auth/binding/providers'
+            ? Promise.resolve(Response.json({
+                providers: [
+                    { id: 'github', label: 'GitHub', kind: 'redirect', host_prompt: '', host_placeholder: '', host_default: '', identifier_prompt: '', secret_prompt: '' },
+                    { id: 'google', label: 'Google', kind: 'redirect', host_prompt: '', host_placeholder: '', host_default: '', identifier_prompt: '', secret_prompt: '' },
+                ],
+                timeout_ms: 600000,
+            }))
+            // A ticket another test left in the address is one the node holds no binding for.
+            : Promise.resolve(new Response('', { status: 404 }));
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        renderNode(container, status({ auth_ok: false, auth_error: refusedBy }), reload);
+        await flush();
+        expect(container.querySelector('.element-error')?.textContent).toBe(refusedBy);
+        const offered = [...container.querySelectorAll('.github-sign-in .door-provider')];
+        expect(offered.length).toBe(1);
+    });
+
+    test('no sign-in is drawn where the node\'s GitHub works', () => {
+        const container = document.createElement('div');
+        renderNode(container, status({ auth_ok: true }), reload);
+        expect(container.querySelector('.github-sign-in')).toBeNull();
     });
 });

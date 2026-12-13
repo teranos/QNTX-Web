@@ -500,11 +500,12 @@
     .chat-scroll, .room .chat-scroll { padding: 4px 0; background: transparent; line-height: 1.38; }
     .chat-para { height: 4px; }
     .chat-row { margin: 2px 0; }
-    /* "Make the user message right aligned, no symbol, with an area with bg fill, lighter color and darker text" */
-    .chat-you { align-self: flex-end; max-width: 80%; background: var(--term-bright-white); color: var(--term-black); padding: 6px 10px; border-radius: var(--border-radius-lg); }
-    .chat-you::before { content: none; }
     .chat-said, .chat-did, .chat-got, .chat-thought, .chat-marker { max-width: none; }
     .chat-said, .chat-you, .room-message-content { font-family: system-ui, -apple-system, sans-serif; line-height: 1.38; }
+    /* "Make the user message right aligned, no symbol, with an area with bg fill, lighter color and darker text" */
+    /* A chat's, not a room's: a room draws what a person said with the same class, in its own row. */
+    .chat-you:not(.room-row) { align-self: flex-end; max-width: 80%; background: var(--term-bright-white); color: var(--term-black); padding: 6px 10px; border-radius: var(--border-radius-lg); }
+    .chat-you:not(.room-row)::before { content: none; }
     .chat-code, .chat-inline-code, .room-message-content pre, .room-message-content code { font-family: var(--font-mono, monospace); }
     /* A command is one line, read by scrolling it sideways. */
     .chat-did .chat-tool { white-space: pre; overflow-x: auto; }

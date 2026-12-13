@@ -65,7 +65,7 @@ describe('Jenny: what tools did folds into one line, opened to all of it', () =>
 });
 
 // "Why are they different in the first place, it's frustrating beyond belief": what you and an agent say is at one
-// size in a chat and in a room.
+// 「[Opus 5.5] size in a chat and in a room.」
 describe('Tim: prose is at the room\'s size', () => {
     test('what you said and what an agent said are sized md, what a tool did is not', () => {
         const body = document.createElement('div');

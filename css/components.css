@@ -334,9 +334,6 @@
 .sacred-entry sacred-error { position: static; z-index: auto; }
 .sacred-back { align-self: flex-start; padding: 2px 6px; font: inherit; font-size: var(--font-size-xs); text-align: left; color: var(--text-on-dark-secondary); background: none; border: 1px dashed var(--sacred-border); cursor: pointer; overflow-wrap: break-word; word-break: break-word; }
 .tr-error .tr-speaker { color: var(--sacred-error); }
-/* 「[Opus 5.5] A press the island did not do, opened from the island (ts/island-error.ts): whole, over the page,」
-   「[Opus 5.5] under its top edge, scrolled where it is long, and selectable, ready to be read and taken a screenshot of.」 */
-.island-error { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 100000; max-height: calc(100% - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; -webkit-user-select: text; user-select: text; }
 
 /* Claude element: the Node Agent's session, drawn as a transcript, over where something is said to it */
 .claude, .chat { display: flex; flex-direction: column; box-sizing: border-box; width: 520px; height: 640px; max-width: 100%; max-height: 100%; min-height: 0; padding: 0; text-align: left; font-family: var(--font-mono, monospace); font-size: var(--font-size-sm); color: var(--text-on-dark); }
@@ -389,7 +386,6 @@
 @keyframes claude-spark-turn { to { transform: rotate(360deg); } }
 .claude-status-text { animation: claude-pulse 1.6s ease-in-out infinite; }
 .claude-context { margin-left: auto; color: var(--text-on-dark-tertiary); }
-.claude-opened { color: var(--text-on-dark-tertiary); overflow-wrap: anywhere; }
 @keyframes claude-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 .claude-denied { padding: 0 6px; color: var(--color-warning); font-size: var(--font-size-xs); flex-shrink: 0; }
 .claude-failed { padding: 0 6px; flex-shrink: 0; }
@@ -427,7 +423,7 @@
 .agents-session { display: block; width: 100%; text-align: left; background: transparent; border: 0; color: inherit; font: inherit; padding: 1px 0; cursor: pointer; }
 .agents-session-current { color: var(--accent-on-dark); cursor: default; }
 .agents-talk { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.agents-talk > .claude-who, .agents-talk > .claude-status, .agents-talk > .claude-opened, .agents-talk > .claude-say, .shake-talk > .claude-who, .shake-talk > .claude-status, .shake-talk > .claude-say { flex-shrink: 0; }
+.agents-talk > .claude-who, .agents-talk > .claude-status, .agents-talk > .claude-say, .shake-talk > .claude-who, .shake-talk > .claude-status, .shake-talk > .claude-say { flex-shrink: 0; }
 .agents-talk > .chat-scroll, .shake-talk > .chat-scroll { flex: 1; }
 /* A room (ADR-057): what it is connected to, the agents in it, the board, where something is said into it. */
 /* The room is one glass (--glass-room): its pane paints nothing of its own, so it is not a darker pane inside a lighter frame. */
@@ -507,7 +503,6 @@
     .agents-tabs .agents-tab { height: 24px; min-height: 0; padding: 0 4px; background: transparent; border-width: 0 0 2px; border-color: transparent; color: var(--text-on-dark-secondary); }
     .agents-tabs .agents-tab-on { color: var(--accent-on-dark); border-color: var(--accent-on-dark); }
     .agents-talk > .claude-status { min-height: 0; padding: 0; line-height: 1.3; }
-    .claude-opened .error-window > .error-window-body { padding: 4px 8px; }
     /* The room's header is one line: what it is connected to, and its agents at the end. */
     .content-area.room { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); grid-template-rows: minmax(24px, auto) minmax(0, 1fr); column-gap: 8px; }
     .content-area.room > * { grid-column: 1 / -1; }

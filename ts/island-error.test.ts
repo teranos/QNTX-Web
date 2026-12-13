@@ -4,9 +4,10 @@
 // 「[Opus 5.5] every hop's, and what is no Error the page's own finding with what came kept.」
 
 import { describe, test, expect, afterEach } from 'bun:test';
+import { tray } from '@teranos/elements';
 import { islandErrorIn, openIslandError, ISLAND_ERROR } from './island-error';
 
-afterEach(() => { document.body.innerHTML = ''; });
+afterEach(() => { if (tray.has(`error-${sent.id}`)) tray.remove(`error-${sent.id}`); document.body.innerHTML = ''; });
 
 const sent = {
     id: 'qntx-1795000000000-1', severity: 'warn', context: { surface: 'collected/did:key:zA' },
@@ -26,11 +27,24 @@ describe('Tim: a press not done opens whole', () => {
         expect(error?.trace).toEqual([...sent.trace, 'the app opened it from the island']);
     });
 
-    test('opened, it is drawn over the page by the one render', () => {
+    // "This "error" isnt a real element."
+    test('opened, it is the one error element, its chain in it', async () => {
         const error = islandErrorIn([link(JSON.stringify(sent))]);
         expect(error).not.toBeNull();
         if (error) openIslandError(error);
-        expect(document.querySelectorAll('.island-error sacred-error').length).toBe(1);
+        await new Promise(r => setTimeout(r, 50));
+        const shown = document.querySelectorAll<HTMLElement>(`[data-element-id="error-${sent.id}"]`);
+        expect(shown.length).toBe(1);
+        expect(shown[0]!.classList.contains('error-element')).toBe(true);
+        expect(shown[0]!.dataset.form).toBe('window');
+        expect(shown[0]!.dataset.severity).toBe('warn');
+        expect(shown[0]!.querySelector('.error-window-title')?.textContent).toBe(sent.title);
+        const body = shown[0]!.querySelector('.error-window-body')?.textContent ?? '';
+        expect(body).toContain(`error: ${sent.title}`);
+        expect(body).toContain('  the app opened it from the island');
+        expect(document.querySelector('.island-error')).toBeNull();
+        if (error) openIslandError(error);
+        expect(document.querySelectorAll(`[data-element-id="error-${sent.id}"]`).length).toBe(1);
     });
 });
 

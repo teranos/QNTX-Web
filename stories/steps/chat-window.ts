@@ -176,18 +176,24 @@ Then('it says how long it took to open, and each thing it waited on', async ({ p
 Then('the chat shows nothing of it, as everything took under a second', async ({ page }) => {
     const opening = (await theOpening(page)).text;
     expect(tookOf(opening)).toBeLessThan(1000);
-    await expect(page.locator('[data-element-id^="chat:"]').last().locator('.claude-opened')).toBeHidden();
+    await expect(page.locator('[data-element-id^="opened-chat:"]')).toHaveCount(0);
 });
 
 // "otherwise show but able to dismiss, so a nice transparent sacred error window element, like the canvas placed one"
 Then('the chat shows it as an error window, which I can dismiss', async ({ page }) => {
-    const shown = page.locator('[data-element-id^="chat:"]').last().locator('.claude-opened');
-    await expect(shown.locator('.error-window[data-severity="warn"]')).toBeVisible({ timeout: 15000 });
+    // "Same goes for this one, it also breaks contract"
+    // 「[Opus 5.5] The opening is the one error element: its id is the chat element's, its form a window, closed by its X.」
+    const chat = await page.locator('[data-element-id^="chat:"]').last().getAttribute('data-element-id');
+    const shown = page.locator(`[data-element-id="opened-${chat}"]`);
+    await expect(shown).toBeVisible({ timeout: 15000 });
+    await expect(shown).toHaveClass(/error-element/);
+    await expect(shown).toHaveAttribute('data-severity', 'warn');
+    await expect(shown).toHaveAttribute('data-form', 'window');
     const title = (await shown.locator('.error-window-title').textContent()) ?? '';
     expect(title.startsWith('opened in ') && title.endsWith(' s')).toBe(true);
     await expect(shown.locator('.error-window-body')).toContainText('transcript ');
-    await shown.locator('button[title="Dismiss"]').click();
-    await expect(shown).toBeHidden();
+    await shown.locator('button[title="Close"]').click();
+    await expect(shown).toHaveCount(0);
 });
 
 Then('it says it took longer to open than it should, and that the transcript is what it waited on', async ({ page }) => {

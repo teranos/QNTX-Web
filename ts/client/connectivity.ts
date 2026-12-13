@@ -14,6 +14,7 @@
  */
 
 import { log, SEG } from '../logger';
+import { bearing } from './session';
 import { delayAfterAttempt, ladderStated } from '../reconnect';
 
 export type ConnectivityState = 'online' | 'degraded' | 'offline';
@@ -179,7 +180,9 @@ export class ConnectivityManagerImpl implements ConnectivityManager {
      * the answer — a status that is merely not 401 answers a different question.
      */
     private probeIdentity(): void {
-        fetch(this._backendUrl() + '/auth/status', { credentials: 'include' })
+        // 「[Opus 5.5] With the session the app holds, as apiFetch sends it: the node names nobody to an app」
+        // 「[Opus 5.5] asking by cookie alone, and every element waiting on a yes waited for good.」
+        fetch(this._backendUrl() + '/auth/status', { credentials: 'include', headers: bearing() })
             .then(res => res.ok ? res.json() : null)
             .then(said => {
                 // A 200 naming nobody is the node saying signed out, which is an

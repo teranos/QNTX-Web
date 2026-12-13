@@ -283,11 +283,16 @@ async function startServer() {
     void server;
 }
 
-// Initial build
-await build();
+// "Mycelia owned in the way that Mycelia will update itself, and the rest without needing the rest"
+// 「[Opus 5.5] A tree mycelia puts (ci/built.nix) holds dist/ built and this server compiled:」
+// 「[Opus 5.5] QNTX_WEB_BUILT says so, and nothing is built or watched.」
+if (!process.env.QNTX_WEB_BUILT) {
+    // Initial build
+    await build();
 
-// Setup file watcher
-setupWatcher();
+    // Setup file watcher
+    setupWatcher();
+}
 
 // Start server
 await startServer();

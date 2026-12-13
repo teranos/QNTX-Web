@@ -10,8 +10,10 @@
 // the Actions runner. Asked on open and after each press; nothing polls.
 
 import type { Element } from '@teranos/elements';
-import { createTable, pressFrom } from '@teranos/elements';
+import { createTable, pressFrom, tray } from '@teranos/elements';
 import { openElement } from './sidebar.ts';
+import { askTheNode } from './audience';
+import { fetchProviders, renderCeremony } from './ceremony';
 import { apiFetch, apiJson } from './client';
 import { jsonBody } from './http-utils';
 import { refusal } from './self-person';
@@ -129,11 +131,52 @@ export function sourceInWords(source: string): string {
     return source;
 }
 
-/** Exported for tests: whether GitHub is on for the node, and the switch. */
+// "i just want something to pop up when i need to login, being ROOT and it being the case tht the Node would really want it"
+/** Exported for tests: what the node says of its own GitHub where the system namespace's is refused, or null where nothing is asked. */
+export function signInAsked(status: GitHubStatus): string | null {
+    const system = status.namespaces.find(ns => ns.namespace === 'system');
+    if (!status.enabled || !system || system.auth_ok) return null;
+    return system.auth_error || 'the node did not say why its GitHub does not work';
+}
+
+/** GitHub's sign-in, as the door draws it. The node keeps ROOT's GitHub as its own once it lands. */
+function signIn(host: HTMLElement, reload: () => Promise<void>): void {
+    const told = said('');
+    const say = (message: string, bad?: boolean) => {
+        told.textContent = message;
+        told.classList.toggle('element-error', Boolean(bad));
+    };
+    host.appendChild(told);
+    fetchProviders()
+        .then(providers => {
+            const github = providers.filter(p => p.id === 'github');
+            if (github.length === 0) {
+                say('this node offers no GitHub sign-in', true);
+                return;
+            }
+            // Whatever the ceremony ends in, the node is asked again: still
+            // refused, the sign-in is drawn again.
+            return renderCeremony(host, github, say).then(reload, (err: unknown) => {
+                log.error(SEG.UI, '[GitHubElement] the GitHub sign-in did not land', err);
+                return reload();
+            });
+        })
+        .catch((err: unknown) => say(err instanceof Error ? err.message : String(err), true));
+}
+
+/** Exported for tests: whether GitHub is on for the node, the switch, and the sign-in where the node's own GitHub is refused. */
 export function renderNode(container: HTMLElement, status: GitHubStatus, reload: () => Promise<void>): void {
     container.innerHTML = '';
     const s = section('Node');
     s.appendChild(row('GitHub:', pill(status.enabled ? 'on' : 'off', status.enabled)));
+    const asked = signInAsked(status);
+    if (asked) {
+        s.appendChild(errorText(asked));
+        const sign = document.createElement('div');
+        sign.className = 'github-sign-in';
+        s.appendChild(sign);
+        signIn(sign, reload);
+    }
     const actions = document.createElement('div');
     actions.className = 'element-actions';
     const flip = status.enabled
@@ -423,6 +466,20 @@ export function createGitHubElement(): Element {
             return content;
         },
     };
+}
+
+/** Opens the GitHub element where whoever is looking reaches it and the node's own GitHub is refused. */
+export async function openWhereSignInIsAsked(): Promise<void> {
+    try {
+        const reached = await askTheNode([...needs]);
+        if (!needs.every(path => reached.includes(path))) return;
+        const status = await apiJson<GitHubStatus>('/api/github');
+        if (!signInAsked(status)) return;
+        if (!tray.has(ELEMENT_ID)) tray.add(createGitHubElement());
+        tray.open(ELEMENT_ID);
+    } catch (err: unknown) {
+        log.error(SEG.UI, '[GitHubElement] could not ask whether the node wants GitHub signed in again', err);
+    }
 }
 
 /** Opens the GitHub element. Called from ⍟, for ROOT. */

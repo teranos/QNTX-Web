@@ -12,6 +12,7 @@ import { openDoor, signedIn, standAtTheDoor } from './signin';
 import { log, SEG } from './logger';
 import { signalConnectivityInTray, spawnConnectivityElement } from './components/element/connectivity-element';
 import { openElement } from './sidebar.ts';
+import { openWhereSignInIsAsked } from './github-element';
 import { connectingLabel } from './reconnect';
 
 interface StatusIndicator {
@@ -64,6 +65,7 @@ class StatusIndicatorManager {
 
         // Connectivity: auto-open diagnostic element on the first failure
         this.setupConnectivityDiagnostic();
+        this.setupGitHubSignIn();
 
         // Subscribe to connectivity state for connection indicator
         let firstCallback = true;
@@ -238,6 +240,16 @@ class StatusIndicatorManager {
                 return;
             }
             spawnConnectivityElement();
+        });
+    }
+
+    /** Once admitted, each time the app opens: the GitHub element opens where the node wants GitHub signed in again. */
+    private setupGitHubSignIn(): void {
+        let asked = false;
+        connectivity.subscribeAuth((admitted: Admission) => {
+            if (admitted !== true || asked) return;
+            asked = true;
+            void openWhereSignInIsAsked();
         });
     }
 

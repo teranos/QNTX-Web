@@ -34,6 +34,7 @@ Feature: ROOT opens Rooms, opens a specific room and talks to an agent
     And I ask an Agent for a picture in the room
     Then its picture arrives inside its reply
     And the picture and composer fit the phone
+    And what I said in the room is light on the dark, as the agents' words are
 
   # The phone app's, not the page's: walked nowhere yet.
   @phone

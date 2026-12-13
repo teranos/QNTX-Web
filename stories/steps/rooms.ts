@@ -142,3 +142,15 @@ Then('the picture and composer fit the phone', async ({ page }) => {
     await expect(page.locator('.room-send')).toBeInViewport();
     await page.screenshot({ path: `${SHOTS}/returned-picture-phone.png` });
 });
+
+// "Why": on a phone a person's words in the room were drawn dark on dark, the chat's own message style reaching the room.
+Then('what I said in the room is light on the dark, as the agents\' words are', async ({ page }) => {
+    const mine = page.locator('.room-row.chat-you .room-message-content').last();
+    await expect(mine).toBeVisible();
+    const light = (color: string) => {
+        const [r, g, b] = color.slice(color.indexOf('(') + 1, color.indexOf(')')).split(',').map((n) => parseFloat(n));
+        return (r! + g! + b!) / 3;
+    };
+    expect(light(await mine.evaluate((el) => getComputedStyle(el).color))).toBeGreaterThan(160);
+    expect(await page.locator('.room-row.chat-you').last().evaluate((el) => getComputedStyle(el, '::before').content)).not.toBe('none');
+});

@@ -4,7 +4,7 @@
  * Lives entirely in the unsafe top region the shell granted (status bar
  * hidden, webview edge-to-edge). The ears sit level with the island; the
  * sliver above it is a hairline that goes solid when anything is unwell.
- * One line, always — overflow drops whole items (brow.ts), never clips.
+ * As many lines as the island's height holds; an item is drawn whole or not at all (brow.ts).
  */
 
 .brow {
@@ -21,31 +21,31 @@
 
 .brow-ear {
     position: absolute;
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    display: grid;
+    align-content: center;
     overflow: hidden;
-    white-space: nowrap;
     color: var(--text-on-dark);
+}
+
+.brow-flow {
+    line-height: 1;
+    white-space: normal;
+    overflow-wrap: normal;
 }
 
 .brow-ear-left {
     left: 0;
     padding-left: max(10px, env(safe-area-inset-left));
-    justify-content: flex-start;
 }
 
 .brow-ear-right {
     right: 0;
     padding-right: max(10px, env(safe-area-inset-right));
-    justify-content: flex-end;
+    text-align: right;
 }
 
-.brow-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    flex-shrink: 0; /* an item never squeezes — it fits or it is dropped */
+.brow-head {
+    white-space: nowrap;
 }
 
 .brow-symbol {

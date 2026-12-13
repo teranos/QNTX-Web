@@ -9,8 +9,10 @@
  * the sliver above the island carries a hairline that goes solid when
  * anything on the row is unwell. Items come from /am/statusline?format=json —
  * the node decides what is worth saying; this file is only the palette for
- * one more surface. One line, always: an item that does not fit is dropped
- * whole, never clipped.
+ * one more surface.
+ *
+ * "Nothing about the fact that you have room to put more in there?"
+ * "Three times as much because they can be three lines ?"
  *
  * The shell's only part is granting the territory: status bar hidden,
  * webview edge-to-edge. The brow mounts when that headroom exists.
@@ -94,16 +96,22 @@ function renderItem(item: StatusItem): HTMLElement {
     el.className = item.symbol === SYMBOL_WELL ? 'brow-item brow-well' : 'brow-item brow-unwell';
     el.title = item.note ? `${item.name} ${item.note}` : item.name;
 
+    // The symbol and the name stay on one line together; a line breaks only at a space.
+    const head = document.createElement('span');
+    head.className = 'brow-head';
+    el.appendChild(head);
+
     const symbol = document.createElement('span');
     symbol.className = 'brow-symbol';
     symbol.textContent = item.symbol;
-    el.appendChild(symbol);
+    head.appendChild(symbol);
 
     const name = document.createElement('span');
     name.textContent = item.name;
-    el.appendChild(name);
+    head.appendChild(name);
 
     if (item.note) {
+        el.appendChild(document.createTextNode(' '));
         const note = document.createElement('span');
         note.className = 'brow-note';
         note.textContent = item.note;
@@ -112,18 +120,46 @@ function renderItem(item: StatusItem): HTMLElement {
     return el;
 }
 
-/**
- * Fill an ear, then drop whole trailing items until the line fits.
- * Nothing is ever clipped mid-item.
- */
-function fillEar(ear: HTMLElement, items: StatusItem[]): void {
+/** Whether what an ear holds fits in it: within its lines, nothing past its width. */
+export type EarFits = (ear: HTMLElement) => boolean;
+
+const fitsLaidOut: EarFits = (ear) => {
+    const flow = ear.firstElementChild as HTMLElement | null;
+    if (!flow) return true;
+    // The flow's own height is its lines; a glyph below the last line is not one.
+    return flow.getBoundingClientRect().height <= ear.clientHeight && flow.scrollWidth <= flow.clientWidth;
+};
+
+function flowOf(ear: HTMLElement): HTMLElement {
     ear.textContent = '';
+    const flow = document.createElement('div');
+    flow.className = 'brow-flow';
+    ear.appendChild(flow);
+    return flow;
+}
+
+/**
+ * Fill the ears in reading order, the left's lines and then the right's. An item that does not fit in what is
+ * left of the left ear goes to the right; one that fits in neither is dropped whole, and the next is still tried.
+ */
+export function fillBrow(brow: BrowElements, items: StatusItem[], fits: EarFits = fitsLaidOut): void {
+    const ears = [brow.leftEar, brow.rightEar];
+    const flows = ears.map(flowOf);
+    let at = 0;
     for (const item of items) {
-        ear.appendChild(renderItem(item));
+        const drawn = renderItem(item);
+        while (!placed(flows[at], drawn, () => fits(ears[at])) && at < ears.length - 1) at += 1;
     }
-    while (ear.lastElementChild && ear.scrollWidth > ear.clientWidth) {
-        ear.lastElementChild.remove();
-    }
+}
+
+/** Put an item at the end of a flow, a space before it; take both off again if what is there no longer fits. */
+function placed(flow: HTMLElement, drawn: HTMLElement, fits: () => boolean): boolean {
+    const space = flow.childNodes.length ? flow.appendChild(document.createTextNode(' ')) : null;
+    flow.appendChild(drawn);
+    if (fits()) return true;
+    drawn.remove();
+    space?.remove();
+    return false;
 }
 
 export interface BrowElements {
@@ -165,10 +201,9 @@ export function buildBrow(insetPx: number, viewportWidth: number): BrowElements 
     return { root, leftEar, rightEar, sliver };
 }
 
-/** Paint one response onto the brow: first item left, the rest right. */
+/** Paint one response onto the brow, in reading order across both ears. */
 export function paintBrow(brow: BrowElements, items: StatusItem[]): void {
-    fillEar(brow.leftEar, items.slice(0, 1));
-    fillEar(brow.rightEar, items.slice(1));
+    fillBrow(brow, items);
     const unwell = items.some((it) => it.symbol !== SYMBOL_WELL);
     brow.sliver.classList.toggle('brow-sliver-unwell', unwell);
 }

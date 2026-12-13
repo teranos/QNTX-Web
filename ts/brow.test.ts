@@ -115,7 +115,7 @@ describe('Spike: the brow only exists where it belongs', () => {
 describe('Jenny: the ears are read in order, as many lines as they hold', () => {
     const items = (...names: string[]) => names.map((name) => ({ symbol: '+', name }));
     const kept = (ear: HTMLElement) => Array.from(ear.querySelectorAll('.brow-item')).map((c) => c.textContent);
-    // An ear holds this many characters, whatever lines they fall on.
+    // 「[Opus 5.5] An ear holds this many characters, whatever lines they fall on.」
     const holding = (left: number, right: number) => {
         const brow = buildBrow(59, 393);
         const fits = (ear: HTMLElement) => (ear.textContent ?? '').length <= (ear === brow.leftEar ? left : right);

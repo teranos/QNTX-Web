@@ -223,7 +223,7 @@ describe('Tim: ROOT signs the node\'s GitHub in again', () => {
                 ],
                 timeout_ms: 600000,
             }))
-            // A ticket another test left in the address is one the node holds no binding for.
+            // 「[Opus 5.5] A ticket another test left in the address is one the node holds no binding for.」
             : Promise.resolve(new Response('', { status: 404 }));
         const container = document.createElement('div');
         document.body.appendChild(container);

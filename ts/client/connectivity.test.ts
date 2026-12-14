@@ -290,3 +290,28 @@ describe('Spike: auth state edge cases', () => {
         expect(results).toEqual([true]);
     });
 });
+
+// "no, but, the point is, it appears by itself, becaue it knows the login is expired"
+// 「[Opus 5.5] The App holds its session as a bearer, and the node names nobody to a cookie it never set.」
+describe('Tim: the app that holds its session', () => {
+    test('is named by the node when it asks who it is', async () => {
+        const real = globalThis.fetch;
+        localStorage.setItem('qntx.session', 'held-1');
+        const asked: (string | null)[] = [];
+        globalThis.fetch = ((_url: string, init?: RequestInit) => {
+            const bearer = new Headers(init?.headers).get('Authorization');
+            asked.push(bearer);
+            const identity = bearer === 'Bearer held-1' ? 'US-ROOT' : '';
+            return Promise.resolve(Response.json({ identity }));
+        }) as typeof fetch;
+        try {
+            const cm = new ConnectivityManagerImpl(() => 'https://node.example');
+            await new Promise(resolve => setTimeout(resolve, 10));
+            expect(asked).toEqual(['Bearer held-1']);
+            expect(cm.authenticated).toBe(true);
+        } finally {
+            globalThis.fetch = real;
+            localStorage.removeItem('qntx.session');
+        }
+    });
+});

@@ -1343,7 +1343,7 @@ describe('Claude - it shows how long it took to open', () => {
         return;
     }
     // "THIS IS CANCER" / "THIS WAS NEVER AGREED TO": the opening is said inside the chat, in context, and is no element
-    // of its own. "WHEN YOU DISMISS IT, ITS NOT DISMISSED, IT REMAINS": dismissed, nothing of it is left.
+    // 「[Opus 5.5] of its own. "WHEN YOU DISMISS IT, ITS NOT DISMISSED, IT REMAINS": dismissed, nothing of it is left.」
     const morphed = () => new Promise(r => setTimeout(r, 50));
     function inChatElement(): HTMLElement {
         const element = document.createElement('div');

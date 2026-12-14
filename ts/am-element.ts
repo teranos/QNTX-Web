@@ -22,7 +22,9 @@ import { a2aCardRow } from './a2a-card-element.ts';
 import { nodeMCPOf, rootsClientElement, type CardMCP } from './connector-element.ts';
 import { createNodeConnectorsElement } from './node-connectors-element.ts';
 import { createStoriesElement } from './stories-element.ts';
-import { buttonFrom } from '@teranos/elements';
+import { buttonFrom, pressFrom } from '@teranos/elements';
+import { jsonBody } from './http-utils';
+import { refusal } from './self-person';
 import { person } from './self-person.ts';
 import type { VersionMessage, SystemCapabilitiesMessage } from '../types/websocket';
 
@@ -38,6 +40,8 @@ let amStatusRow: StatusItem[] = [];
 let amRootsClient: HTMLElement | null = null;
 // Where ROOT opens Node Connectors. Null for anybody but ROOT.
 let amNodeConnectors: HTMLElement | null = null;
+// Where ROOT switches rooms on and off. Null for anybody but ROOT.
+let amRooms: HTMLElement | null = null;
 
 /** The build, pushed on the connect frame. */
 export function updateAmVersion(data: VersionMessage): void {
@@ -202,6 +206,43 @@ function renderAm(): void {
     // "for root it can be in i of the root or on am"
     if (amRootsClient) amElement.firstElementChild?.appendChild(amRootsClient);
     if (amNodeConnectors) amElement.firstElementChild?.appendChild(amNodeConnectors);
+    if (amRooms) amElement.firstElementChild?.appendChild(amRooms);
+}
+
+// "I kind of just want to shed the room for a bit, until i find it usefull again."
+// "make it an easy toggle in the am element"
+// "like, if i want to use a bigger box in the future, i could do so, and enable rooms again"
+//
+// Whether the node offers rooms (ADR-057), and ROOT's switch for it. What the
+// sidebar offers is asked of the node once, as the page opens, so a switch
+// opens the page again to offer what the node offers now.
+async function loadRooms(): Promise<void> {
+    try {
+        const said = await apiJson<{ enabled: boolean }>('/am/rooms');
+        const on = said.enabled === true;
+        const section = document.createElement('div');
+        section.className = 'element-section';
+        section.innerHTML = `
+            <h3 class="element-section-title">Rooms</h3>
+            ${row('Rooms:', `<span class="element-pill ${on ? 'element-pill-on' : 'element-pill-off'}">${on ? 'on' : 'off'}</span>`)}
+        `;
+        const actions = document.createElement('div');
+        actions.className = 'element-actions';
+        actions.appendChild(pressFrom({
+            id: on ? 'am-rooms-off' : 'am-rooms-on',
+            title: on ? 'Switch rooms off' : 'Switch rooms on',
+            does: async () => {
+                const response = await apiFetch('/am/rooms', jsonBody('POST', { enabled: String(!on) }));
+                if (!response.ok) throw new Error(await refusal(response));
+                window.location.reload();
+            },
+        }).element);
+        section.appendChild(actions);
+        amRooms = section;
+        if (amElement) renderAm();
+    } catch (error: unknown) {
+        log.warn(SEG.SELF, `[am] rooms: ${error instanceof Error ? error.message : String(error)}`);
+    }
 }
 
 // Whether the viewer is ROOT, which ROOT's client is drawn for, and where the
@@ -210,6 +251,7 @@ async function loadRootsClient(): Promise<void> {
     try {
         const who = await person();
         if (who.level !== 'ROOT') return;
+        if (!amRooms) void loadRooms();
         // "you may open Node Connectors from am if you are root"
         // A button, as A2A is: made once, so a redraw of am keeps the one element.
         if (!amNodeConnectors) {

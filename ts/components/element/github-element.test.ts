@@ -1,5 +1,5 @@
 /**
- * Whether the node's own GitHub asks ROOT to sign in again.
+ * 「[Opus 5.5] Whether the node's own GitHub asks ROOT to sign in again.」
  */
 
 import { describe, test, expect } from 'bun:test';

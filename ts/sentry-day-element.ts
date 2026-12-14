@@ -34,6 +34,17 @@ export interface ProjectDay {
     per_day: number;
     counted_by: string;
     full: boolean;
+    /** 「[Opus 5.5] Whether ROOT paused it: the node sends it nothing until resumed. A node before pause says none.」 */
+    paused?: boolean;
+    /** 「[Opus 5.5] Its cap a day before today's +10s; per_day less it is what +10 raised. A node before it says none.」 */
+    cap?: number;
+}
+
+// "In the expanded row, you can either pause sending to sentry for that project, set a different daily cap, add 10 to the current daily cap"
+/** 「[Opus 5.5] What is said of a project, as POST /api/sentry/project takes it (QNTX HandleSentryProject).」 */
+export interface ProjectSaid {
+    paused?: boolean;
+    per_day?: number;
 }
 
 export interface SentryDayRead {
@@ -120,13 +131,29 @@ export interface SentryDayDrawn {
     unkept(why: string): void;
 }
 
-/** Exported for tests: the day, drawn into body. raise is +10 of a project. */
-export function drawSentryDay(body: HTMLElement, raise: (project: string) => Promise<void>, now: () => number = Date.now): SentryDayDrawn {
+/** 「[Opus 5.5] A project's cap a day, before today's +10s.」 */
+function capOf(one: ProjectDay): number {
+    return one.cap ?? one.per_day;
+}
+
+/** Exported for tests: the day, drawn into body. raise is +10 of a project; say pauses, resumes or caps it. */
+export function drawSentryDay(
+    body: HTMLElement,
+    raise: (project: string) => Promise<void>,
+    now: () => number = Date.now,
+    say: (project: string, said: ProjectSaid) => Promise<void> = async () => {},
+): SentryDayDrawn {
     let read: SentryDayRead | null = null;
     let rows: Kept[] = [];
     let month: SentryMonth | null = null;
     let dayWhy = '';
     let errorsWhy = '';
+    // "Tapping a project expands it"
+    // 「[Opus 5.5] Which projects are open. A full one opens itself once, so its +10 is in reach as before.」
+    const open = new Set<string>();
+    const openedFull = new Set<string>();
+    // 「[Opus 5.5] A cap being typed, by project: a draw the node's answer brings does not take it, or its focus.」
+    const typing = new Map<string, string>();
 
     // 「[Opus 5.5] Drawn again only when what it shows changed, so a row being pressed is not drawn from under it.」
     let drawn = '';
@@ -134,26 +161,39 @@ export function drawSentryDay(body: HTMLElement, raise: (project: string) => Pro
         const day = read?.day ?? new Date(now()).toISOString().slice(0, 10);
         const byToday = countsToday(rows);
         const firing = firingOn(day, rows).slice(0, ERRORS_SHOWN);
-        const shown = JSON.stringify([read, firing.map(row => [row.key, row.count, row.today, row.last_seen]), month, dayWhy, errorsWhy]);
+        for (const one of read?.projects ?? []) {
+            if (one.full && !openedFull.has(one.project)) { openedFull.add(one.project); open.add(one.project); }
+        }
+        const shown = JSON.stringify([read, firing.map(row => [row.key, row.count, row.today, row.last_seen]), month, dayWhy, errorsWhy, [...open].sort()]);
         if (shown === drawn) return;
         drawn = shown;
+        const active = document.activeElement;
+        const focused = active?.tagName === 'INPUT' && body.contains(active) ? active.id : '';
         const view = make('div', 'sd-view');
 
         view.appendChild(make('div', 'sd-section', `Projects, ${day} UTC`));
         const projects = make('div', 'sd-projects');
         const ordered = [...(read?.projects ?? [])].sort((a, b) => Number(b.full) - Number(a.full) || a.project.localeCompare(b.project));
         for (const one of ordered) {
-            const row = make('div', one.full ? 'sd-project sd-full' : 'sd-project');
-            row.append(
+            const isOpen = open.has(one.project);
+            const row = make('div', ['sd-project', one.full && 'sd-full', one.paused && 'sd-paused', isOpen && 'sd-open'].filter(Boolean).join(' '));
+            row.dataset.project = one.project;
+            const head = make('button', 'sd-head');
+            head.type = 'button';
+            head.dataset.ownBox = '';
+            head.setAttribute('aria-expanded', String(isOpen));
+            head.append(
+                make('span', 'sd-chev', '›'),
                 make('span', 'sd-name', one.project),
                 make('span', 'sd-took', `${one.took} of ${one.per_day}`),
-                make('span', 'sd-by', `counted by ${one.counted_by}`),
+                make('span', 'sd-by', one.paused ? 'paused' : `counted by ${one.counted_by}`),
             );
-            if (one.full) {
-                const press = pressFrom({ id: `sentry-raise-${one.project}`, title: `+${read?.raised_by ?? 10}`, does: () => raise(one.project) });
-                press.element.classList.add('sd-raise');
-                row.appendChild(press.element);
-            }
+            head.addEventListener('click', () => {
+                if (open.has(one.project)) open.delete(one.project); else open.add(one.project);
+                draw();
+            });
+            row.appendChild(head);
+            if (isOpen) row.appendChild(panelOf(one));
             projects.appendChild(row);
         }
         view.appendChild(projects);
@@ -185,7 +225,72 @@ export function drawSentryDay(body: HTMLElement, raise: (project: string) => Pro
             if (why) view.appendChild(make('div', 'sd-said', why));
         }
         body.replaceChildren(view);
+        if (focused) document.getElementById(focused)?.focus();
     };
+
+    // 「[Opus 5.5] An open project: today against its cap, and its three levers in equal cells.」
+    function panelOf(one: ProjectDay): HTMLElement {
+        const cap = capOf(one);
+        const raised = Math.max(one.per_day - cap, 0);
+        const panel = make('div', 'sd-panel');
+        const top = Math.max(one.per_day, one.took, 1);
+        const meter = make('div', 'sd-meter');
+        const fill = make('i', 'sd-fill');
+        fill.style.width = `${Math.min(one.took / top, 1) * 100}%`;
+        meter.appendChild(fill);
+        if (raised > 0) {
+            const more = make('b', 'sd-raised');
+            more.style.left = `${cap / top * 100}%`;
+            more.style.width = `${raised / top * 100}%`;
+            meter.appendChild(more);
+        }
+        const scale = make('div', 'sd-scale');
+        scale.append(make('span', '', `${one.took} today`), make('span', '', raised > 0 ? `cap ${cap} +${raised}` : `cap ${cap}`));
+
+        const levers = make('div', 'sd-levers');
+        const lever = (label: string, control: HTMLElement) => {
+            const cell = make('div', 'sd-lever');
+            cell.append(make('span', 'sd-label', label), control);
+            return cell;
+        };
+        const pause = pressFrom({
+            id: `sentry-pause-${one.project}`, title: one.paused ? 'Resume' : 'Pause',
+            does: () => say(one.project, { paused: !one.paused }),
+        });
+        const input = make('input', 'sd-cap');
+        input.id = `sentry-cap-${one.project}`;
+        input.type = 'number';
+        input.min = '1';
+        input.inputMode = 'numeric';
+        input.setAttribute('aria-label', `${one.project} cap a day`);
+        input.value = typing.get(one.project) ?? String(cap);
+        input.addEventListener('input', () => typing.set(one.project, input.value));
+        const setCap = () => {
+            const n = Number.parseInt(input.value, 10);
+            typing.delete(one.project);
+            if (!(n >= 1) || n === cap) { input.value = String(cap); return; }
+            say(one.project, { per_day: n }).catch((err: unknown) => {
+                log.warn(SEG.UI, '[SentryDay] the cap a day was not said', err);
+                input.value = String(cap);
+                input.title = err instanceof Error ? err.message : String(err);
+            });
+        };
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+        input.addEventListener('blur', setCap);
+        const plus = pressFrom({
+            id: `sentry-raise-${one.project}`, title: `+${read?.raised_by ?? 10}`,
+            does: () => raise(one.project),
+        });
+        plus.element.classList.add('sd-raise');
+        levers.append(
+            lever(one.paused ? 'Paused' : 'Sending', pause.element),
+            lever('Cap a day', input),
+            lever('Today only', plus.element),
+        );
+        panel.append(meter, scale, levers);
+        if (one.paused) panel.appendChild(make('div', 'sd-said', `Nothing of ${one.project} goes to Sentry until resumed.`));
+        return panel;
+    }
 
     draw();
     return {
@@ -224,7 +329,7 @@ function followNode(body: HTMLElement, drawn: SentryDayDrawn): () => void {
 }
 
 // 「[Opus 5.5] Who this is for: whoever reaches these (audience.ts).」
-export const needs = ['/api/sentry/day', '/api/sentry/raise', '/api/errors'] as const;
+export const needs = ['/api/sentry/day', '/api/sentry/raise', '/api/sentry/project', '/api/errors'] as const;
 
 export function createSentryDayElement(): Element {
     return {
@@ -239,8 +344,13 @@ export function createSentryDayElement(): Element {
             declareScroller(body);
             let ask = () => {};
             // 「[Opus 5.5] +10 asks the node; what it did not do is thrown, and said beside the press.」
+            const post = (path: string, said: unknown) =>
+                apiJson(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(said) });
             const drawn = drawSentryDay(body, async (project) => {
-                await apiJson('/api/sentry/raise', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ project }) });
+                await post('/api/sentry/raise', { project });
+                ask();
+            }, Date.now, async (project, said) => {
+                await post('/api/sentry/project', { project, ...said });
                 ask();
             });
             ask = followNode(body, drawn);

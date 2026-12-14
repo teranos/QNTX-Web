@@ -154,8 +154,8 @@ function signIn(host: HTMLElement, reload: () => Promise<void>): void {
                 say('this node offers no GitHub sign-in', true);
                 return;
             }
-            // Whatever the ceremony ends in, the node is asked again: still
-            // refused, the sign-in is drawn again.
+            // 「[Opus 5.5] Whatever the ceremony ends in, the node is asked again: still」
+            // 「[Opus 5.5] refused, the sign-in is drawn again.」
             return renderCeremony(host, github, say).then(reload, (err: unknown) => {
                 log.error(SEG.UI, '[GitHubElement] the GitHub sign-in did not land', err);
                 return reload();

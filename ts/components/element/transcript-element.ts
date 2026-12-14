@@ -122,7 +122,7 @@ function turnRow(turn: Turn, selection: Selection): HTMLElement | null {
     speaker.className = 'tr-speaker';
     speaker.textContent = `[${turn.speaker}]`;
     if (turn.speaker === 'error') {
-        // An API error is drawn through the one render an error has (components/sacred.ts). Dismissed, it is not drawn.
+        // 「[Opus 5.5] An API error is drawn through the one render an error has (components/sacred.ts). Dismissed, it is not drawn.」
         const error = apiError(turn.of, turn.at, turn.text, { surface: 'transcript', region: turn.of });
         if (errorDismissed(error)) return null;
         row.append(speaker, sacredEntry(error));

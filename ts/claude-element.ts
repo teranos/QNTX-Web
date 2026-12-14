@@ -290,7 +290,7 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     // "Hide if everything is lower than 1s, otherwise show but able to dismiss, so a nice transparent sacred error window
     // element, like the canvas placed one"
     // "THIS IS CANCER" / "THIS WAS NEVER AGREED TO": how long this chat took to open is said inside the chat, in context,
-    // under the conversation, and is no element of its own.
+    // 「[Opus 5.5] under the conversation, and is no element of its own.」
     // "WHEN YOU DISMISS IT, ITS NOT DISMISSED, IT REMAINS": dismissed, it is taken out, and nothing of it is left.
     const openedShown = part('div', 'claude-opened');
     const showOpened = (opening: Opening): void => {

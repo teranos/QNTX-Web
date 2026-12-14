@@ -166,7 +166,102 @@ describe('Jenny: what was not said, and the island\'s link', () => {
         expect(isSentryDayLink(['qntx://sentry-dayx'])).toBe(false);
     });
 
-    test('it is for whoever reaches the day, the raise and the errors', () => {
-        expect([...needs]).toEqual(['/api/sentry/day', '/api/sentry/raise', '/api/errors']);
+    test('it is for whoever reaches the day, the raise, what is said of a project and the errors', () => {
+        expect([...needs]).toEqual(['/api/sentry/day', '/api/sentry/raise', '/api/sentry/project', '/api/errors']);
+    });
+});
+
+// "Tapping a project expands it"
+// "In the expanded row, you can either pause sending to sentry for that project, set a different daily cap, add 10 to the current daily cap"
+// 「[Opus 5.5] The element's numbers of 14 December 2026: qntx-go 76 of 100.」
+describe('Tim: a project tapped opens with its levers', () => {
+    const today: SentryDayRead = {
+        day: '2026-12-14', raised_by: 10, projects: [
+            { project: 'qntx-app', took: 0, per_day: 100, cap: 100, counted_by: 'sentry', full: false, paused: false },
+            { project: 'qntx-go', took: 76, per_day: 100, cap: 100, counted_by: 'sentry', full: false, paused: false },
+        ],
+    };
+    const rowOf = (body: HTMLElement, project: string) => body.querySelector<HTMLElement>(`.sd-project[data-project="${project}"]`)!;
+
+    test('closed until tapped; tapped, today against its cap and three levers; tapped again, closed', () => {
+        const body = document.createElement('div');
+        drawSentryDay(body, async () => {}, now).day(today);
+        expect(rowOf(body, 'qntx-go').querySelector('.sd-panel')).toBeNull();
+        rowOf(body, 'qntx-go').querySelector<HTMLButtonElement>('.sd-head')!.click();
+        const go = rowOf(body, 'qntx-go');
+        expect([...go.querySelectorAll('.sd-scale span')].map(s => s.textContent)).toEqual(['76 today', 'cap 100']);
+        expect([...go.querySelectorAll('.sd-label')].map(s => s.textContent)).toEqual(['Sending', 'Cap a day', 'Today only']);
+        expect(go.querySelector<HTMLInputElement>('.sd-cap')!.value).toBe('100');
+        expect(go.querySelector('.sd-raise')?.textContent).toContain('+10');
+        expect(go.querySelector('.sd-said')).toBeNull();
+        expect(rowOf(body, 'qntx-app').querySelector('.sd-panel')).toBeNull();
+        go.querySelector<HTMLButtonElement>('.sd-head')!.click();
+        expect(rowOf(body, 'qntx-go').querySelector('.sd-panel')).toBeNull();
+    });
+
+    test('Pause says paused of the project, and +10 raises it', async () => {
+        const body = document.createElement('div');
+        const said: unknown[] = [];
+        const raised: string[] = [];
+        drawSentryDay(body, async (project) => { raised.push(project); }, now, async (project, what) => { said.push({ project, ...what }); }).day(today);
+        rowOf(body, 'qntx-go').querySelector<HTMLButtonElement>('.sd-head')!.click();
+        const go = rowOf(body, 'qntx-go');
+        go.querySelector<HTMLButtonElement>('[data-press="sentry-pause-qntx-go"]')!.click();
+        go.querySelector<HTMLButtonElement>('.sd-raise')!.click();
+        await morphed();
+        expect(said).toEqual([{ project: 'qntx-go', paused: true }]);
+        expect(raised).toEqual(['qntx-go']);
+    });
+
+    test('a cap typed and entered is said; the same cap, or none, is not', async () => {
+        const body = document.createElement('div');
+        document.body.appendChild(body);
+        const said: unknown[] = [];
+        drawSentryDay(body, async () => {}, now, async (project, what) => { said.push({ project, ...what }); }).day(today);
+        rowOf(body, 'qntx-go').querySelector<HTMLButtonElement>('.sd-head')!.click();
+        const cap = rowOf(body, 'qntx-go').querySelector<HTMLInputElement>('.sd-cap')!;
+        for (const typed of ['150', '100', '0']) {
+            cap.focus();
+            cap.value = typed;
+            cap.dispatchEvent(new Event('input'));
+            cap.blur();
+        }
+        await morphed();
+        expect(said).toEqual([{ project: 'qntx-go', per_day: 150 }]);
+        body.remove();
+    });
+
+    test('Spike: paused, the row says paused, the lever Resume, and one line says nothing goes', () => {
+        const body = document.createElement('div');
+        const paused = { ...today, projects: [{ ...today.projects[1]!, paused: true }] };
+        drawSentryDay(body, async () => {}, now).day(paused);
+        expect(rowOf(body, 'qntx-go').querySelector('.sd-by')?.textContent).toBe('paused');
+        rowOf(body, 'qntx-go').querySelector<HTMLButtonElement>('.sd-head')!.click();
+        const go = rowOf(body, 'qntx-go');
+        expect(go.querySelector('.sd-label')?.textContent).toBe('Paused');
+        expect(go.querySelector('[data-press="sentry-pause-qntx-go"]')?.textContent).toContain('Resume');
+        expect(go.querySelector('.sd-said')?.textContent).toBe('Nothing of qntx-go goes to Sentry until resumed.');
+    });
+
+    test('Spike: raised today, the meter and scale say the cap and what +10 added', () => {
+        const body = document.createElement('div');
+        const raised = { ...today, projects: [{ ...today.projects[1]!, took: 104, per_day: 110, cap: 100, full: false }] };
+        drawSentryDay(body, async () => {}, now).day(raised);
+        rowOf(body, 'qntx-go').querySelector<HTMLButtonElement>('.sd-head')!.click();
+        const go = rowOf(body, 'qntx-go');
+        expect([...go.querySelectorAll('.sd-scale span')].map(s => s.textContent)).toEqual(['104 today', 'cap 100 +10']);
+        expect(go.querySelector<HTMLInputElement>('.sd-cap')!.value).toBe('100');
+        expect(go.querySelector<HTMLElement>('.sd-raised')).not.toBeNull();
+    });
+
+    test('Jenny: a full project opens itself once, with its +10 in reach', () => {
+        const body = document.createElement('div');
+        const drawn = drawSentryDay(body, async () => {}, now);
+        const full = { ...today, projects: [{ ...today.projects[1]!, took: 100, full: true }] };
+        drawn.day(full);
+        expect(rowOf(body, 'qntx-go').querySelector('.sd-raise')).not.toBeNull();
+        rowOf(body, 'qntx-go').querySelector<HTMLButtonElement>('.sd-head')!.click();
+        drawn.day({ ...full, projects: [{ ...full.projects[0]!, took: 101 }] });
+        expect(rowOf(body, 'qntx-go').querySelector('.sd-panel')).toBeNull();
     });
 });

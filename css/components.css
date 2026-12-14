@@ -332,7 +332,6 @@
  * a log by its host: the render fixes itself only at a cursor a failure carries. */
 .sacred-entry { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sacred-entry sacred-error { position: static; z-index: auto; }
-.sacred-back { align-self: flex-start; padding: 2px 6px; font: inherit; font-size: var(--font-size-xs); text-align: left; color: var(--text-on-dark-secondary); background: none; border: 1px dashed var(--sacred-border); cursor: pointer; overflow-wrap: break-word; word-break: break-word; }
 .tr-error .tr-speaker { color: var(--sacred-error); }
 
 /* Claude element: the Node Agent's session, drawn as a transcript, over where something is said to it */

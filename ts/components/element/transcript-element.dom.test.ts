@@ -9,6 +9,8 @@
 import { describe, test, expect } from 'bun:test';
 import { renderSessions } from '../../ground-element';
 import { renderTranscript, renderAssistant, timeSpacers, type TranscriptRead, type Turn } from './transcript-element';
+import { renderChat } from '../../chat';
+import { sacredEntry, apiError } from '../sacred';
 
 const USE_JSDOM = process.env.USE_JSDOM === '1';
 
@@ -203,17 +205,41 @@ describe('Transcript - Jenny', () => {
         expect(whys.slice(0, 2)).toEqual(['API Error: Unable to connect to API (ENOTFOUND)', 'transcript · a-1']);
         expect(whys[2]).toContain('transcript-element.ts');
 
-        drawn.querySelector<HTMLElement>('.dismiss')!.click();
-        expect(block.hidden).toBe(true);
-        expect(row.classList.contains('tr-selected')).toBe(false);
-
-        row.querySelector<HTMLElement>('.sacred-back')!.click();
-        expect(block.hidden).toBe(false);
-        expect(row.classList.contains('tr-selected')).toBe(false);
-
         block.click();
         block.click();
         expect(copied).toEqual([`[error] ${said}`]);
+
+        // Dismissed, it is gone: nothing of it is left, and drawn again it is not there.
+        drawn.querySelector<HTMLElement>('.dismiss')!.click();
+        expect(body.querySelector('.tr-sp-error')).toBeNull();
+        expect(body.querySelector('.sacred-back')).toBeNull();
+        expect(body.textContent).not.toContain('server_error');
+        renderTranscript(body, session(turnsOf(['human', 'Build QNTX here'], ['error', said])), (text) => copied.push(text));
+        expect(body.querySelector('.tr-sp-error')).toBeNull();
+        expect(body.querySelector('sacred-error')).toBeNull();
+    });
+
+    test('an API error in a chat, dismissed, is gone, and drawn again it is not there', () => {
+        const body = document.createElement('div');
+        const said = 'server_error: API Error: the chat said it once';
+        const read = { session: 's', subjects: [], started: '', ended: '', folded: 0, model: '', effort: '',
+            turns: [{ at: '2026-12-14T09:00:00Z', speaker: 'error', text: said, of: 'c-1' }] };
+        renderChat(body, read);
+        const block = body.querySelector<HTMLElement>('sacred-error')!;
+        block.shadowRoot!.querySelector<HTMLElement>('.dismiss')!.click();
+        expect(body.querySelector('.chat-error')).toBeNull();
+        expect(body.querySelector('.sacred-back')).toBeNull();
+        renderChat(body, read);
+        expect(body.querySelector('.chat-error')).toBeNull();
+        expect(body.querySelector('sacred-error')).toBeNull();
+    });
+
+    test('a failure where a chat says what it could not send, dismissed, leaves nothing', () => {
+        const failed = document.createElement('div');
+        failed.replaceChildren(sacredEntry(apiError('claude-1', '2026-12-14T09:00:01Z', 'no_result: refused', { surface: 'claude', region: 'say' })));
+        failed.querySelector<HTMLElement>('sacred-error')!.shadowRoot!.querySelector<HTMLElement>('.dismiss')!.click();
+        expect(failed.childElementCount).toBe(0);
+        expect(failed.textContent).toBe('');
     });
 
     // Jenny: hovering a chip lists its turns in sequence, each one pressable alone.

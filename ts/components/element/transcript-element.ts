@@ -15,7 +15,7 @@ import { apiJson } from '../../client';
 import { escapeHtml } from '../../html-utils';
 import { log, SEG } from '../../logger';
 import { Transcript as TranscriptSym } from '../../sym';
-import { apiError, sacredEntry } from '../sacred';
+import { apiError, errorDismissed, sacredEntry } from '../sacred';
 import { screenToCanvas } from './canvas/canvas-pan';
 import { uiState } from '../../state/ui';
 
@@ -113,7 +113,7 @@ function folds(speaker: string): boolean {
     return SMALL.has(speaker) || speaker === 'ground';
 }
 
-function turnRow(turn: Turn, selection: Selection): HTMLElement {
+function turnRow(turn: Turn, selection: Selection): HTMLElement | null {
     const row = document.createElement('div');
     row.className = `tr-turn tr-${weightOf(turn.speaker)} tr-sp-${turn.speaker}`;
     row.title = turn.of;
@@ -122,8 +122,10 @@ function turnRow(turn: Turn, selection: Selection): HTMLElement {
     speaker.className = 'tr-speaker';
     speaker.textContent = `[${turn.speaker}]`;
     if (turn.speaker === 'error') {
-        // An API error is drawn through the one render an error has (components/sacred.ts).
-        row.append(speaker, sacredEntry(apiError(turn.of, turn.at, turn.text, { surface: 'transcript', region: turn.of })));
+        // An API error is drawn through the one render an error has (components/sacred.ts). Dismissed, it is not drawn.
+        const error = apiError(turn.of, turn.at, turn.text, { surface: 'transcript', region: turn.of });
+        if (errorDismissed(error)) return null;
+        row.append(speaker, sacredEntry(error));
         selection.pressable(row, [turn]);
         return row;
     }
@@ -177,7 +179,7 @@ function listOnHover(el: HTMLElement, turns: Turn[], selection: Selection): void
     const show = () => {
         list = document.createElement('div');
         list.className = 'tr-chip-list';
-        for (const turn of turns) list.appendChild(turnRow(turn, selection));
+        for (const turn of turns) { const row = turnRow(turn, selection); if (row) list.appendChild(row); }
         list.addEventListener('pointerenter', () => { onList = true; });
         list.addEventListener('pointerleave', () => { onList = false; maybeHide(); });
         document.body.appendChild(list);
@@ -293,7 +295,8 @@ export function renderTranscript(body: HTMLElement, read: TranscriptRead, copy: 
         prev = at;
         if (!folds(turn.speaker)) {
             endLine();
-            column.appendChild(turnRow(turn, selection));
+            const row = turnRow(turn, selection);
+            if (row) column.appendChild(row);
             continue;
         }
         if (!line) {

@@ -1,5 +1,5 @@
 /**
- * The GitHub element opens by itself where the node's own GitHub is refused (ADR-043).
+ * 「[Opus 5.5] The GitHub element opens by itself where the node's own GitHub is refused (ADR-043).」
  */
 
 // "no, but, the point is, it appears by itself, becaue it knows the login is expired"

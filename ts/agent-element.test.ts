@@ -181,7 +181,9 @@ describe('Agent - Spike', () => {
         begin.click();
         await settled();
         expect(begin.disabled).toBe(false);
-        expect(body.querySelector('.agent-failed')?.textContent).toContain('no Claude Code');
+        // The error is drawn in the render's own root; what it says is its Error.
+        const shown = body.querySelector('.agent-failed sacred-error') as (HTMLElement & { error?: unknown }) | null;
+        expect(JSON.stringify(shown?.error)).toContain('no Claude Code');
         expect(body.querySelector<HTMLAnchorElement>('.agent-url')?.hidden).toBe(true);
     });
 });

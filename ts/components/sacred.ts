@@ -37,10 +37,16 @@ export function madeOnce(names: string, what: What): SacredError {
     return error;
 }
 
-/**
- * One failure through the one render. Dismissing hides it and destroys
- * nothing, and the log it stays in is where it is brought back from.
- */
+// The Errors element is where every error is kept. Dismissed here, it is gone from where it was drawn: no line is
+// left in its place, and drawn again it is not there.
+const dismissed = new WeakSet<SacredError>();
+
+/** Whether this failure was dismissed: a row that would draw it draws nothing. */
+export function errorDismissed(error: SacredError): boolean {
+    return dismissed.has(error);
+}
+
+/** One failure through the one render. Dismissed, it and the row that holds it are taken out. */
 export function sacredEntry(error: SacredError): HTMLElement {
     define();
     const entry = document.createElement('div');
@@ -48,21 +54,12 @@ export function sacredEntry(error: SacredError): HTMLElement {
 
     const block = document.createElement('sacred-error') as SacredErrorElement;
     block.error = error;
-    // A hidden block is pressed only by the press that dismissed it: that press is the render's own.
-    block.addEventListener('click', (e) => { if (block.hidden) e.stopPropagation(); });
-
-    const back = document.createElement('button');
-    back.className = 'sacred-back';
-    back.textContent = `dismissed: ${error.title}. Bring it back`;
-    back.hidden = true;
-    block.addEventListener('dismissed', () => { back.hidden = false; });
-    back.addEventListener('click', (e) => {
-        e.stopPropagation();
-        block.hidden = false;
-        back.hidden = true;
+    block.addEventListener('dismissed', () => {
+        dismissed.add(error);
+        (entry.closest('.chat-row, .tr-turn') ?? entry).remove();
     });
 
-    entry.append(block, back);
+    entry.append(block);
     return entry;
 }
 

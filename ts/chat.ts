@@ -4,7 +4,7 @@
 // "ONLY CHAT FROM NOW ON"
 
 import { sizeText } from '@teranos/elements';
-import { apiError, sacredEntry } from './components/sacred';
+import { apiError, errorDismissed, sacredEntry } from './components/sacred';
 
 // One thing said or done in a session (protocol.Turn).
 export interface Turn {
@@ -223,8 +223,10 @@ export function turnRow(turn: Turn): HTMLElement {
             did.textContent = didSay(turn.speaker, turn.text);
             return chatRow('did', did);
         }
-        case 'error':
-            return chatRow('error', sacredEntry(apiError(turn.of, turn.at, turn.text, { surface: 'chat', region: turn.of })));
+        case 'error': {
+            const error = apiError(turn.of, turn.at, turn.text, { surface: 'chat', region: turn.of });
+            return errorDismissed(error) ? chatRow('nothing') : chatRow('error', sacredEntry(error));
+        }
         case 'session':
             // The harness starting or resuming is its business, not the conversation's.
             return chatRow('nothing');

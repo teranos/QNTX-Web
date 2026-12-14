@@ -1342,17 +1342,9 @@ describe('Claude - it shows how long it took to open', () => {
         test.skip('Skipped locally (run with USE_JSDOM=1 to enable)', () => {});
         return;
     }
-    // "Same goes for this one, it also breaks contract"
-    // 「[Opus 5.5] The opening is the one error element, in the tray: the window form gives it minimise, close and drag.」
+    // "THIS IS CANCER" / "THIS WAS NEVER AGREED TO": the opening is said inside the chat, in context, and is no element
+    // 「[Opus 5.5] of its own. "WHEN YOU DISMISS IT, ITS NOT DISMISSED, IT REMAINS": dismissed, nothing of it is left.」
     const morphed = () => new Promise(r => setTimeout(r, 50));
-    const opened: string[] = [];
-    afterEach(() => {
-        for (const id of opened.splice(0)) {
-            if (tray.has(id)) tray.remove(id);
-            document.querySelectorAll(`[data-element-id="${CSS.escape(id)}"]`).forEach(e => e.remove());
-        }
-    });
-    // 「[Opus 5.5] The chat inside an element, as the page holds one: the element is what data-element-id names.」
     function inChatElement(): HTMLElement {
         const element = document.createElement('div');
         element.dataset.elementId = `chat:test-${++elements}`;
@@ -1360,14 +1352,12 @@ describe('Claude - it shows how long it took to open', () => {
         element.appendChild(body);
         document.body.appendChild(element);
         placed.push(element);
-        opened.push(`opened-${element.dataset.elementId}`);
         return body;
     }
-    const openingOf = (body: HTMLElement): HTMLElement | null => {
-        const id = `opened-${body.closest<HTMLElement>('[data-element-id]')!.dataset.elementId}`;
-        return document.querySelector<HTMLElement>(`[data-element-id="${CSS.escape(id)}"]`);
-    };
-    test('Tim: the opening of its element is the error element, each step in it', async () => {
+    const openingOf = (body: HTMLElement): HTMLElement | null => body.querySelector<HTMLElement>('.claude-opened .error-window');
+    const noElementOfItsOwn = () => expect(document.querySelector('[data-element-id^="opened-"]')).toBeNull();
+
+    test('Tim: the opening is drawn in the chat, each step in it, and is no element of its own', async () => {
         const body = inChatElement();
         const stop = drawClaude(body, node({}, { ...am, session: SESSION }));
         await settled();
@@ -1377,14 +1367,10 @@ describe('Claude - it shows how long it took to open', () => {
         ] });
         await morphed();
         const shown = openingOf(body)!;
-        expect(shown.dataset.form).toBe('window');
-        expect(shown.classList.contains('error-element')).toBe(true);
-        expect(shown.dataset.severity).toBe('warn');
-        expect(shown.dataset.symbol).toBe('⚠');
+        expect(shown.getAttribute('data-severity')).toBe('warn');
         expect(shown.querySelector('.error-window-title')?.textContent).toBe('opened in 41.2 s');
         expect(shown.querySelector('.error-window-body')?.textContent).toBe('who answers 0.3 s\ntranscript 40.9 s');
-        expect(shown.querySelector('button[title="Minimize"]')).not.toBeNull();
-        expect(body.contains(shown)).toBe(false);
+        noElementOfItsOwn();
         stop();
     });
 
@@ -1399,6 +1385,7 @@ describe('Claude - it shows how long it took to open', () => {
         ] });
         await morphed();
         expect(openingOf(body)).toBeNull();
+        expect(body.textContent).not.toContain('opened in');
         stop();
     });
 
@@ -1415,26 +1402,28 @@ describe('Claude - it shows how long it took to open', () => {
         stop();
     });
 
-    test('Jenny: closed, it stays dismissed when the chat is drawn again in its element', async () => {
+    test('Jenny: dismissed, nothing of it is left, and drawing the chat again brings nothing back', async () => {
         const body = inChatElement();
         const first = drawClaude(body, node({}, { ...am, session: SESSION }));
         await settled();
         const element = body.closest<HTMLElement>('[data-element-id]')!;
         tellElement({ id: element.dataset.elementId!, title: 'Node Agent', at: '', tookMs: 2400, over: false, steps: [] });
         await morphed();
-        openingOf(body)!.querySelector<HTMLButtonElement>('button[title="Close"]')!.click();
+        openingOf(body)!.querySelector<HTMLButtonElement>('button[title="Dismiss"]')!.click();
         await morphed();
-        expect(openingOf(body)).toBeNull();
+        expect(body.querySelector('.claude-opened')).toBeNull();
+        expect(body.textContent).not.toContain('opened in');
+        noElementOfItsOwn();
         first();
         const again = drawClaude(body, node({}, { ...am, session: SESSION }));
         await settled();
         await morphed();
-        expect(openingOf(body)).toBeNull();
+        expect(body.querySelector('.claude-opened')).toBeNull();
+        expect(body.textContent).not.toContain('opened in');
         again();
     });
 
-    // 「[Opus 5.5] A harness pressed draws the chat anew in the same element, which opens no more: its opening stays the one element.」
-    test('Jenny: the chat drawn again in its element leaves its opening the one element', async () => {
+    test('Jenny: the chat drawn again in its element says its opening once', async () => {
         const body = inChatElement();
         const first = drawClaude(body, node({}, { ...am, session: SESSION }));
         await settled();
@@ -1443,15 +1432,13 @@ describe('Claude - it shows how long it took to open', () => {
             { what: 'who answers', fromMs: 0, toMs: 300 }, { what: 'transcript', fromMs: 300, toMs: 41234 },
         ] });
         await morphed();
-        const shown = openingOf(body);
         first();
         const again = drawClaude(body, node({}, { ...am, session: SESSION }));
         await settled();
         await morphed();
-        const id = `opened-${element.dataset.elementId}`;
-        expect(document.querySelectorAll(`[data-element-id="${CSS.escape(id)}"]`).length).toBe(1);
-        expect(openingOf(body)).toBe(shown);
-        expect(shown?.querySelector('.error-window-title')?.textContent).toBe('opened in 41.2 s');
+        expect(body.querySelectorAll('.claude-opened .error-window').length).toBe(1);
+        expect(openingOf(body)?.querySelector('.error-window-title')?.textContent).toBe('opened in 41.2 s');
+        noElementOfItsOwn();
         again();
     });
 
@@ -1462,7 +1449,8 @@ describe('Claude - it shows how long it took to open', () => {
         tellElement({ id: 'someone-else', title: 'x', at: '', tookMs: 5, over: false, steps: [] });
         await morphed();
         expect(openingOf(body)).toBeNull();
-        expect(document.querySelector('[data-element-id="opened-someone-else"]')).toBeNull();
+        noElementOfItsOwn();
         stop();
     });
 });
+

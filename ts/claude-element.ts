@@ -17,7 +17,7 @@ import { collectedFrom, theCollection, type Collection } from './collected-eleme
 import { outboxFrom } from './outbox-element';
 import { timeOpening } from './chat-opened';
 import { OPENED_EVENT, dismissOpening, openedSlow, openedSteps, openedTook, openingDismissed, openingOf } from './opened-said';
-import { openErrorElement } from './components/element/error-window';
+import { errorWindow } from './components/element/error-window';
 
 // Who the Node Agent is and how the node runs it (claude am).
 export interface ClaudeAm {
@@ -289,18 +289,20 @@ export function drawClaude(body: HTMLElement, node: NodeAgent = theNode, every: 
     const context = part('span', 'claude-context');
     // "Hide if everything is lower than 1s, otherwise show but able to dismiss, so a nice transparent sacred error window
     // element, like the canvas placed one"
-    // "Same goes for this one, it also breaks contract"
-    // 「[Opus 5.5] How long this chat took to open and what it waited on is the one error element, in the tray, once its」
-    // 「[Opus 5.5] element is told (opened-said.ts): its id is the opening's, so one opening is one element.」
+    // "THIS IS CANCER" / "THIS WAS NEVER AGREED TO": how long this chat took to open is said inside the chat, in context,
+    // 「[Opus 5.5] under the conversation, and is no element of its own.」
+    // "WHEN YOU DISMISS IT, ITS NOT DISMISSED, IT REMAINS": dismissed, it is taken out, and nothing of it is left.
+    const openedShown = part('div', 'claude-opened');
     const showOpened = (opening: Opening): void => {
-        if (!openedSlow(opening) || openingDismissed(opening)) return;
-        openErrorElement({
-            id: `opened-${opening.id}`,
+        if (!openedSlow(opening) || openingDismissed(opening)) { openedShown.replaceChildren(); openedShown.remove(); return; }
+        const shown = errorWindow({
             severity: 'warn',
             title: openedTook(opening),
             text: openedSteps(opening),
-            onDismiss: () => dismissOpening(opening),
+            dismiss: { title: 'Dismiss', does: () => { dismissOpening(opening); keepingBottom(scroller, () => { openedShown.replaceChildren(); openedShown.remove(); }); } },
         });
+        openedShown.replaceChildren(shown.element);
+        if (!openedShown.isConnected) keepingBottom(scroller, () => scroller.after(openedShown));
     };
     const denied = part('div', 'claude-denied');
     const failed = part('div', 'claude-failed');

@@ -431,7 +431,7 @@
 .agents-session { display: block; width: 100%; text-align: left; background: transparent; border: 0; color: inherit; font: inherit; padding: 1px 0; cursor: pointer; }
 .agents-session-current { color: var(--accent-on-dark); cursor: default; }
 .agents-talk { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.agents-talk > .claude-who, .agents-talk > .claude-status, .agents-talk > .claude-say, .shake-talk > .claude-who, .shake-talk > .claude-status, .shake-talk > .claude-say { flex-shrink: 0; }
+.agents-talk > .claude-who, .agents-talk > .claude-status, .agents-talk > .claude-opened, .agents-talk > .claude-say, .shake-talk > .claude-who, .shake-talk > .claude-status, .shake-talk > .claude-opened, .shake-talk > .claude-say { flex-shrink: 0; }
 .agents-talk > .chat-scroll, .shake-talk > .chat-scroll { flex: 1; }
 /* A room (ADR-057): what it is connected to, the agents in it, the board, where something is said into it. */
 /* The room is one glass (--glass-room): its pane paints nothing of its own, so it is not a darker pane inside a lighter frame. */

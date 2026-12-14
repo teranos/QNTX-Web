@@ -64,7 +64,7 @@ import { canvasToScreen, screenToCanvas, getTransform } from './components/eleme
 import { isElementSelected, getSelectedElementIds } from './components/element/canvas/selection.ts';
 import { addComposition, removeComposition, findCompositionByElement } from './state/compositions.ts';
 import { canvasSyncQueue } from './api/canvas-sync.ts';
-import { registerDefaultElements } from './default-elements.ts';
+import { registerDefaultElements, elementsOfTheViewer } from './default-elements.ts';
 import { initialize as initQntxWasm } from './ats-wasm.ts';
 import { initialize as initLaye } from './laye.ts';
 import { installCopyable } from './copyable.ts';
@@ -495,7 +495,8 @@ async function init(): Promise<void> {
 
     // 「[Fable 5.1] On a phone, the App opens into the Node Room, the ground behind it.」
     // "and having the Node Room be the default think i enter into when i open the App on my Phone, with that backdrop"
-    if (window.matchMedia?.('(max-width: 768px)').matches) {
+    // While the node offers no rooms (am rooms), there is no Node Room to open into.
+    if (window.matchMedia?.('(max-width: 768px)').matches && elementsOfTheViewer.some(each => each.id === 'rooms')) {
         import('./rooms-element.ts')
             .then(({ openTheNodeRoom }) => openTheNodeRoom())
             .catch(err => log.error(SEG.UI, '[Init] the Node Room was not opened:', err));

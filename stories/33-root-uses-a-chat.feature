@@ -34,7 +34,8 @@ Feature: ROOT uses a chat
     And the node takes 3 seconds to give the transcript
     When I open the chat with the Node Agent
     Then it says it took longer to open than it should, and that the transcript is what it waited on
-    And the chat shows it as an error window, which I can dismiss
+    And the chat shows it as an error window inside it, which I can dismiss
+    And once dismissed, nothing of it is left
 
   Scenario: ROOT opens a chat whose harness is still arriving
     Given I am ROOT

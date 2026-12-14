@@ -436,7 +436,7 @@ interface SiteExport {
 **Goal:** Add metadata to exported HTML for search engines.
 
 ```html
-「[Opus 5.5] <head>」
+「[Opus 5[1m]] <head>」
 <meta name="description" content="...">
 <meta property="og:title" content="...">
 <meta property="og:image" content="...">

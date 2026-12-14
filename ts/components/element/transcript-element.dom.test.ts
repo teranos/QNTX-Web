@@ -209,7 +209,7 @@ describe('Transcript - Jenny', () => {
         block.click();
         expect(copied).toEqual([`[error] ${said}`]);
 
-        // Dismissed, it is gone: nothing of it is left, and drawn again it is not there.
+        // 「[Opus 5.5] Dismissed, it is gone: nothing of it is left, and drawn again it is not there.」
         drawn.querySelector<HTMLElement>('.dismiss')!.click();
         expect(body.querySelector('.tr-sp-error')).toBeNull();
         expect(body.querySelector('.sacred-back')).toBeNull();

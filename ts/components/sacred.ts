@@ -37,8 +37,8 @@ export function madeOnce(names: string, what: What): SacredError {
     return error;
 }
 
-// The Errors element is where every error is kept. Dismissed here, it is gone from where it was drawn: no line is
-// left in its place, and drawn again it is not there.
+// 「[Opus 5.5] The Errors element is where every error is kept. Dismissed here, it is gone from where it was drawn: no line is」
+// 「[Opus 5.5] left in its place, and drawn again it is not there.」
 const dismissed = new WeakSet<SacredError>();
 
 /** Whether this failure was dismissed: a row that would draw it draws nothing. */

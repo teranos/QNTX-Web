@@ -495,7 +495,7 @@ async function init(): Promise<void> {
 
     // 「[Fable 5.1] On a phone, the App opens into the Node Room, the ground behind it.」
     // "and having the Node Room be the default think i enter into when i open the App on my Phone, with that backdrop"
-    // While the node offers no rooms (am rooms), there is no Node Room to open into.
+    // 「[Opus 5.5] While the node offers no rooms (am rooms), there is no Node Room to open into.」
     if (window.matchMedia?.('(max-width: 768px)').matches && elementsOfTheViewer.some(each => each.id === 'rooms')) {
         import('./rooms-element.ts')
             .then(({ openTheNodeRoom }) => openTheNodeRoom())

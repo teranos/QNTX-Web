@@ -1,6 +1,6 @@
 /**
- * Whether the node's own GitHub asks ROOT to sign in again: the system
- * namespace's token does not work. What the node said is what is shown.
+ * 「[Opus 5.5] Whether the node's own GitHub asks ROOT to sign in again: the system」
+ * 「[Opus 5.5] namespace's token does not work. What the node said is what is shown.」
  */
 
 export interface GitHubNamespaceStatus {

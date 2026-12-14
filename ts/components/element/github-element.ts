@@ -1,10 +1,10 @@
 /**
- * GitHub Element — the node's own GitHub sign-in no longer works.
+ * 「[Opus 5.5] GitHub Element — the node's own GitHub sign-in no longer works.」
  *
- * Asked once each time the app opens: where the node's GitHub (its system
- * namespace) answers that its token does not work, this opens with what the
- * node said, and the GitHub sign-in that gives the node a fresh one. Signed in
- * and working again, it leaves the tray.
+ * 「[Opus 5.5] Asked once each time the app opens: where the node's GitHub (its system」
+ * 「[Opus 5.5] namespace) answers that its token does not work, this opens with what the」
+ * 「[Opus 5.5] node said, and the GitHub sign-in that gives the node a fresh one. Signed in」
+ * 「[Opus 5.5] and working again, it leaves the tray.」
  */
 
 import { apiFetch } from '../../client';
@@ -55,8 +55,8 @@ function renderGitHubContent(said: string): HTMLElement {
 
     const told = (err: unknown): string => err instanceof Error ? err.message : String(err);
 
-    // The ceremony takes its form away as it finishes, so whatever the node
-    // says after, short of its GitHub working, the sign-in is drawn again.
+    // 「[Opus 5.5] The ceremony takes its form away as it finishes, so whatever the node」
+    // 「[Opus 5.5] says after, short of its GitHub working, the sign-in is drawn again.」
     function offer(github: ProviderDescription[]): void {
         sign.replaceChildren();
         renderCeremony(sign, github, say)
@@ -91,8 +91,8 @@ function renderGitHubContent(said: string): HTMLElement {
 }
 
 /**
- * Ask the node whether its GitHub works; where it does not, put this in the
- * tray and open it. Called once as the app opens.
+ * 「[Opus 5.5] Ask the node whether its GitHub works; where it does not, put this in the」
+ * 「[Opus 5.5] tray and open it. Called once as the app opens.」
  */
 export async function askForGitHubAgain(): Promise<void> {
     let said: string | null;

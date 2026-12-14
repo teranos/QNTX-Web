@@ -233,8 +233,8 @@ class StatusIndicatorManager {
      * "While it's in the tray, it may change dot color on activity"
      */
     /**
-     * Once a session is admitted, each time the app opens: where the node's
-     * own GitHub no longer works, the element asking to sign in again opens.
+     * 「[Opus 5.5] Once a session is admitted, each time the app opens: where the node's」
+     * 「[Opus 5.5] own GitHub no longer works, the element asking to sign in again opens.」
      */
     private setupGitHubSignIn(): void {
         let asked = false;

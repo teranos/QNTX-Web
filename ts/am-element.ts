@@ -40,7 +40,7 @@ let amStatusRow: StatusItem[] = [];
 let amRootsClient: HTMLElement | null = null;
 // Where ROOT opens Node Connectors. Null for anybody but ROOT.
 let amNodeConnectors: HTMLElement | null = null;
-// Where ROOT switches rooms on and off. Null for anybody but ROOT.
+// 「[Opus 5.5] Where ROOT switches rooms on and off. Null for anybody but ROOT.」
 let amRooms: HTMLElement | null = null;
 
 /** The build, pushed on the connect frame. */
@@ -213,9 +213,9 @@ function renderAm(): void {
 // "make it an easy toggle in the am element"
 // "like, if i want to use a bigger box in the future, i could do so, and enable rooms again"
 //
-// Whether the node offers rooms (ADR-057), and ROOT's switch for it. What the
-// sidebar offers is asked of the node once, as the page opens, so a switch
-// opens the page again to offer what the node offers now.
+// 「[Opus 5.5] Whether the node offers rooms (ADR-057), and ROOT's switch for it. What the」
+// 「[Opus 5.5] sidebar offers is asked of the node once, as the page opens, so a switch」
+// 「[Opus 5.5] opens the page again to offer what the node offers now.」
 async function loadRooms(): Promise<void> {
     try {
         const said = await apiJson<{ enabled: boolean }>('/am/rooms');

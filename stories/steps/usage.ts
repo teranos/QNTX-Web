@@ -6,7 +6,6 @@ import { createBdd } from 'playwright-bdd';
 
 const { Given, When, Then } = createBdd();
 
-const SHOTS = 'test-results/usage';
 const APPROVED = pathToFileURL('stories/approved/usage.html').href;
 const NOW = Date.UTC(2026, 11, 17, 10, 57);
 const NEW_YEAR = '2027-01-01T00:00:00Z';
@@ -136,7 +135,6 @@ When(/^I press \+\$0\.50 on it$/, ({ page }) => pressBoth(page, '.row .a'));
 When('I open what is billed nothing', ({ page }) => pressBoth(page, 'button.more'));
 When('I open the Sentry project that errors', ({ page }) => pressBoth(page, '.source:has(.name:has-text("Errors")) button.head'));
 
-let walked = 0;
 Then('every box is as approved', async ({ page }) => {
     const approved = approvedOf.get(page)!;
     // 「[Fable 5.2] A colour passes over a third of a second; what is compared is what is at rest.」
@@ -152,9 +150,6 @@ Then('every box is as approved', async ({ page }) => {
     const otherwise = was.seen.flatMap((one, i) => one.drawn.filter(said => !is.seen[i]!.drawn.includes(said))
         .map(said => `${one.is}: ${said} became ${is.seen[i]!.drawn.find(now => now.startsWith(`${said.split(':')[0]}:`)) ?? 'nothing'}`));
     expect(otherwise).toEqual([]);
-    walked += 1;
-    await page.locator('.usage-host').screenshot({ path: `${SHOTS}/${walked}-is.png` });
-    await approved.locator('.screen').screenshot({ path: `${SHOTS}/${walked}-approved.png` });
     const moved = was.place.flatMap((at, i) => at.some((n, side) => Math.abs(n - is.place[i]![side]!) > 0.5)
         ? [`${was.seen[i]!.is}: ${at.map(n => n.toFixed(1)).join(' ')} became ${is.place[i]!.map(n => n.toFixed(1)).join(' ')}`] : []);
     expect(moved, 'left, top, width, height').toEqual([]);

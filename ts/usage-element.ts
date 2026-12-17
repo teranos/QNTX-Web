@@ -18,6 +18,8 @@ import { log, SEG } from './logger';
 import { Usage } from './sym';
 import { chainOf } from './components/sacred';
 import type { Kept } from './sacred-error-element';
+import approved from './usage.css' with { type: 'text' };
+import live from './usage-live.css' with { type: 'text' };
 
 export const ELEMENT_ID = 'usage-element';
 
@@ -28,6 +30,8 @@ const USAGE_LINK = 'qntx://usage';
 
 // 「[Fable 5.2] How many errors a project shows, the most fired today first, and how many its "show more" does.」
 const ERRORS_FIRST = 5;
+// 「[Fable 5.2] The letters a name has room for (usage.css .head); a longer one goes on below.」
+const NAME_FITS = 11;
 const ERRORS_SHOWN = 25;
 // 「[Fable 5.2] How many rows a source shows before its name is pressed.」
 const ROWS_FIRST = 2;
@@ -178,10 +182,10 @@ function spark(hours: number[], most: number): SVGElement {
     const drawn = svg('svg', { viewBox: '0 0 100 28', preserveAspectRatio: 'none', role: 'img', 'aria-label': 'Last 24 hours' });
     const x = (i: number) => (0.6 + i / Math.max(hours.length - 1, 1) * 98.8).toFixed(2);
     const y = (v: number) => (26.5 - v / (most || 1) * 24).toFixed(2);
-    hours.forEach((_, i) => drawn.appendChild(svg('line', { class: 'us-hour', x1: x(i), x2: x(i), y1: '1', y2: '27' })));
+    hours.forEach((_, i) => drawn.appendChild(svg('line', { class: 'hr', x1: x(i), x2: x(i), y1: '1', y2: '27' })));
     let run: string[] = [];
     const end = () => {
-        if (run.length > 1) drawn.appendChild(svg('polyline', { class: 'us-drawn', points: run.join(' ') }));
+        if (run.length > 1) drawn.appendChild(svg('polyline', { class: 'ln', points: run.join(' ') }));
         run = [];
     };
     hours.forEach((v, i) => {
@@ -194,7 +198,7 @@ function spark(hours: number[], most: number): SVGElement {
 }
 
 function pen(): SVGElement {
-    const drawn = svg('svg', { class: 'us-pen', viewBox: '0 0 18 18', 'aria-hidden': 'true' });
+    const drawn = svg('svg', { class: 'sk', viewBox: '0 0 18 18', 'aria-hidden': 'true' });
     drawn.appendChild(svg('path', { d: 'M3,15 l1,-4 l8.5,-8.5 l3,3 l-8.5,8.5 z M10.5,4.5 l3,3' }));
     return drawn;
 }
@@ -221,7 +225,7 @@ function moveFold(el: HTMLElement, open: boolean): void {
     if (!moves(el) || from === to) return;
     el.animate({ height: [`${from}px`, `${to}px`] }, { duration: open ? OPENS_MS : 380, easing: open ? SPRING : SETTLE });
     if (!open) return;
-    el.querySelectorAll<HTMLElement>(':scope > .us-limit, :scope > .us-why > .us-one, :scope > .us-four > *, :scope > .us-set, :scope > .us-row, :scope > .us-source, :scope > .us-whole').forEach((one, i) =>
+    el.querySelectorAll<HTMLElement>(':scope > div > .limit, :scope > div > .why > .one, :scope > div > .four > *, :scope > div > .set, :scope > div > .row, :scope > div > .source, :scope > div > .whole').forEach((one, i) =>
         one.animate({ opacity: [0, 1], transform: ['translateY(-10px)', 'none'] }, { duration: 340, delay: 60 + i * 45, easing: SETTLE, fill: 'backwards' }));
 }
 
@@ -236,7 +240,7 @@ interface Row {
 }
 
 /** Exported for tests: what is used, drawn into body. */
-export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => number = Date.now): UsageDrawn {
+export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => number = Date.now, scroller: HTMLElement = body): UsageDrawn {
     let read: UsageRead | null = null;
     let sentry: SentryUsage | null = null;
     let rows: Kept[] = [];
@@ -248,27 +252,26 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
     const refused = new Map<string, string>();
     let scrollTo = '';
 
-    const line = (said: string) => make('p', 'us-said', said);
+    const line = (said: string) => make('p', 'said', said);
 
     const fold = (id: string, isOpen: boolean, inside: Node[]): HTMLElement => {
-        const el = make('div', 'us-fold');
+        const el = make('div', 'fold');
         el.dataset.fold = id;
         el.inert = !isOpen;
-        el.append(...inside);
+        const held = make('div', '');
+        held.append(...inside);
+        el.appendChild(held);
         return el;
     };
 
     // 「[Fable 5.2] The folds move where they stand; nothing is drawn again for them, so nothing jumps.」
     let movingUntil = 0;
-    const foldsOf = (id: string) => [...body.querySelectorAll<HTMLElement>('.us-fold')].filter(el => el.dataset.fold === id);
+    const foldsOf = (id: string) => [...body.querySelectorAll<HTMLElement>('.fold')].filter(el => el.dataset.fold === id);
     const pressOf = (id: string) => [...body.querySelectorAll<HTMLElement>('[data-opens]')].filter(el => el.dataset.opens === id);
     const turn = (id: string, isOpen: boolean) => {
         movingUntil = performance.now() + OPENS_MS;
         foldsOf(id).forEach(el => moveFold(el, isOpen));
-        pressOf(id).forEach(el => {
-            el.setAttribute('aria-expanded', String(isOpen));
-            el.closest('.us-row')?.classList.toggle('us-open', isOpen && el.classList.contains('us-head'));
-        });
+        pressOf(id).forEach(el => el.setAttribute('aria-expanded', String(isOpen)));
     };
     const flip = (kind: 'row' | 'why' | 'all', id: string) => {
         const was = open[kind];
@@ -305,12 +308,12 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         el.textContent = said;
         el.dataset.focus = `${className} ${key}`;
         el.setAttribute('aria-label', label);
-        el.classList.toggle('us-busy', busy.has(key));
+        el.classList.toggle('busy', busy.has(key));
         return el;
     };
 
     const value = (id: string, stands: string, before: Node[], after: string, label: string, set: (n: number) => void): HTMLLabelElement => {
-        const el = make('label', 'us-value');
+        const el = make('label', 'value');
         const input = make('input', '');
         input.inputMode = 'decimal';
         input.dataset.focus = `value ${id}`;
@@ -330,22 +333,27 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         });
         const held = make('span', '');
         held.append(input, after);
-        el.append(...before, held);
+        if (before.length) {
+            const ahead = make('span', '');
+            ahead.append(...before);
+            el.appendChild(ahead);
+        }
+        el.appendChild(held);
         return el;
     };
 
     const why = (key: string, title: string, number: string, whole: string): Node[] => {
-        const el = button('us-one', key, open.why === key, () => flip('why', key));
-        el.append(make('span', '', title), make('span', 'us-num', number));
-        return [el, fold(key, open.why === key, [make('p', 'us-whole', whole)])];
+        const el = button('one', key, open.why === key, () => flip('why', key));
+        el.append(make('span', '', title), make('span', 'num', number));
+        return [el, fold(key, open.why === key, [make('p', 'whole', whole)])];
     };
 
     const rowOf = (row: Row, most: number): HTMLElement => {
         const isOpen = open.row === row.key && !!row.inside;
-        const el = make('div', ['us-row', row.tone && `us-${row.tone}`, isOpen && 'us-open'].filter(Boolean).join(' '));
+        const el = make('div', ['row', row.tone].filter(Boolean).join(' '));
         el.dataset.row = row.key;
-        const head = row.inside ? button('us-head', row.key, isOpen, () => flip('row', row.key)) : make('div', 'us-head');
-        head.append(make('span', '', row.name), spark(row.hours, most), make('span', 'us-num', row.number));
+        const head = button('head', row.inside ? row.key : '', isOpen, () => { if (row.inside) flip('row', row.key); });
+        head.append(make('span', row.name.length > NAME_FITS ? 'long' : '', row.name), spark(row.hours, most), make('span', 'num', row.number));
         el.appendChild(head);
         if (row.inside) {
             const said = refused.get(row.key);
@@ -356,15 +364,15 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
 
     // "and the one running out first on top"
     const source = (key: string, says: [string, string, string, string], all: Row[], sets: Node[], said: string): HTMLElement => {
-        const el = make('section', 'us-source');
+        const el = make('section', 'source');
         const widest = Math.max(5, ...all.map(row => row.number.length));
         el.style.setProperty('--num', `${widest}ch`);
         const most = Math.max(0, ...all.flatMap(row => row.hours));
         const first = all.filter((row, i) => row.tone !== '' || (i < ROWS_FIRST && total(row.hours) > 0));
         const others = all.filter(row => !first.includes(row));
         const folds = others.length > 0 || sets.length > 0;
-        const name = button('us-name', folds ? key : '', open.all === key, () => { if (folds) flip('all', key); });
-        says.forEach((one, i) => name.appendChild(make('span', i % 2 ? 'us-num' : '', one)));
+        const name = button('name', folds ? key : '', open.all === key, () => { if (folds) flip('all', key); });
+        says.forEach((one, i) => name.appendChild(make('span', i % 2 ? 'num' : '', one)));
         el.appendChild(name);
         if (said) el.appendChild(line(said));
         if (sets.length) el.appendChild(fold(key, open.all === key, sets));
@@ -377,35 +385,35 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         key: one.repo, name: one.name, hours: one.hours, number: dollars(one.billed),
         tone: !one.hit ? '' : one.paused ? 'held' : 'hit',
         inside: () => {
-            const limit = make('div', 'us-limit');
+            const limit = make('div', 'limit');
             limit.append(make('span', '', `${dollars(one.billed)}/${dollars(one.ceiling)}`),
-                make('span', 'us-num', one.hit ? `back in ${span(Date.parse(github.until) - now())}` : 'this week'));
+                make('span', 'num', one.hit ? `back in ${span(Date.parse(github.until) - now())}` : 'this week'));
             const inside: Node[] = [limit];
             if (one.not_done) inside.push(line(one.not_done));
             if (one.jobs.length) {
-                const jobs = make('div', 'us-why');
+                const jobs = make('div', 'why');
                 for (const job of one.jobs) {
                     jobs.append(...why(`${one.repo} ${job.name}`, job.name, dollars(job.billed),
                         job.runs === 1 ? `1 job, ${job.longest} minutes` : `${job.runs} jobs, up to ${job.longest} minutes each`));
                 }
                 inside.push(jobs);
             }
-            const four = make('div', 'us-four');
-            four.appendChild(press('us-give', `+${dollars(github.gives)}`, `${dollars(github.gives)} more this week for ${one.name}`, one.repo, () => presses.give(one.repo)));
-            if (one.hit && !one.paused) four.appendChild(press('us-pause', 'Pause', `Leave ${one.name} paused until Monday`, one.repo, () => presses.pause(one.repo)));
+            const four = make('div', 'four');
+            four.appendChild(press('a', `+${dollars(github.gives)}`, `${dollars(github.gives)} more this week for ${one.name}`, one.repo, () => presses.give(one.repo)));
+            if (one.hit && !one.paused) four.appendChild(press('d', 'Pause', `Leave ${one.name} paused until Monday`, one.repo, () => presses.pause(one.repo)));
             inside.push(four);
             return inside;
         },
     });
 
     const set = (said: string, stands: Node): HTMLElement => {
-        const el = make('div', 'us-set');
+        const el = make('div', 'set');
         el.append(make('span', '', said), stands);
         return el;
     };
 
     const gitHub = (): Node[] => {
-        const drawn: Node[] = [make('h2', 'us-title', 'GitHub')];
+        const drawn: Node[] = [make('h2', '', 'GitHub')];
         const github = read?.github;
         if (unread.usage) drawn.push(line(unread.usage));
         if (!github) return drawn;
@@ -413,7 +421,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         const bills = github.owners.filter(owner => owner.billed > 0 || owner.repos.some(one => one.hit));
         for (const owner of bills) {
             const sets: Node[] = [];
-            if (owner.max !== null) sets.push(set('Max a month, $', make('span', 'us-num', owner.max.toFixed(2))));
+            if (owner.max !== null) sets.push(set('Max a month, $', make('span', 'num', owner.max.toFixed(2))));
             sets.push(set('Each repo a week, $', value('each', github.each.toFixed(2), [], '', 'Each repo a week in dollars', n => carry('each', () => presses.each(n)))));
             const said = refused.get('each');
             if (said) sets.push(line(said));
@@ -426,20 +434,19 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         // 「[Fable 5.2] Who is billed nothing is behind a faint "show more"; a press on one says its gross.」
         const free = github.owners.filter(owner => !bills.includes(owner));
         if (free.length) {
-            const more = fold('us-more', open.more, free.map(owner => {
-                const el = make('section', 'us-source us-line');
-                const name = button('us-set', owner.name, open.all === owner.name, () => flip('all', owner.name));
-                name.append(make('span', '', owner.name), make('span', 'us-num', owner.why ? '' : dollars(owner.billed)));
-                const gross = set('gross', make('span', 'us-num', dollars(owner.gross)));
-                gross.classList.add('us-soft');
+            const more = fold('more', open.more, free.map(owner => {
+                const el = make('section', 'source line');
+                const name = button('set', owner.name, open.all === owner.name, () => flip('all', owner.name));
+                name.append(make('span', '', owner.name), make('span', 'num', owner.why ? '' : dollars(owner.billed)));
+                const gross = set('gross', make('span', 'num', dollars(owner.gross)));
+                gross.classList.add('soft');
                 el.append(name, fold(owner.name, open.all === owner.name, [owner.why ? line(owner.why) : gross]));
                 return el;
             }));
-            more.classList.add('us-more');
-            const shows = button('us-more-press', 'us-more', open.more, () => {
+            const shows = button('more', 'more', open.more, () => {
                 open.more = !open.more;
                 shows.textContent = open.more ? 'show less' : 'show more';
-                turn('us-more', open.more);
+                turn('more', open.more);
             });
             shows.textContent = open.more ? 'show less' : 'show more';
             drawn.push(more, shows);
@@ -455,19 +462,19 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
             inside: () => {
                 const inside: Node[] = [];
                 if (one.full) {
-                    const limit = make('div', 'us-limit');
-                    limit.append(make('span', '', `${one.took}/${one.per_day}`), make('span', 'us-num', 'today'));
+                    const limit = make('div', 'limit');
+                    limit.append(make('span', '', `${one.took}/${one.per_day}`), make('span', 'num', 'today'));
                     inside.push(limit);
                 }
                 for (const said of [one.why, unread.errors]) if (said) inside.push(line(said));
                 const firing = firingOf(one.project, rows);
                 if (firing.length) {
-                    const errors = make('div', 'us-why');
+                    const errors = make('div', 'why');
                     const drawn = (row: Kept) => why(`${key} ${row.key}`, text(row.error.title), (row.today ?? 0).toLocaleString('en'), detailOf(row));
                     errors.append(...firing.slice(0, ERRORS_FIRST).flatMap(drawn));
                     if (firing.length > ERRORS_FIRST) {
                         const rest = `${key} rest`;
-                        const shows = button('us-rest', rest, open.rest === rest, () => {
+                        const shows = button('more', rest, open.rest === rest, () => {
                             open.rest = open.rest === rest ? '' : rest;
                             shows.textContent = open.rest ? 'show less' : 'show more';
                             turn(rest, !!open.rest);
@@ -477,13 +484,15 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
                     }
                     inside.push(errors);
                 }
-                const four = make('div', 'us-four');
+                const four = make('div', 'four');
                 const raised = one.per_day - one.cap;
+                const cap = value(key, String(one.cap), [pen()], raised > 0 ? ` +${raised}/day` : '/day', `${one.project} cap a day`,
+                    n => carry(key, () => presses.say(one.project, { per_day: Math.round(n) })));
+                cap.classList.add('bc');
                 four.append(
-                    press('us-give', `+${raisedBy}`, `${raisedBy} more today for ${one.project}`, key, () => presses.raise(one.project)),
-                    value(key, String(one.cap), [pen()], raised > 0 ? ` +${raised}/day` : '/day', `${one.project} cap a day`,
-                        n => carry(key, () => presses.say(one.project, { per_day: Math.round(n) }))),
-                    press('us-pause', one.paused ? 'Resume' : 'Pause', `${one.paused ? 'Resume' : 'Pause'} sending ${one.project} to Sentry`, key,
+                    press('a', `+${raisedBy}`, `${raisedBy} more today for ${one.project}`, key, () => presses.raise(one.project)),
+                    cap,
+                    press('d', one.paused ? 'Resume' : 'Pause', `${one.paused ? 'Resume' : 'Pause'} sending ${one.project} to Sentry`, key,
                         () => presses.say(one.project, { paused: !one.paused })),
                 );
                 inside.push(four);
@@ -493,7 +502,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
     };
 
     const ofSentry = (): Node[] => {
-        const drawn: Node[] = [make('h2', 'us-title', 'Sentry')];
+        const drawn: Node[] = [make('h2', '', 'Sentry')];
         if (unread.sentry) drawn.push(line(unread.sentry));
         if (!sentry) return drawn;
         const said = sentry;
@@ -506,7 +515,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
     };
 
     const claudeCode = (): Node[] => {
-        const drawn: Node[] = [make('h2', 'us-title', 'Claude Code')];
+        const drawn: Node[] = [make('h2', '', 'Claude Code')];
         const claude = read?.claude;
         if (!claude) return drawn;
         if (claude.why) drawn.push(line(claude.why));
@@ -526,7 +535,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
     let later: ReturnType<typeof setTimeout> | undefined;
     const draw = () => {
         clearTimeout(later);
-        const active = document.activeElement as HTMLElement | null;
+        const active = (body.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement | null;
         const inside = active && body.contains(active) ? active : null;
         const wait = movingUntil - performance.now();
         if (wait > 0 || (inside?.tagName === 'INPUT' && typing.size > 0)) {
@@ -537,13 +546,13 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         if (shown === drawn) return;
         drawn = shown;
         const focused = inside?.dataset.focus ?? inside?.dataset.opens;
-        const scrolled = body.scrollTop;
-        const before = new Map([...body.querySelectorAll<HTMLElement>('.us-row')].map(el =>
+        const scrolled = scroller.scrollTop;
+        const before = new Map([...body.querySelectorAll<HTMLElement>('.row')].map(el =>
             [el.dataset.row ?? '', [getComputedStyle(el).backgroundColor, getComputedStyle(el, '::before').opacity] as const]));
         body.replaceChildren(...gitHub(), ...ofSentry(), ...claudeCode());
-        body.scrollTop = scrolled;
+        scroller.scrollTop = scrolled;
         // 「[Fable 5.2] Red, yellow and plain pass into each other: the same row, said otherwise.」
-        for (const el of body.querySelectorAll<HTMLElement>('.us-row')) {
+        for (const el of body.querySelectorAll<HTMLElement>('.row')) {
             const was = before.get(el.dataset.row ?? '');
             if (!was || !moves(el)) continue;
             const is = [getComputedStyle(el).backgroundColor, getComputedStyle(el, '::before').opacity] as const;
@@ -554,7 +563,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
             [...body.querySelectorAll<HTMLElement>('button, input')].find(el => (el.dataset.focus ?? el.dataset.opens) === focused)?.focus({ preventScroll: true });
         }
         if (scrollTo) {
-            const row = [...body.querySelectorAll<HTMLElement>('.us-row')].find(el => el.dataset.row === scrollTo);
+            const row = [...body.querySelectorAll<HTMLElement>('.row')].find(el => el.dataset.row === scrollTo);
             if (row) { scrollTo = ''; row.scrollIntoView?.({ block: 'nearest' }); }
         }
     };
@@ -617,6 +626,33 @@ export function usageLinkIn(urls: string[]): UsageLink | null {
 let linked: UsageLink | null = null;
 let standing: UsageDrawn | null = null;
 
+// "just make teranos/elements claude artifacts as valid ui"
+// 「[Fable 5.2] The approved screen's styles, in a root of their own: no style of the page reaches in, and the」
+// 「[Fable 5.2] window's fitting (@teranos/elements fit.ts) moves nothing in here.」
+/** Exported for the page the screen is shown in: the body drawUsage draws into. */
+export function usageIn(host: HTMLElement): HTMLElement {
+    const root = host.attachShadow({ mode: 'open' });
+    const style = document.createElement('style');
+    style.textContent = approved + live;
+    const body = document.createElement('div');
+    body.className = 'usage';
+    root.append(style, body);
+    return body;
+}
+
+// 「[Fable 5.2] The padding the package writes on the area it puts an element in (render.ts) goes as soon as this stands」
+// 「[Fable 5.2] in one, before it is painted: an approved screen brings its own.」
+function toTheEdge(host: HTMLElement): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    const placed = new ResizeObserver(() => {
+        const area = host.parentElement;
+        if (!area?.classList.contains('content-area')) return;
+        area.style.padding = '0';
+        placed.disconnect();
+    });
+    placed.observe(host);
+}
+
 export function createUsageElement(): Element {
     return {
         id: ELEMENT_ID,
@@ -624,9 +660,11 @@ export function createUsageElement(): Element {
         symbol: Usage,
         color: '#000000',
         renderContent: () => {
-            const body = document.createElement('div');
-            body.className = 'usage';
-            declareScroller(body);
+            const host = document.createElement('div');
+            host.className = 'usage-host';
+            declareScroller(host);
+            toTheEdge(host);
+            const body = usageIn(host);
             let ask = () => {};
             const post = <T>(path: string, said: unknown) =>
                 apiJson<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(said) });
@@ -642,11 +680,11 @@ export function createUsageElement(): Element {
                 each: each => gitHub('/api/usage/limit', { each }),
                 raise: async (project) => { await post('/api/sentry/raise', { project }); ask(); },
                 say: async (project, said) => { await post('/api/sentry/project', { project, ...said }); ask(); },
-            });
-            ask = followNode(body, { ...drawn, usage: (said) => { claude = said.claude; drawn.usage(said); } });
+            }, Date.now, host);
+            ask = followNode(host, { ...drawn, usage: (said) => { claude = said.claude; drawn.usage(said); } });
             standing = drawn;
             if (linked) { drawn.open(linked); linked = null; }
-            return body;
+            return host;
         },
     };
 }

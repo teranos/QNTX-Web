@@ -1,0 +1,56 @@
+/* The approved Usage screen's own styles, as they are in it. The element (usage-element.ts) and the screen read this one file. */
+/* "just make teranos/elements claude artifacts as valid ui" */
+:host,:root{color-scheme:dark;--page:#3a3a3a;--ground:#000;--isl:#0c0c0c;--ink:#fff;--soft:#bdbdbd;--edge:#8a8a8a;--hour:#808080;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+/* Nothing the page says of its own text comes in. */
+.usage{all:initial;-webkit-locale:"en";display:block;color-scheme:dark;padding:0 11px 40px;color:var(--ink);font:14px/1.35 var(--mono)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+button:focus-visible,label:focus-within{outline:1.5px solid var(--ink);outline-offset:-4px;border-radius:10px}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+h2{margin:26px 0 8px;padding:0 22px;font-size:14px;font-weight:400}
+h2:first-child{margin-top:0}
+.source{border:.5px solid var(--edge);border-radius:36px;background:var(--isl);overflow:hidden}
+.source + .source{margin-top:14px}
+[data-fold=more] > div{padding-top:14px}
+.row,.four,.why,.set{border-top:.5px solid var(--edge)}
+button.set{border-top:0}
+.fold{overflow:hidden}
+.head,.name,.one,button.set{transition:background .35s ease-out}
+.head:active,.name:active,.one:active,button.set:active{background:#2a2a2a;transition-duration:0s}
+.four button{transition:background .35s ease-out}
+.four button:active{transition-duration:0s}
+.name{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;padding:14px 22px 12px}
+.name span:nth-child(n+3){color:var(--soft)}
+.head{display:grid;grid-template-columns:11ch minmax(0,1fr) 5ch;gap:10px;align-items:center;width:100%;height:44px;padding:0 22px}
+.head svg{display:block;width:100%;height:24px}
+.hr{stroke:var(--hour);stroke-width:.75;vector-effect:non-scaling-stroke}
+.ln{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.off .head{color:var(--soft)}
+.why{padding:7px 0}
+.one{display:grid;grid-template-columns:minmax(0,1fr) 5ch;gap:10px;align-items:baseline;width:100%;padding:6px 22px;color:var(--soft);overflow-wrap:anywhere}
+.whole{margin:0;padding:0 22px 6px;font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:44px}
+.four > *{display:flex;align-items:center;justify-content:center}
+.four .a{grid-column:1;border-right:.5px solid var(--edge)}
+.four .bc{grid-column:2 / span 2}
+.four .d{grid-column:4;border-left:.5px solid var(--edge)}
+.sk{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.four button:active{background:#2c2c2c}
+.value{display:flex;align-items:center;gap:8px;height:44px;white-space:nowrap}
+.value input{padding:0;border:0;outline:0;background:none;text-align:right;font-size:16px;font-variant-numeric:tabular-nums}
+.source.line{border-radius:22px}
+button.more{display:block;width:100%;height:44px;text-align:center;color:#8f8f8f}
+.soft{color:var(--soft)}
+.row{position:relative}
+.row::before{content:"";position:absolute;inset:0;opacity:0;pointer-events:none;background:repeating-linear-gradient(135deg,#cc3a06 0 11px,#b02f04 11px 22px)}
+.row > *{position:relative}
+.hit{--soft:#fff;--edge:rgba(255,255,255,.6);--hour:rgba(255,255,255,.5);background:#c00d14}
+.hit::before{transition:opacity .35s ease-out}
+.hit:has(> .head[aria-expanded=true])::before{opacity:1}
+.held{--ink:#000;--soft:#000;--edge:rgba(0,0,0,.55);--hour:rgba(0,0,0,.4);background:#f5c400;color:#000}
+.hit button:active,.held button:active{background:rgba(0,0,0,.22)}
+.limit{display:flex;justify-content:space-between;gap:12px;padding:2px 22px 12px;color:var(--soft)}
+button.set{width:100%}
+.set{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 22px}

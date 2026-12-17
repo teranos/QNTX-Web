@@ -53,22 +53,22 @@ function pressed(over: Partial<UsagePresses> = {}) {
     document.body.appendChild(body);
     return { body, done, drawn: drawUsage(body, presses, now) };
 }
-const row = (body: HTMLElement, key: string) => [...body.querySelectorAll<HTMLElement>('.us-row')].find(el => el.dataset.row === key)!;
+const row = (body: HTMLElement, key: string) => [...body.querySelectorAll<HTMLElement>('.row')].find(el => el.dataset.row === key)!;
 const reads = (el: Element | null | undefined) => el?.textContent ?? '';
-const foldOf = (el: HTMLElement) => el.querySelector<HTMLElement>(':scope > .us-fold')!;
+const foldOf = (el: HTMLElement) => el.querySelector<HTMLElement>(':scope > .fold')!;
 
 describe('Tim: a repository and its ceiling', () => {
     test('only the one at its ceiling is red; it says what it is billed, of what, and when it is back', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude });
         const garden = row(body, 'abcd-nl/garden');
-        expect(garden.classList.contains('us-hit')).toBe(true);
-        expect(body.querySelectorAll('.us-hit').length).toBe(1);
-        expect([...garden.querySelectorAll('.us-limit span')].map(reads)).toEqual(['$3.49/$3.00', 'back in 3 days']);
-        expect([...row(body, 'abcd-nl/shed').querySelectorAll('.us-limit span')].map(reads)).toEqual(['$0.45/$3.00', 'this week']);
-        expect(reads(garden.querySelector('.us-give'))).toBe('+$0.50');
-        expect(reads(garden.querySelector('.us-pause'))).toBe('Pause');
-        expect(row(body, 'abcd-nl/shed').querySelector('.us-pause')).toBeNull();
+        expect(garden.classList.contains('hit')).toBe(true);
+        expect(body.querySelectorAll('.hit').length).toBe(1);
+        expect([...garden.querySelectorAll('.limit span')].map(reads)).toEqual(['$3.49/$3.00', 'back in 3 days']);
+        expect([...row(body, 'abcd-nl/shed').querySelectorAll('.limit span')].map(reads)).toEqual(['$0.45/$3.00', 'this week']);
+        expect(reads(garden.querySelector('.a'))).toBe('+$0.50');
+        expect(reads(garden.querySelector('.d'))).toBe('Pause');
+        expect(row(body, 'abcd-nl/shed').querySelector('.d')).toBeNull();
     });
 
     test('closed until pressed, one open at a time', async () => {
@@ -76,48 +76,48 @@ describe('Tim: a repository and its ceiling', () => {
         drawn.usage({ github: github(), claude });
         const garden = row(body, 'abcd-nl/garden'), shed = row(body, 'abcd-nl/shed');
         expect(foldOf(garden).inert).toBe(true);
-        garden.querySelector<HTMLElement>('.us-head')!.click();
+        garden.querySelector<HTMLElement>('.head')!.click();
         expect(foldOf(garden).inert).toBe(false);
-        expect(garden.classList.contains('us-open')).toBe(true);
-        shed.querySelector<HTMLElement>('.us-head')!.click();
+        expect(garden.querySelector('.head')!.getAttribute('aria-expanded')).toBe('true');
+        shed.querySelector<HTMLElement>('.head')!.click();
         expect(foldOf(garden).inert).toBe(true);
-        expect(garden.classList.contains('us-open')).toBe(false);
+        expect(garden.querySelector('.head')!.getAttribute('aria-expanded')).toBe('false');
         expect(foldOf(shed).inert).toBe(false);
     });
 
     test('paused it is yellow with no second Pause; given more it is like any other', async () => {
         const { body, done, drawn } = pressed();
         drawn.usage({ github: github(), claude });
-        row(body, 'abcd-nl/garden').querySelector<HTMLElement>('.us-pause')!.click();
+        row(body, 'abcd-nl/garden').querySelector<HTMLElement>('.d')!.click();
         await settled();
         expect(done).toEqual(['pause abcd-nl/garden']);
         drawn.usage({ github: github({ paused: true }), claude });
-        expect(row(body, 'abcd-nl/garden').classList.contains('us-held')).toBe(true);
-        expect(row(body, 'abcd-nl/garden').querySelector('.us-pause')).toBeNull();
+        expect(row(body, 'abcd-nl/garden').classList.contains('held')).toBe(true);
+        expect(row(body, 'abcd-nl/garden').querySelector('.d')).toBeNull();
 
-        row(body, 'abcd-nl/garden').querySelector<HTMLElement>('.us-give')!.click();
+        row(body, 'abcd-nl/garden').querySelector<HTMLElement>('.a')!.click();
         await settled();
         expect(done.at(-1)).toBe('give abcd-nl/garden');
         drawn.usage({ github: github({ ceiling: 3.5, hit: false }), claude });
         const garden = row(body, 'abcd-nl/garden');
-        expect(garden.className).toBe('us-row');
-        expect(reads(garden.querySelector('.us-limit span'))).toBe('$3.49/$3.50');
+        expect(garden.className).toBe('row');
+        expect(reads(garden.querySelector('.limit span'))).toBe('$3.49/$3.50');
     });
 
     test('what drives a repository is said by job, and the organization against its month', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude });
         const garden = row(body, 'abcd-nl/garden');
-        expect([...garden.querySelectorAll('.us-one')].map(one => [...one.children].map(reads))).toEqual([['build', '$1.88'], ['check', '$0.01']]);
-        expect([...garden.querySelectorAll('.us-whole')].map(reads)).toEqual(['10 jobs, up to 49 minutes each', '1 job, 2 minutes']);
-        expect([...body.querySelectorAll('.us-name')][0]!.textContent).toBe('abcd-nl$0.04 per day$3.98/$20.00lasts to 1 Jan');
-        expect([...body.querySelectorAll('.us-title')].map(reads)).toEqual(['GitHub', 'Sentry', 'Claude Code']);
+        expect([...garden.querySelectorAll('.one')].map(one => [...one.children].map(reads))).toEqual([['build', '$1.88'], ['check', '$0.01']]);
+        expect([...garden.querySelectorAll('.whole')].map(reads)).toEqual(['10 jobs, up to 49 minutes each', '1 job, 2 minutes']);
+        expect([...body.querySelectorAll('.name')][0]!.textContent).toBe('abcd-nl$0.04 per day$3.98/$20.00lasts to 1 Jan');
+        expect([...body.querySelectorAll('h2')].map(reads)).toEqual(['GitHub', 'Sentry', 'Claude Code']);
     });
 
     test('the ceiling of every repository is said where it stands', async () => {
         const { body, done, drawn } = pressed();
         drawn.usage({ github: github(), claude });
-        const input = body.querySelector<HTMLInputElement>('.us-set input')!;
+        const input = body.querySelector<HTMLInputElement>('.set input')!;
         expect(input.value).toBe('3.00');
         input.focus();
         input.value = '4.50';
@@ -130,11 +130,11 @@ describe('Tim: a repository and its ceiling', () => {
     test('who is billed nothing is behind show more, with its gross', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude });
-        const more = body.querySelector<HTMLElement>('.us-more')!;
+        const more = body.querySelector<HTMLElement>('[data-fold="more"]')!;
         expect(more.inert).toBe(true);
-        body.querySelector<HTMLElement>('.us-more-press')!.click();
+        body.querySelector<HTMLElement>('button.more')!.click();
         expect(more.inert).toBe(false);
-        expect(reads(body.querySelector('.us-more-press'))).toBe('show less');
+        expect(reads(body.querySelector('button.more'))).toBe('show less');
         expect(reads(more)).toBe('free-nl$0.00gross$469.31');
     });
 });
@@ -143,28 +143,28 @@ describe('Spike: what did not go as pressed', () => {
     test('a press the node did not do says why in its row, and can be pressed again', async () => {
         const { body, drawn } = pressed({ give: async () => { throw new Error('/api/usage/repo: HTTP 500'); } });
         drawn.usage({ github: github(), claude });
-        row(body, 'abcd-nl/garden').querySelector<HTMLElement>('.us-give')!.click();
-        expect(row(body, 'abcd-nl/garden').querySelector('.us-give')!.classList.contains('us-busy')).toBe(true);
+        row(body, 'abcd-nl/garden').querySelector<HTMLElement>('.a')!.click();
+        expect(row(body, 'abcd-nl/garden').querySelector('.a')!.classList.contains('busy')).toBe(true);
         await settled();
-        expect(reads(row(body, 'abcd-nl/garden').querySelector('.us-said'))).toBe('/api/usage/repo: HTTP 500');
-        expect(row(body, 'abcd-nl/garden').querySelector('.us-give')!.classList.contains('us-busy')).toBe(false);
+        expect(reads(row(body, 'abcd-nl/garden').querySelector('.said'))).toBe('/api/usage/repo: HTTP 500');
+        expect(row(body, 'abcd-nl/garden').querySelector('.a')!.classList.contains('busy')).toBe(false);
     });
 
     test('a workflow not switched is said on its repository', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github({ not_done: 'ci.yml of abcd-nl/garden was not switched off' }), claude });
-        expect(reads(row(body, 'abcd-nl/garden').querySelector('.us-said'))).toBe('ci.yml of abcd-nl/garden was not switched off');
+        expect(reads(row(body, 'abcd-nl/garden').querySelector('.said'))).toBe('ci.yml of abcd-nl/garden was not switched off');
     });
 
     test('a number being typed is not taken by what the node answers', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude });
-        const input = body.querySelector<HTMLInputElement>('.us-set input')!;
+        const input = body.querySelector<HTMLInputElement>('.set input')!;
         input.focus();
         input.value = '4';
         input.dispatchEvent(new Event('input'));
         drawn.usage({ github: github({ billed: 3.6 }), claude });
-        expect(body.querySelector<HTMLInputElement>('.us-set input')).toBe(input);
+        expect(body.querySelector<HTMLInputElement>('.set input')).toBe(input);
         expect(input.value).toBe('4');
     });
 
@@ -172,7 +172,7 @@ describe('Spike: what did not go as pressed', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude });
         drawn.unread('usage', '/api/usage: HTTP 503');
-        expect(reads(body.querySelector('.us-said'))).toBe('/api/usage: HTTP 503');
+        expect(reads(body.querySelector('.said'))).toBe('/api/usage: HTTP 503');
         expect(row(body, 'abcd-nl/garden')).toBeDefined();
     });
 
@@ -191,9 +191,9 @@ describe('Jenny: Sentry, and the links', () => {
         drawn.sentry(sentry());
         drawn.errors([kept('a', 1), kept('b', 7), kept('c', 3), kept('d', 2), kept('e', 5), kept('f', 4), kept('g', 0), kept('h', 9, 'app')]);
         const node = row(body, 'sentry node');
-        expect([...node.querySelectorAll('.us-why > .us-one span:first-child')].map(reads)).toEqual(['failed b', 'failed e', 'failed f', 'failed c', 'failed d']);
-        expect([...node.querySelectorAll('.us-why > .us-fold .us-one span:first-child')].map(reads)).toEqual(['failed a']);
-        const whole = reads(node.querySelector('.us-whole'));
+        expect([...node.querySelectorAll('.why > .one span:first-child')].map(reads)).toEqual(['failed b', 'failed e', 'failed f', 'failed c', 'failed d']);
+        expect([...node.querySelectorAll('.why > .fold .one span:first-child')].map(reads)).toEqual(['failed a']);
+        const whole = reads(node.querySelector('.whole'));
         expect(whole).toContain('the why of b');
         expect(whole).toContain('b was asked');
         expect(whole).toContain('today: 7 times');
@@ -204,7 +204,7 @@ describe('Jenny: Sentry, and the links', () => {
         const { body, done, drawn } = pressed();
         drawn.sentry(sentry());
         const of = () => row(body, 'sentry node');
-        of().querySelector<HTMLElement>('.us-give')!.click();
+        of().querySelector<HTMLElement>('.a')!.click();
         await settled();
         const input = of().querySelector<HTMLInputElement>('input')!;
         input.focus();
@@ -212,20 +212,20 @@ describe('Jenny: Sentry, and the links', () => {
         input.dispatchEvent(new Event('input'));
         input.blur();
         await settled();
-        of().querySelector<HTMLElement>('.us-pause')!.click();
+        of().querySelector<HTMLElement>('.d')!.click();
         await settled();
         expect(done).toEqual(['raise node', 'say node {"per_day":150}', 'say node {"paused":true}']);
         drawn.sentry(sentry({ paused: true, per_day: 110 }));
-        expect(reads(of().querySelector('.us-head .us-num'))).toBe('off');
-        expect(reads(of().querySelector('.us-pause'))).toBe('Resume');
-        expect(reads(of().querySelector('.us-value'))).toBe(' +10/day');
+        expect(reads(of().querySelector('.head .num'))).toBe('off');
+        expect(reads(of().querySelector('.d'))).toBe('Resume');
+        expect(reads(of().querySelector('.value'))).toBe(' +10/day');
     });
 
     test('a project whose day is full is red, as a repository at its ceiling is', () => {
         const { body, drawn } = pressed();
         drawn.sentry(sentry({ full: true, took: 103 }));
-        expect(row(body, 'sentry node').classList.contains('us-hit')).toBe(true);
-        expect([...row(body, 'sentry node').querySelectorAll('.us-limit span')].map(reads)).toEqual(['103/100', 'today']);
+        expect(row(body, 'sentry node').classList.contains('hit')).toBe(true);
+        expect([...row(body, 'sentry node').querySelectorAll('.limit span')].map(reads)).toEqual(['103/100', 'today']);
     });
 
     test('the links that open it', () => {

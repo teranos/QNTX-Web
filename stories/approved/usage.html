@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usage element</title>
+<meta name="claude:search" content="A full-screen phone mock of the Usage element in the QNTX app, which replaces the Sentry day element: GitHub with its orgs, then Sentry, then Claude Code, each drawn as the Dynamic Island opened up, white on black with thin lines, the one running out first on top. Each shows its two biggest consumers; one repo or project opens at a time: its last 24 hours, what drives it, and its presses last, giving more on the left and pausing on the right. Each repo has a ceiling a week; one that hits it is red, striped orange-red when open, yellow once paused, and plain again when given more.">
+<style>
+/* Layout: each source is the island opened up: slot 1 as two short lines left and right, its rows, and a fold-out that ends in slot 4. */
+:root{color-scheme:dark;--page:#3a3a3a;--ground:#000;--isl:#0c0c0c;--ink:#fff;--soft:#bdbdbd;--edge:#8a8a8a;--hour:#808080;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.35 var(--mono)}
+main{display:flex;justify-content:center;padding:24px 16px 40px}
+.screen{width:100%;max-width:393px;min-height:852px;background:var(--ground);border-radius:52px;padding:12px 11px 40px}
+.grab{width:42px;height:5px;margin:0 auto 22px;border-radius:3px;background:#8a8a8a}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+button:focus-visible,label:focus-within{outline:1.5px solid var(--ink);outline-offset:-4px;border-radius:10px}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+h2{margin:26px 0 8px;padding:0 22px;font-size:14px;font-weight:400}
+h2:first-child{margin-top:0}
+.source{border:.5px solid var(--edge);border-radius:36px;background:var(--isl);overflow:hidden}
+.source + .source{margin-top:14px}
+[data-fold=more] > div{padding-top:14px}
+.row,.four,.why,.set{border-top:.5px solid var(--edge)}
+button.set{border-top:0}
+.fold{overflow:hidden}
+.head,.name,.one,button.set{transition:background .35s ease-out}
+.head:active,.name:active,.one:active,button.set:active{background:#2a2a2a;transition-duration:0s}
+.four button{transition:background .35s ease-out}
+.four button:active{transition-duration:0s}
+.name{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;padding:14px 22px 12px}
+.name span:nth-child(n+3){color:var(--soft)}
+.head{display:grid;grid-template-columns:11ch minmax(0,1fr) 5ch;gap:10px;align-items:center;width:100%;height:44px;padding:0 22px}
+.head svg{display:block;width:100%;height:24px}
+.hr{stroke:var(--hour);stroke-width:.75;vector-effect:non-scaling-stroke}
+.ln{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.off .head{color:var(--soft)}
+.why{padding:7px 0}
+.one{display:grid;grid-template-columns:minmax(0,1fr) 5ch;gap:10px;align-items:baseline;width:100%;padding:6px 22px;color:var(--soft);overflow-wrap:anywhere}
+.whole{margin:0;padding:0 22px 6px;font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:44px}
+.four > *{display:flex;align-items:center;justify-content:center}
+.four .a{grid-column:1;border-right:.5px solid var(--edge)}
+.four .bc{grid-column:2 / span 2}
+.four .d{grid-column:4;border-left:.5px solid var(--edge)}
+.sk{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.four button:active{background:#2c2c2c}
+.value{display:flex;align-items:center;gap:8px;height:44px;white-space:nowrap}
+.value input{padding:0;border:0;outline:0;background:none;text-align:right;font-size:16px;font-variant-numeric:tabular-nums}
+.source.line{border-radius:22px}
+button.more{display:block;width:100%;height:44px;text-align:center;color:#8f8f8f}
+.soft{color:var(--soft)}
+.row{position:relative}
+.row::before{content:"";position:absolute;inset:0;opacity:0;pointer-events:none;background:repeating-linear-gradient(135deg,#cc3a06 0 11px,#b02f04 11px 22px)}
+.row > *{position:relative}
+.hit{--soft:#fff;--edge:rgba(255,255,255,.6);--hour:rgba(255,255,255,.5);background:#c00d14}
+.hit::before{transition:opacity .35s ease-out}
+.hit:has(> .head[aria-expanded=true])::before{opacity:1}
+.held{--ink:#000;--soft:#000;--edge:rgba(0,0,0,.55);--hour:rgba(0,0,0,.4);background:#f5c400;color:#000}
+.hit button:active,.held button:active{background:rgba(0,0,0,.22)}
+.limit{display:flex;justify-content:space-between;gap:12px;padding:2px 22px 12px;color:var(--soft)}
+button.set{width:100%}
+.set{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 22px}
+</style>
+</head>
+<body>
+<main><div class="screen"><div class="grab"></div><div id="usage"></div></div></main>
+<script>
+{
+  const NOW = Date.UTC(2026, 11, 17, 10, 57), DAY = 864e5, MONDAY = Date.UTC(2026, 11, 20, 23), none = Array(24).fill(0);
+  const $ = n => "$" + n.toFixed(2), sum = a => a.reduce((x, y) => x + y, 0);
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const github = { id: "abcd-nl", whole: Date.UTC(2027, 0, 1), used: 3.98, rows: [
+    { name: "grove", week: 3.49, hours: [0,0,0,0,0,0,0,0,0,0,37,213,0,88,132,60,0,0,0,0,0,4,84,190],
+      why: [["build", "$1.88", "10 jobs, up to 49 minutes each"], ["grove, as a tree a machine is put", "$1.60", "6 jobs, up to 61 minutes each"]] },
+    { name: "shelf", week: .45, hours: [0,0,0,0,0,0,0,0,0,0,0,38,70,0,0,0,0,0,0,0,0,0,5,0], why: [] },
+    { name: "q.abcd.nl", week: .04, hours: [0,0,0,0,0,0,0,0,0,0,0,0,4,3,0,0,0,0,0,0,0,0,0,0], why: [] } ] };
+  const sentry = { id: "sentry", whole: Date.UTC(2027, 0, 11), used: 1259, rows: [
+    { name: "qntx-go", hours: [0,0,0,1,3,0,0,0,1,0,1,1,1,7,3,1,0,0,1,0,4,1,0,0],
+      why: [["no installation of the App was found for orchard/ground", 602, "GitHub GET /repos/orchard/ground/installation answered 404: Not Found"],
+            ["no vault backs memory on this node", 118, "memory keep says the vault and the place in it"],
+            ["Resource not accessible by integration", 107, "CreateAReference: GitHub POST /repos/orchard/seedling/git/refs answered 403"],
+            ["no peer is called k", 60, "qntx"], ["K did not answer", 16, "qntx"]] },
+    { name: "qntx-app", hours: none, why: [] }, { name: "qntx-island", hours: none, why: [] } ] };
+  // What Claude Code says of the week, by the hour; it reset on Wednesday at 20:00.
+  const claude = { id: "claude", rows: [
+    { name: "All models", used: 9, hours: [0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,1,2,1], why: [] },
+    { name: "Fable", used: 9, hours: [0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,4,2], why: [] } ] };
+  let state = { row: "", why: "", all: "", more: false, paused: [], given: {}, each: 3, max: 20, cap: 100, mac: 3, longest: 15 };
+  const ceiling = r => state.each + (state.given[r.name] || 0);
+  const hit = r => "week" in r && r.week >= ceiling(r);
+  // red until it is answered; paused, yellow until its week resets; given more, like any other
+  const tone = r => !hit(r) ? "" : state.paused.includes(r.name) ? "held" : "hit";
+  const off = r => !("week" in r) && state.paused.includes(r.name);
+  const stopped = r => off(r) || hit(r);
+
+  const spark = (hours, most) => {
+    const x = i => (0.6 + i / 23 * 98.8).toFixed(2), y = v => (26.5 - v / most * 24).toFixed(2);
+    let out = hours.map((_, i) => `<line class="hr" x1="${x(i)}" x2="${x(i)}" y1="1" y2="27"/>`).join(""), run = [];
+    const end = () => { if (run.length > 1) out += `<polyline class="ln" points="${run.join(" ")}"/>`; run = []; };
+    hours.forEach((v, i) => { if (v || hours[i - 1] || hours[i + 1]) { run.push(x(i) + "," + y(v)); if (!v && !hours[i + 1]) end(); } else end(); });
+    end();
+    return `<svg viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label="Last 24 hours">${out}</svg>`;
+  };
+  const fold = (id, open, html) => `<div class="fold" data-fold="${id}" ${open ? "" : 'inert style="height:0"'}><div>${html}</div></div>`;
+  // A soft spring: quick off the mark, a hair past its end, and at rest.
+  const SPRING = (() => {
+    const z = .78, w = 11, wd = w * Math.sqrt(1 - z * z), at = t => 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t));
+    return "linear(" + Array.from({ length: 41 }, (_, i) => i === 40 ? "1" : at(i / 40 * .62).toFixed(4)).join(",") + ")";
+  })();
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const moveFold = (id, open) => document.querySelectorAll(`[data-fold="${CSS.escape(id)}"]`).forEach(el => {
+    const from = el.getBoundingClientRect().height;
+    el.getAnimations({ subtree: true }).forEach(a => a.cancel());
+    el.inert = !open;
+    el.style.height = open ? "auto" : "0";
+    const to = open ? el.getBoundingClientRect().height : 0;
+    if (still.matches || from === to) return;
+    el.animate({ height: [from + "px", to + "px"] }, { duration: open ? 560 : 380, easing: open ? SPRING : "cubic-bezier(.2,.8,.2,1)" });
+    if (!open) return;
+    el.querySelectorAll(":scope > div > .limit, :scope > div > .why > .one, :scope > div > .four > *, :scope > div > .set, :scope > div > .row, :scope > div > .source, :scope > div > .whole").forEach((one, i) =>
+      one.animate({ opacity: [0, 1], transform: ["translateY(-10px)", "none"] }, { duration: 340, delay: 60 + i * 45, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
+  });
+  const press = (says, does, of, slot, label) => `<button type="button" class="${slot}" data-do="${does}" data-of="${of}" aria-label="${label}">${says}</button>`;
+  const EDIT = '<svg class="sk" viewBox="0 0 18 18" aria-hidden="true"><path d="M3,15 l1,-4 l8.5,-8.5 l3,3 l-8.5,8.5 z M10.5,4.5 l3,3"/></svg>';
+  const value = (id, v, before, after, label, slot = "") => `<label class="value ${slot}">${before ? `<span>${before}</span>` : ""}<span><input id="${id}" inputmode="decimal" aria-label="${label}" value="${v}" style="width:${String(v).length + .2}ch">${after}</span></label>`;
+  const left = (used, max, perDay, whole) => {
+    if (used >= max) return `back in ${Math.floor((whole - NOW) / DAY)} days`;
+    const days = perDay > 0 ? (max - used) / perDay : Infinity;
+    return NOW + days * DAY < whole ? `${Math.floor(days)} days left` : "lasts to " + (new Date(whole).getUTCDate()) + " Jan";
+  };
+  const pause = r => press(off(r) ? "Resume" : "Pause", "pause", r.name, "d", off(r) ? "Resume sending to Sentry" : "Pause sending to Sentry");
+  const opened = (r, more, middle, last) => (r.why.length ? `<div class="why">` : "") + r.why.map((w, i) => { const k = r.name + "/" + i;
+      return `<button type="button" class="one" data-do="why" data-of="${k}" aria-expanded="${state.why === k}"><span>${esc(w[0])}</span><span class="num">${w[1]}</span></button>${fold(k, state.why === k, `<p class="whole">${esc(w[2])}</p>`)}`; }).join("") + (r.why.length ? "</div>" : "")
+    + `<div class="four">${more}${middle}${last}</div>`;
+  const block = (s, title, total, rate, says, each, open, sets) => {
+    const most = Math.max(...s.rows.flatMap(r => r.hours));
+    const first = r => stopped(r) || (s.rows.indexOf(r) < 2 && sum(r.hours) > 0);
+    const row = r => `<div class="row ${off(r) ? "off" : tone(r)}" data-row="${r.name}"><button type="button" class="head" data-do="row" data-of="${r.name}" aria-expanded="${state.row === r.name}"><span>${r.name}</span>${spark(r.hours, most)}<span class="num">${off(r) ? "off" : each(r)}</span></button>${open(r) ? fold(r.name, state.row === r.name, open(r)) : ""}</div>`;
+    return `<section class="source"><button type="button" class="name" data-do="all" data-of="${s.id}" aria-expanded="${state.all === s.id}"><span>${title}</span><span class="num">${rate}</span><span>${total}</span><span class="num">${says}</span></button>${sets ? fold(s.id, state.all === s.id, sets) : ""}
+      ${s.rows.filter(first).map(row).join("")}${s.rows.some(r => !first(r)) ? fold(s.id, state.all === s.id, s.rows.filter(r => !first(r)).map(row).join("")) : ""}</section>`;
+  };
+  const root = document.getElementById("usage");
+  const draw = () => {
+    const day = s => sum(s.rows.filter(r => !stopped(r)).map(r => sum(r.hours)));
+    const set = (says, v) => `<div class="set"><span>${says}</span>${v}</div>`;
+    root.innerHTML = `<h2>GitHub</h2>` +
+      block(github, "abcd-nl", `${$(github.used)}/${$(state.max)}`, `${$(day(github) * .006)} per day`, left(github.used, state.max, day(github) * .006, github.whole), r => $(r.week),
+        r => `<div class="limit"><span>${$(r.week)}/${$(ceiling(r))}</span><span class="num">${hit(r) ? `back in ${Math.floor((MONDAY - NOW) / DAY)} days` : "this week"}</span></div>` +
+          opened(r, press("+$0.50", "give", r.name, "a", "50 cents more this week"), "", tone(r) === "hit" ? press("Pause", "pause", r.name, "d", "Pause until Monday") : ""),
+        set("Max a month, $", value("max", state.max.toFixed(2), "", "", "Max a month in dollars")) + set("Each repo a week, $", value("each", state.each.toFixed(2), "", "", "Each repo a week in dollars")) + set("Mac runs a day", value("mac", state.mac, "", "", "Mac runs a day, each private repo")) + set("Longest job", value("longest", state.longest, "", "&nbsp;min", "Longest job in minutes, private repos"))) +
+      fold("more", state.more, [["orchard", "$100.00"], ["Meadow-Institute", "$200.00"]].map(o => `<section class="source line"><button type="button" class="set" data-do="all" data-of="${o[0]}" aria-expanded="${state.all === o[0]}"><span>${o[0]}</span><span class="num">$0.00</span></button>${fold(o[0], state.all === o[0], `<div class="set soft"><span>gross</span><span class="num">${o[1]}</span></div>`)}</section>`).join("")) + `<button type="button" class="more" data-do="more" data-of="github">${state.more ? "show less" : "show more"}</button>` +
+      `<h2>Sentry</h2>` +
+      block(sentry, "Errors", `${sentry.used}/2000`, `${day(sentry)} per day`, left(sentry.used, 2000, day(sentry), sentry.whole), r => sum(r.hours),
+        r => opened(r, press("+10", "ten", r.name, "a", "10 more today"), value("cap", state.cap, EDIT, "/day", "Cap a day", "bc"), pause(r)), "") +
+      `<h2>Claude Code</h2>` +
+      block(claude, "Week", "9/100%", "14% per day", "lasts to Wed", r => r.used + "%", () => "", "");
+  };
+  root.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-do]"); if (!b) return;
+    const { do: does, of } = b.dataset;
+    const flip = (key, id) => {
+      const was = state[key]; state[key] = was === id ? "" : id;
+      if (was) moveFold(was, false);
+      if (state[key]) moveFold(id, true);
+      root.querySelectorAll(`[data-do="${does}"]`).forEach(x => x.setAttribute("aria-expanded", String(x.dataset.of === state[key])));
+    };
+    if (does === "row" || does === "why" || does === "all") return flip(does, of);
+    if (does === "more") { state.more = !state.more; b.textContent = state.more ? "show less" : "show more"; return moveFold("more", state.more); }
+    if (does === "pause") state.paused = state.paused.includes(of) ? state.paused.filter(x => x !== of) : [...state.paused, of];
+    const was = root.querySelector(`[data-row="${CSS.escape(of)}"]`), from = was && [getComputedStyle(was).backgroundColor, getComputedStyle(was, "::before").opacity];
+    if (does === "give") { state.given = { ...state.given, [of]: (state.given[of] || 0) + .5 }; state.paused = state.paused.filter(x => x !== of); }
+    if (does === "ten") state.cap += 10;
+    draw();
+    const now = root.querySelector(`[data-row="${CSS.escape(of)}"]`);
+    if (from && now && !still.matches) {
+      now.animate({ backgroundColor: [from[0], getComputedStyle(now).backgroundColor] }, { duration: 520, easing: "ease-out" });
+      now.animate({ opacity: [from[1], getComputedStyle(now, "::before").opacity] }, { duration: 520, easing: "ease-out", pseudoElement: "::before" });
+    }
+    (root.querySelector(`[data-do="${does}"][data-of="${of}"]`) || now?.querySelector(".head"))?.focus({ preventScroll: true });
+  });
+  root.addEventListener("change", ev => {
+    const n = Number(ev.target.value);
+    if (ev.target.id in state && ev.target.value.trim() !== "" && n >= 0) state[ev.target.id] = n;
+    draw();
+  });
+  const hot = window.claude?.hot;
+  hot?.snapshot?.(() => state);
+  const start = d => { if (d && typeof d.row === "string") state = { ...state, ...d }; draw(); };
+  if (hot?.ready) hot.ready(start); else start(hot?.data);
+}
+</script>
+</body>
+</html>

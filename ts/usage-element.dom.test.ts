@@ -192,7 +192,7 @@ describe('Jenny: Sentry, and the links', () => {
         drawn.errors([kept('a', 1), kept('b', 7), kept('c', 3), kept('d', 2), kept('e', 5), kept('f', 4), kept('g', 0), kept('h', 9, 'app')]);
         const node = row(body, 'sentry node');
         expect([...node.querySelectorAll('.us-why > .us-one span:first-child')].map(reads)).toEqual(['failed b', 'failed e', 'failed f', 'failed c', 'failed d']);
-        expect(reads(node.querySelector('.us-why > .us-fold .us-one span'))).toBe('failed a');
+        expect([...node.querySelectorAll('.us-why > .us-fold .us-one span:first-child')].map(reads)).toEqual(['failed a']);
         const whole = reads(node.querySelector('.us-whole'));
         expect(whole).toContain('the why of b');
         expect(whole).toContain('b was asked');

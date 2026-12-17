@@ -9,7 +9,7 @@
  */
 
 import { describe, test, expect } from 'bun:test';
-import { asksInTurn, drawUsage, firingOf, lasts, usageIn, usageLinkIn, needs, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
+import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
 import type { Kept } from './sacred-error-element';
 
 const settled = () => new Promise(resolve => setTimeout(resolve, 20));
@@ -52,7 +52,7 @@ function pressed(over: Partial<UsagePresses> = {}) {
     };
     const body = document.createElement('div');
     document.body.appendChild(body);
-    return { body, done, presses, drawn: drawUsage(body, presses, now) };
+    return { body, done, drawn: drawUsage(body, presses, now) };
 }
 const row = (body: HTMLElement, key: string) => [...body.querySelectorAll<HTMLElement>('.row')].find(el => el.dataset.row === key)!;
 const reads = (el: Element | null | undefined) => el?.textContent ?? '';
@@ -217,14 +217,11 @@ describe('Spike: what did not go as pressed', () => {
         expect(answers.length).toBe(2);
     });
     test('what is typed in a field of it is no shortcut of the page', () => {
-        const host = document.createElement('div');
-        document.body.appendChild(host);
-        const body = usageIn(host);
-        const drawn = drawUsage(body, pressed().presses, now, host);
+        const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude });
         const heard: string[] = [];
-        body.getRootNode().addEventListener('keydown', (e) => { heard.push((e as KeyboardEvent).key); });
-        const type = (key: string, on: Element) => on.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, composed: true }), { key }));
+        body.addEventListener('keydown', (e) => { heard.push((e as KeyboardEvent).key); });
+        const type = (key: string, on: Element) => on.dispatchEvent(new (window as unknown as typeof globalThis).KeyboardEvent('keydown', { key, bubbles: true }));
         for (const key of [' ', 'Tab', '4', 'Escape']) type(key, body.querySelector('input')!);
         type('j', body.querySelector('button')!);
         expect(heard).toEqual(['Escape', 'j']);

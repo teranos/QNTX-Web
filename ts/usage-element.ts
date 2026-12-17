@@ -326,7 +326,11 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         const fits = () => { input.style.width = `${input.value.length + 0.2}ch`; };
         fits();
         input.addEventListener('input', () => { typing.set(id, input.value); fits(); });
-        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') input.blur();
+            // 「[Fable 5.2] Outside Usage's own root a field in it is not seen to be one: what is typed here is no shortcut of the page.」
+            if (e.key !== 'Escape') e.stopPropagation();
+        });
         input.addEventListener('blur', () => {
             if (!typing.has(id)) return;
             typing.delete(id);
@@ -671,8 +675,6 @@ export function usageIn(host: HTMLElement): HTMLElement {
     const body = document.createElement('div');
     body.className = 'usage';
     root.append(style, body);
-    // 「[Fable 5.2] Outside this root a field in it is not seen to be one: what is typed there is no shortcut of the page.」
-    body.addEventListener('keydown', (e) => { if ((e.target as HTMLElement).tagName === 'INPUT' && e.key !== 'Escape') e.stopPropagation(); });
     return body;
 }
 

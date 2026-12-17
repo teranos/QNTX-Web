@@ -24,7 +24,7 @@ import { createMailElement, needs as mailNeeds } from './mail-element.ts';
 import { createApprovalsElement, needs as approvalsNeeds } from './approvals-element.ts';
 import { createGroundElement, needs as groundNeeds } from './ground-element.ts';
 import { createSacredErrorElement, needs as sacredErrorNeeds } from './sacred-error-element.ts';
-import { createSentryDayElement, needs as sentryDayNeeds } from './sentry-day-element.ts';
+import { createUsageElement, needs as usageNeeds } from './usage-element.ts';
 import { restAgentsInSidebar, needs as agentsNeeds, ELEMENT_ID as AGENTS_ID } from './agents-element.ts';
 import { restRoomsInSidebar, needs as roomsNeeds, LEVEL_ID as ROOMS_ID } from './rooms-element.ts';
 import { Agent, Room } from './sym';
@@ -84,8 +84,8 @@ export async function registerDefaultElements(hasCanvas: boolean = true): Promis
         { needs: groundNeeds, create: createGroundElement },
         // 「[Opus 5.5] ✕ — Sacred Error: what failed, each one whole; Ground's bottom opens it」
         { needs: sacredErrorNeeds, create: createSacredErrorElement },
-        // "an element for it in Web": ⚑ — Sentry day, each project's day and +10 of one full; the island's link opens it
-        { needs: sentryDayNeeds, create: createSentryDayElement },
+        // "so i have good control over where i allocate spend to, given a week.": ⚑ — Usage, GitHub by repository against its ceiling, Sentry and Claude Code; the island's link opens it
+        { needs: usageNeeds, create: createUsageElement },
         // Pulse Panel Element — scheduled jobs dashboard
         { needs: pulseNeeds, create: createPulseElement },
         // Plugin Panel Element — panel manifestation

@@ -16,8 +16,8 @@
     "css/pulse-panel.css",
     "css/pulse-scheduling.css",
     "css/sacred-error.css",
-    "css/sentry-day.css",
     "css/type-definition-window.css",
+    "css/usage.css",
     "css/window.css"
   ]
 }

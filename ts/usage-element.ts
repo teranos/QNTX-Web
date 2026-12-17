@@ -305,8 +305,16 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         does().catch((err: unknown) => {
             log.warn(SEG.UI, '[Usage] a press was not done', err);
             refused.set(key, err instanceof Error ? err.message : String(err));
-        }).finally(() => { busy.delete(key); draw(); });
+        }).finally(() => {
+            busy.delete(key);
+            const next = waiting.get(key);
+            waiting.delete(key);
+            if (next) carry(key, next); else draw();
+        });
     };
+    // 「[Fable 5.2] A number said while a press is carried out is carried out after it, and not lost.」
+    const waiting = new Map<string, () => Promise<void>>();
+    const edit = (key: string, does: () => Promise<void>) => { if (busy.has(key)) waiting.set(key, does); else carry(key, does); };
     const press = (className: string, said: string, label: string, key: string, does: () => Promise<void>): HTMLButtonElement => {
         const el = button(className, '', false, () => carry(key, does));
         el.textContent = said;
@@ -410,7 +418,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
             four.appendChild(press('a', `+${dollars(github.gives)}`, `${dollars(github.gives)} more this week for ${one.name}`, one.repo, () => presses.give(one.repo)));
             const given = one.ceiling - one.each;
             const own = value(one.repo, one.each.toFixed(2), [pen()], given > 0 ? ` +${given.toFixed(2)}/week` : '/week', `${one.name} a week in dollars`,
-                n => carry(one.repo, () => presses.own(one.repo, n)));
+                n => edit(one.repo, () => presses.own(one.repo, n)));
             own.classList.add('bc');
             // "i want the pause to be there as well"
             four.append(own, press('d', one.paused ? 'Resume' : 'Pause', one.paused ? `Let ${one.name} run again` : `Pause ${one.name} until Monday`, one.repo,
@@ -436,7 +444,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         for (const owner of bills) {
             const sets: Node[] = [];
             if (owner.max !== null) sets.push(set('Max a month, $', make('span', 'num', owner.max.toFixed(2))));
-            sets.push(set('Each repo a week, $', value('each', github.each.toFixed(2), [], '', 'Each repo a week in dollars', n => carry('each', () => presses.each(n)))));
+            sets.push(set('Each repo a week, $', value('each', github.each.toFixed(2), [], '', 'Each repo a week in dollars', n => edit('each', () => presses.each(n)))));
             const said = refused.get('each');
             if (said) sets.push(line(said));
             drawn.push(source(owner.name, [
@@ -502,7 +510,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
                 const four = make('div', 'four');
                 const raised = one.per_day - one.cap;
                 const cap = value(key, String(one.cap), [pen()], raised > 0 ? ` +${raised}/day` : '/day', `${one.project} cap a day`,
-                    n => carry(key, () => presses.say(one.project, { per_day: Math.round(n) })));
+                    n => edit(key, () => presses.say(one.project, { per_day: Math.round(n) })));
                 cap.classList.add('bc');
                 four.append(
                     press('a', `+${raisedBy}`, `${raisedBy} more today for ${one.project}`, key, () => presses.raise(one.project)),
@@ -577,7 +585,9 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         if (focused) {
             [...body.querySelectorAll<HTMLElement>('button, input')].find(el => (el.dataset.focus ?? el.dataset.opens) === focused)?.focus({ preventScroll: true });
         }
-        if (scrollTo) {
+        // 「[Fable 5.2] Put away, there is nowhere to go to yet: it is done once this stands in its window.」
+        if (scrollTo && !body.isConnected) drawn = '';
+        else if (scrollTo) {
             const row = [...body.querySelectorAll<HTMLElement>('.row')].find(el => el.dataset.row === scrollTo);
             if (row) {
                 scrollTo = '';
@@ -595,7 +605,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         sentry: (said) => { sentry = said; unread.sentry = ''; draw(); },
         errors: (said) => { rows = said; unread.errors = ''; draw(); },
         unread: (what, said) => { unread[what] = said; draw(); },
-        open: (link) => { if (link.repo) { open.row = link.repo; scrollTo = link.repo; draw(); } },
+        open: (link) => { if (link.repo) { open.row = link.repo; scrollTo = link.repo; drawn = ''; draw(); } },
     };
 }
 
@@ -736,6 +746,7 @@ export function createUsageElement(): Element {
 
 /** Opens the Usage element, on what a link names. */
 export function openUsageElement(link: UsageLink = {}): void {
-    if (standing) standing.open(link); else linked = link;
+    if (!standing) linked = link;
     openElement(ELEMENT_ID);
+    if (!linked) standing?.open(link);
 }

@@ -216,6 +216,21 @@ describe('Spike: what did not go as pressed', () => {
         expect(shown).toEqual(['yellow', 'yellow, as it is']);
         expect(answers.length).toBe(2);
     });
+    test('a number said while a press is carried out is carried out after it', async () => {
+        let answer = () => {};
+        const { body, done, drawn } = pressed({ give: () => new Promise<void>((resolve) => { answer = resolve; }) });
+        drawn.usage({ github: github(), claude });
+        row(body, 'abcd-nl/garden').querySelector<HTMLElement>('.a')!.click();
+        const own = row(body, 'abcd-nl/garden').querySelector<HTMLInputElement>('.bc input')!;
+        own.value = '4.50';
+        own.dispatchEvent(new Event('input'));
+        own.dispatchEvent(new Event('blur'));
+        await settled();
+        expect(done).toEqual([]);
+        answer();
+        await settled();
+        expect(done).toEqual(['own abcd-nl/garden 4.5']);
+    });
     test('what is typed in a field of it is no shortcut of the page', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude });
@@ -310,6 +325,24 @@ describe('Jenny: Sentry, and the links', () => {
             expect(foldOf(pond).inert).toBe(false);
             expect(pond.parentElement!.closest<HTMLElement>('.fold')!.inert).toBe(false);
         }
+    });
+    test('the same link again opens it again, and one followed while it was put away is gone to once it is back', async () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude });
+        drawn.open({ repo: 'abcd-nl/garden' });
+        row(body, 'abcd-nl/garden').querySelector<HTMLElement>('.head')!.click();
+        expect(foldOf(row(body, 'abcd-nl/garden')).inert).toBe(true);
+        await new Promise(resolve => setTimeout(resolve, 600));
+        drawn.open({ repo: 'abcd-nl/garden' });
+        expect(foldOf(row(body, 'abcd-nl/garden')).inert).toBe(false);
+
+        body.remove();
+        drawn.open({ repo: 'abcd-nl/pond' });
+        const around = () => row(body, 'abcd-nl/pond').parentElement!.closest<HTMLElement>('.fold')!;
+        expect(around().inert).toBe(true);
+        document.body.appendChild(body);
+        drawn.usage({ github: github(), claude });
+        expect(around().inert).toBe(false);
     });
     test('a link that does not read is passed over', () => {
         expect(usageLinkIn(['qntx://usage/%', 'qntx://usage/abcd-nl/garden'])).toEqual({ repo: 'abcd-nl/garden' });

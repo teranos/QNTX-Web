@@ -2,7 +2,7 @@
  * "we hit one of those ceilings, it becoems a live activity, i open the element we work on now, the ceiling hit item is clear because only it will have visual language that indicates its hit"
  * "when you press pause, it stays yellow until its limit reset. and when i press +0.50, that project limit for that week becomes 3.50, and it becomes the normal operational color"
  *
- * 「[Fable 5.2] Personas:」
+ * 「[] Personas:」
  * 「[Fable 5.2] - Tim: Happy path — a repository at its ceiling is red, paused it is yellow, given more it is plain」
  * 「[Fable 5.2] - Spike: Edge cases — a press not done, a number typed while the node answers, nothing read yet」
  * 「[Fable 5.2] - Jenny: Complex scenarios — Sentry's errors whole, its levers, and the links that open the element」

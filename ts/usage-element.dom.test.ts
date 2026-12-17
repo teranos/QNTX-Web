@@ -46,6 +46,7 @@ function pressed(over: Partial<UsagePresses> = {}) {
         pause: async (repo, paused) => { done.push(`${paused ? 'pause' : 'resume'} ${repo}`); },
         own: async (repo, n) => { done.push(`own ${repo} ${n}`); },
         each: async (n) => { done.push(`each ${n}`); },
+        max: async (owner, n) => { done.push(`max ${owner} ${n}`); },
         raise: async (project) => { done.push(`raise ${project}`); },
         say: async (project, said) => { done.push(`say ${project} ${JSON.stringify(said)}`); },
         ...over,
@@ -146,7 +147,7 @@ describe('Tim: a repository and its ceiling', () => {
     test('the ceiling of every repository is said where it stands', async () => {
         const { body, done, drawn } = pressed();
         drawn.usage({ github: github(), claude });
-        const input = body.querySelector<HTMLInputElement>('.set input')!;
+        const input = body.querySelectorAll<HTMLInputElement>('.set input')[1]!;
         expect(input.value).toBe('3.00');
         input.focus();
         input.value = '4.50';
@@ -154,6 +155,21 @@ describe('Tim: a repository and its ceiling', () => {
         input.blur();
         await settled();
         expect(done).toEqual(['each 4.5']);
+    });
+
+    // "The $20.00 is shown, but you can't change it there. lame"
+    test('the max a month of an organization is said where it stands', async () => {
+        const { body, done, drawn } = pressed();
+        drawn.usage({ github: github(), claude });
+        const input = body.querySelector<HTMLInputElement>('.set input')!;
+        expect(input.getAttribute('aria-label')).toBe('Max a month in dollars');
+        expect(input.value).toBe('20.00');
+        input.focus();
+        input.value = '25';
+        input.dispatchEvent(new Event('input'));
+        input.blur();
+        await settled();
+        expect(done).toEqual(['max abcd-nl 25']);
     });
 
     test('who is billed nothing is behind show more, with its gross', () => {

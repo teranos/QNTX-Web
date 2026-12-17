@@ -114,6 +114,11 @@ Given(/^I am ROOT on the mock, on a (phone|desktop)$/, async ({ page }, screen: 
         github = gitHub({ each, ceiling, hit, paused }, hit || paused ? 0.72 : 5.57);
         return route.fulfill({ json: github });
     });
+    await page.route('**/api/usage/limit', (route) => {
+        const said = route.request().postDataJSON() as { owner?: string; max?: number };
+        github = { ...github, owners: github.owners.map(one => one.name === said.owner ? { ...one, max: said.max ?? one.max } : one) };
+        return route.fulfill({ json: github });
+    });
     await page.goto('/__mock__/as/ROOT');
     await expect(page.locator('#who-picture')).toBeAttached();
 });
@@ -159,6 +164,24 @@ When(/^I say it may have \$(.+) a week$/, async ({ page }, dollars: string) => {
         await own.fill(dollars);
         await own.press('Tab');
     }
+});
+When(/^I open (\S+)$/, ({ page }, owner: string) => pressBoth(page, `button.name:has-text("${owner}")`));
+When(/^I say (\S+) may have \$(.+) a month$/, async ({ page }, owner: string, dollars: string) => {
+    for (const [on, where] of [[page, '.usage'], [approvedOf.get(page)!, '#usage']] as const) {
+        const most = on.locator(`${where} .source:has(button.name:has-text("${owner}")) .set input`).first();
+        await most.fill(dollars);
+        await most.press('Tab');
+    }
+});
+// 「[Opus 5.5] Mac runs a day and Longest job stand under it on the approved screen and are not yet in Usage: what is」
+// 「[Opus 5.5] compared there is the month's max, and what the organization says of it.」
+Then(/^its month's max says (.+), as approved$/, async ({ page }, dollars: string) => {
+    const said = async (on: Page, where: string) => {
+        const source = on.locator(`${where} .source`).first();
+        await expect(source.locator('.set input').first()).toHaveValue(dollars);
+        return [await source.locator('button.name').textContent(), await source.locator('.set').first().locator('span').first().textContent()];
+    };
+    expect(await said(page, '.usage')).toEqual(await said(approvedOf.get(page)!, '#usage'));
 });
 When('I open what is billed nothing', ({ page }) => pressBoth(page, 'button.more'));
 When('I open the Sentry project that errors', ({ page }) => pressBoth(page, '.source:has(.name:has-text("Errors")) button.head'));

@@ -116,7 +116,7 @@ Given(/^I am ROOT on the mock, on a (phone|desktop)$/, async ({ page }, screen: 
     });
     await page.route('**/api/usage/limit', (route) => {
         const said = route.request().postDataJSON() as { owner?: string; max?: number };
-        github = { ...github, owners: github.owners.map(one => one.name === said.owner ? { ...one, max: said.max ?? one.max } : one) };
+        github = { ...github, owners: github.owners.map(one => one.name === said.owner && one.max !== null && said.max !== undefined ? { ...one, max: said.max } : one) };
         return route.fulfill({ json: github });
     });
     await page.goto('/__mock__/as/ROOT');

@@ -57,6 +57,8 @@ export interface Kept {
     // "With rows of most frequently firing errors"
     // 「[Opus 5.5] How often it fired on the UTC day the node read it (QNTX errors_kept_days); a node before it says none.」
     today?: number;
+    // 「[Fable 5.2] The Sentry project it goes to (QNTX projectOf); a node before it says none.」
+    project?: string;
     error: Record<string, unknown>;
 }
 

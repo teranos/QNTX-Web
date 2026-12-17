@@ -1,0 +1,658 @@
+/**
+ * 「[Fable 5.2] Usage element — what GitHub bills each repository against its ceiling a week, what Sentry took, and」
+ * 「[Fable 5.2] what Claude Code says of its week. The three are never added together.」
+ */
+
+// "did i mention like a ceiling per repo that is there by default? like 3.00 per week ?"
+// "the scenario is: we hit one of those ceilings, it becoems a live activity, i open the element we work on now, the ceiling hit item is clear because only it will have visual language that indicates its hit, so its redder."
+// "when you open it it comes a more orangeish red with diagonal lines, and when you press pause, it stays yellow until its limit reset."
+// "and when i press +0.50, that project limit for that week becomes 3.50, and it becomes the normal operational color and when it's ceiling hit's again, the story starts over"
+// "so i have good control over where i allocate spend to, given a week."
+
+import type { Element } from '@teranos/elements';
+import { declareScroller } from '@teranos/elements';
+import type { SacredError } from 'sacred-error';
+import { openElement } from './sidebar.ts';
+import { apiJson } from './client/http';
+import { log, SEG } from './logger';
+import { Usage } from './sym';
+import { chainOf } from './components/sacred';
+import type { Kept } from './sacred-error-element';
+
+export const ELEMENT_ID = 'usage-element';
+
+// 「[Fable 5.2] The links that open here: the island's of today, <scheme>://sentry-day (QNTX server/phones_sentry.go」
+// 「[Fable 5.2] sentryDayLink), and qntx://usage, with owner/name after it for one repository.」
+const SENTRY_DAY_LINK = 'qntx://sentry-day';
+const USAGE_LINK = 'qntx://usage';
+
+// 「[Fable 5.2] How many errors a project shows, the most fired today first, and how many its "show more" does.」
+const ERRORS_FIRST = 5;
+const ERRORS_SHOWN = 25;
+// 「[Fable 5.2] How many rows a source shows before its name is pressed.」
+const ROWS_FIRST = 2;
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+/** 「[Fable 5.2] One repository, as GET /api/usage says it (QNTX server/usage.go usageRepo).」 */
+export interface RepoUsage {
+    repo: string;
+    name: string;
+    billed: number;
+    ceiling: number;
+    hit: boolean;
+    paused: boolean;
+    hours: number[];
+    per_day: number;
+    jobs: { name: string; billed: number; runs: number; longest: number }[];
+    not_done?: string;
+}
+
+export interface OwnerUsage {
+    name: string;
+    billed: number;
+    gross: number;
+    max: number | null;
+    per_day: number;
+    until: string;
+    why?: string;
+    repos: RepoUsage[];
+}
+
+export interface GitHubUsage {
+    owners: OwnerUsage[];
+    each: number;
+    gives: number;
+    until: string;
+    why?: string;
+}
+
+export interface ClaudeUsage {
+    windows: { name: string; used: number; per_day: number; until: string; hours: number[] }[];
+    why?: string;
+}
+
+export interface UsageRead {
+    github: GitHubUsage;
+    claude: ClaudeUsage;
+}
+
+/** 「[Fable 5.2] What Sentry took, as GET /api/usage/sentry says it.」 */
+export interface SentryUsage {
+    took: number;
+    of: number;
+    until: string;
+    raised_by: number;
+    why?: string;
+    projects: { project: string; took: number; per_day: number; cap: number; full: boolean; paused: boolean; hours: number[]; why?: string }[];
+}
+
+/** 「[Fable 5.2] The presses, each settled once the node did it; what it did not do is thrown.」 */
+export interface UsagePresses {
+    give(repo: string): Promise<void>;
+    pause(repo: string): Promise<void>;
+    each(dollars: number): Promise<void>;
+    raise(project: string): Promise<void>;
+    say(project: string, said: { paused?: boolean; per_day?: number }): Promise<void>;
+}
+
+export interface UsageDrawn {
+    usage(read: UsageRead): void;
+    sentry(read: SentryUsage): void;
+    errors(rows: Kept[]): void;
+    /** 「[Fable 5.2] What was not read, and why; what was read before stands under it.」 */
+    unread(what: 'usage' | 'sentry' | 'errors', why: string): void;
+    open(link: UsageLink): void;
+}
+
+function text(value: unknown): string {
+    return typeof value === 'string' ? value : '';
+}
+
+/** 「[Fable 5.2] The whole of an error: its call chain as sacred-error says it, then what the node counted of it.」 */
+export function detailOf(row: Kept): string {
+    const e = row.error;
+    const context = (e.context ?? {}) as Record<string, unknown>;
+    const error = {
+        ...e,
+        id: text(e.id) || row.key,
+        severity: text(e.severity) || 'error',
+        title: text(e.title),
+        why: text(e.why),
+        context: { surface: text(context.surface), region: text(context.region) },
+    } as unknown as SacredError;
+    return [
+        chainOf(error),
+        `source: ${text(e.source)}`,
+        `seen:  ${row.count.toLocaleString('en')} times, first ${row.first_seen}, last ${row.last_seen}`,
+        `today: ${(row.today ?? 0).toLocaleString('en')} times`,
+    ].join('\n');
+}
+
+/** 「[Fable 5.2] The errors of one project that fired today, the most fired first.」 */
+export function firingOf(project: string, rows: Kept[]): Kept[] {
+    return rows.filter(row => row.project === project && (row.today ?? 0) > 0)
+        .sort((a, b) => (b.today ?? 0) - (a.today ?? 0) || b.count - a.count)
+        .slice(0, ERRORS_SHOWN);
+}
+
+const dollars = (n: number) => `$${n.toFixed(2)}`;
+const total = (hours: number[]) => hours.reduce((a, b) => a + b, 0);
+
+// "Could be tomorrow, tonight, in two weeks"
+function span(ms: number): string {
+    const [n, unit] = ms >= DAY ? [Math.floor(ms / DAY), 'day'] : [Math.max(Math.floor(ms / HOUR), 0), 'hour'];
+    return `${n} ${unit}${n === 1 ? '' : 's'}`;
+}
+
+/** 「[Fable 5.2] How long what is left lasts at this rate, against when it is whole again.」 */
+export function lasts(used: number, most: number, perDay: number, until: string, now: number): string {
+    const whole = Date.parse(until);
+    if (Number.isNaN(whole)) return '';
+    if (used >= most) return `back in ${span(whole - now)}`;
+    const left = perDay > 0 ? (most - used) / perDay * DAY : Infinity;
+    if (now + left < whole) return `${span(left)} left`;
+    const on = new Date(whole);
+    return `lasts to ${whole - now <= 7 * DAY
+        ? on.toLocaleDateString('en-GB', { weekday: 'short' })
+        : on.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
+}
+
+function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, said = ''): HTMLElementTagNameMap[K] {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (said) el.textContent = said;
+    return el;
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
+function svg(tag: string, attributes: Record<string, string>): SVGElement {
+    const el = document.createElementNS(SVG, tag) as SVGElement;
+    for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
+    return el;
+}
+
+/** 「[Fable 5.2] The last hours as a line, each hour marked; an hour with nothing beside it draws none.」 */
+function spark(hours: number[], most: number): SVGElement {
+    const drawn = svg('svg', { viewBox: '0 0 100 28', preserveAspectRatio: 'none', role: 'img', 'aria-label': 'Last 24 hours' });
+    const x = (i: number) => (0.6 + i / Math.max(hours.length - 1, 1) * 98.8).toFixed(2);
+    const y = (v: number) => (26.5 - v / (most || 1) * 24).toFixed(2);
+    hours.forEach((_, i) => drawn.appendChild(svg('line', { class: 'us-hour', x1: x(i), x2: x(i), y1: '1', y2: '27' })));
+    let run: string[] = [];
+    const end = () => {
+        if (run.length > 1) drawn.appendChild(svg('polyline', { class: 'us-drawn', points: run.join(' ') }));
+        run = [];
+    };
+    hours.forEach((v, i) => {
+        if (!v && !hours[i - 1] && !hours[i + 1]) { end(); return; }
+        run.push(`${x(i)},${y(v)}`);
+        if (!v && !hours[i + 1]) end();
+    });
+    end();
+    return drawn;
+}
+
+function pen(): SVGElement {
+    const drawn = svg('svg', { class: 'us-pen', viewBox: '0 0 18 18', 'aria-hidden': 'true' });
+    drawn.appendChild(svg('path', { d: 'M3,15 l1,-4 l8.5,-8.5 l3,3 l-8.5,8.5 z M10.5,4.5 l3,3' }));
+    return drawn;
+}
+
+// "can you make the fold out feel satisfying?"
+// 「[Fable 5.2] A soft spring: quick off the mark, a hair past its end, and at rest.」
+const SPRING = (() => {
+    const z = 0.78, w = 11, wd = w * Math.sqrt(1 - z * z);
+    const at = (t: number) => 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t));
+    return `linear(${Array.from({ length: 41 }, (_, i) => i === 40 ? '1' : at(i / 40 * 0.62).toFixed(4)).join(',')})`;
+})();
+const SETTLE = 'cubic-bezier(.2,.8,.2,1)';
+const OPENS_MS = 560;
+
+function moves(el: HTMLElement): boolean {
+    return typeof el.animate === 'function' && el.isConnected && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+function moveFold(el: HTMLElement, open: boolean): void {
+    const from = el.getBoundingClientRect().height;
+    if (typeof el.getAnimations === 'function') el.getAnimations({ subtree: true }).forEach(a => a.cancel());
+    el.inert = !open;
+    const to = open ? el.getBoundingClientRect().height : 0;
+    if (!moves(el) || from === to) return;
+    el.animate({ height: [`${from}px`, `${to}px`] }, { duration: open ? OPENS_MS : 380, easing: open ? SPRING : SETTLE });
+    if (!open) return;
+    el.querySelectorAll<HTMLElement>(':scope > .us-limit, :scope > .us-why > .us-one, :scope > .us-four > *, :scope > .us-set, :scope > .us-row, :scope > .us-source, :scope > .us-whole').forEach((one, i) =>
+        one.animate({ opacity: [0, 1], transform: ['translateY(-10px)', 'none'] }, { duration: 340, delay: 60 + i * 45, easing: SETTLE, fill: 'backwards' }));
+}
+
+/** 「[Fable 5.2] One row of a source, whatever it is: a repository, a project, or a week of Claude Code.」 */
+interface Row {
+    key: string;
+    name: string;
+    hours: number[];
+    number: string;
+    tone: '' | 'hit' | 'held' | 'off';
+    inside?: () => Node[];
+}
+
+/** Exported for tests: what is used, drawn into body. */
+export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => number = Date.now): UsageDrawn {
+    let read: UsageRead | null = null;
+    let sentry: SentryUsage | null = null;
+    let rows: Kept[] = [];
+    const unread = { usage: '', sentry: '', errors: '' };
+    // 「[Fable 5.2] One of each is open at a time: a row, a line of what drives it, and a source by its name.」
+    const open = { row: '', why: '', all: '', rest: '', more: false };
+    const typing = new Map<string, string>();
+    const busy = new Set<string>();
+    const refused = new Map<string, string>();
+    let scrollTo = '';
+
+    const line = (said: string) => make('p', 'us-said', said);
+
+    const fold = (id: string, isOpen: boolean, inside: Node[]): HTMLElement => {
+        const el = make('div', 'us-fold');
+        el.dataset.fold = id;
+        el.inert = !isOpen;
+        el.append(...inside);
+        return el;
+    };
+
+    // 「[Fable 5.2] The folds move where they stand; nothing is drawn again for them, so nothing jumps.」
+    let movingUntil = 0;
+    const foldsOf = (id: string) => [...body.querySelectorAll<HTMLElement>('.us-fold')].filter(el => el.dataset.fold === id);
+    const pressOf = (id: string) => [...body.querySelectorAll<HTMLElement>('[data-opens]')].filter(el => el.dataset.opens === id);
+    const turn = (id: string, isOpen: boolean) => {
+        movingUntil = performance.now() + OPENS_MS;
+        foldsOf(id).forEach(el => moveFold(el, isOpen));
+        pressOf(id).forEach(el => {
+            el.setAttribute('aria-expanded', String(isOpen));
+            el.closest('.us-row')?.classList.toggle('us-open', isOpen && el.classList.contains('us-head'));
+        });
+    };
+    const flip = (kind: 'row' | 'why' | 'all', id: string) => {
+        const was = open[kind];
+        open[kind] = was === id ? '' : id;
+        if (was) turn(was, false);
+        if (open[kind]) turn(id, true);
+    };
+
+    const button = (className: string, opens: string, isOpen: boolean, does: () => void): HTMLButtonElement => {
+        const el = make('button', className);
+        el.type = 'button';
+        el.dataset.ownBox = '';
+        if (opens) {
+            el.dataset.opens = opens;
+            el.setAttribute('aria-expanded', String(isOpen));
+        }
+        el.addEventListener('click', does);
+        return el;
+    };
+
+    // 「[Fable 5.2] A press the node carries out: dim until it did, and what it did not do said in the row pressed.」
+    const carry = (key: string, does: () => Promise<void>) => {
+        if (busy.has(key)) return;
+        busy.add(key);
+        refused.delete(key);
+        draw();
+        does().catch((err: unknown) => {
+            log.warn(SEG.UI, '[Usage] a press was not done', err);
+            refused.set(key, err instanceof Error ? err.message : String(err));
+        }).finally(() => { busy.delete(key); draw(); });
+    };
+    const press = (className: string, said: string, label: string, key: string, does: () => Promise<void>): HTMLButtonElement => {
+        const el = button(className, '', false, () => carry(key, does));
+        el.textContent = said;
+        el.dataset.focus = `${className} ${key}`;
+        el.setAttribute('aria-label', label);
+        el.classList.toggle('us-busy', busy.has(key));
+        return el;
+    };
+
+    const value = (id: string, stands: string, before: Node[], after: string, label: string, set: (n: number) => void): HTMLLabelElement => {
+        const el = make('label', 'us-value');
+        const input = make('input', '');
+        input.inputMode = 'decimal';
+        input.dataset.focus = `value ${id}`;
+        input.setAttribute('aria-label', label);
+        input.value = typing.get(id) ?? stands;
+        const fits = () => { input.style.width = `${input.value.length + 0.2}ch`; };
+        fits();
+        input.addEventListener('input', () => { typing.set(id, input.value); fits(); });
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+        input.addEventListener('blur', () => {
+            if (!typing.has(id)) return;
+            typing.delete(id);
+            const n = Number(input.value);
+            if (input.value.trim() !== '' && n > 0 && input.value !== stands) set(n);
+            input.value = stands;
+            fits();
+        });
+        const held = make('span', '');
+        held.append(input, after);
+        el.append(...before, held);
+        return el;
+    };
+
+    const why = (key: string, title: string, number: string, whole: string): Node[] => {
+        const el = button('us-one', key, open.why === key, () => flip('why', key));
+        el.append(make('span', '', title), make('span', 'us-num', number));
+        return [el, fold(key, open.why === key, [make('p', 'us-whole', whole)])];
+    };
+
+    const rowOf = (row: Row, most: number): HTMLElement => {
+        const isOpen = open.row === row.key && !!row.inside;
+        const el = make('div', ['us-row', row.tone && `us-${row.tone}`, isOpen && 'us-open'].filter(Boolean).join(' '));
+        el.dataset.row = row.key;
+        const head = row.inside ? button('us-head', row.key, isOpen, () => flip('row', row.key)) : make('div', 'us-head');
+        head.append(make('span', '', row.name), spark(row.hours, most), make('span', 'us-num', row.number));
+        el.appendChild(head);
+        if (row.inside) {
+            const said = refused.get(row.key);
+            el.appendChild(fold(row.key, isOpen, [...row.inside(), ...(said ? [line(said)] : [])]));
+        }
+        return el;
+    };
+
+    // "and the one running out first on top"
+    const source = (key: string, says: [string, string, string, string], all: Row[], sets: Node[], said: string): HTMLElement => {
+        const el = make('section', 'us-source');
+        const widest = Math.max(5, ...all.map(row => row.number.length));
+        el.style.setProperty('--num', `${widest}ch`);
+        const most = Math.max(0, ...all.flatMap(row => row.hours));
+        const first = all.filter((row, i) => row.tone !== '' || (i < ROWS_FIRST && total(row.hours) > 0));
+        const others = all.filter(row => !first.includes(row));
+        const folds = others.length > 0 || sets.length > 0;
+        const name = button('us-name', folds ? key : '', open.all === key, () => { if (folds) flip('all', key); });
+        says.forEach((one, i) => name.appendChild(make('span', i % 2 ? 'us-num' : '', one)));
+        el.appendChild(name);
+        if (said) el.appendChild(line(said));
+        if (sets.length) el.appendChild(fold(key, open.all === key, sets));
+        el.append(...first.map(row => rowOf(row, most)));
+        if (others.length) el.appendChild(fold(key, open.all === key, others.map(row => rowOf(row, most))));
+        return el;
+    };
+
+    const repoRow = (one: RepoUsage, github: GitHubUsage): Row => ({
+        key: one.repo, name: one.name, hours: one.hours, number: dollars(one.billed),
+        tone: !one.hit ? '' : one.paused ? 'held' : 'hit',
+        inside: () => {
+            const limit = make('div', 'us-limit');
+            limit.append(make('span', '', `${dollars(one.billed)}/${dollars(one.ceiling)}`),
+                make('span', 'us-num', one.hit ? `back in ${span(Date.parse(github.until) - now())}` : 'this week'));
+            const inside: Node[] = [limit];
+            if (one.not_done) inside.push(line(one.not_done));
+            if (one.jobs.length) {
+                const jobs = make('div', 'us-why');
+                for (const job of one.jobs) {
+                    jobs.append(...why(`${one.repo} ${job.name}`, job.name, dollars(job.billed),
+                        job.runs === 1 ? `1 job, ${job.longest} minutes` : `${job.runs} jobs, up to ${job.longest} minutes each`));
+                }
+                inside.push(jobs);
+            }
+            const four = make('div', 'us-four');
+            four.appendChild(press('us-give', `+${dollars(github.gives)}`, `${dollars(github.gives)} more this week for ${one.name}`, one.repo, () => presses.give(one.repo)));
+            if (one.hit && !one.paused) four.appendChild(press('us-pause', 'Pause', `Leave ${one.name} paused until Monday`, one.repo, () => presses.pause(one.repo)));
+            inside.push(four);
+            return inside;
+        },
+    });
+
+    const set = (said: string, stands: Node): HTMLElement => {
+        const el = make('div', 'us-set');
+        el.append(make('span', '', said), stands);
+        return el;
+    };
+
+    const gitHub = (): Node[] => {
+        const drawn: Node[] = [make('h2', 'us-title', 'GitHub')];
+        const github = read?.github;
+        if (unread.usage) drawn.push(line(unread.usage));
+        if (!github) return drawn;
+        if (github.why) drawn.push(line(github.why));
+        const bills = github.owners.filter(owner => owner.billed > 0 || owner.repos.some(one => one.hit));
+        for (const owner of bills) {
+            const sets: Node[] = [];
+            if (owner.max !== null) sets.push(set('Max a month, $', make('span', 'us-num', owner.max.toFixed(2))));
+            sets.push(set('Each repo a week, $', value('each', github.each.toFixed(2), [], '', 'Each repo a week in dollars', n => carry('each', () => presses.each(n)))));
+            const said = refused.get('each');
+            if (said) sets.push(line(said));
+            drawn.push(source(owner.name, [
+                owner.name, `${dollars(owner.per_day)} per day`,
+                owner.max === null ? dollars(owner.billed) : `${dollars(owner.billed)}/${dollars(owner.max)}`,
+                owner.max === null ? '' : lasts(owner.billed, owner.max, owner.per_day, owner.until, now()),
+            ], owner.repos.map(one => repoRow(one, github)), sets, owner.why ?? ''));
+        }
+        // 「[Fable 5.2] Who is billed nothing is behind a faint "show more"; a press on one says its gross.」
+        const free = github.owners.filter(owner => !bills.includes(owner));
+        if (free.length) {
+            const more = fold('us-more', open.more, free.map(owner => {
+                const el = make('section', 'us-source us-line');
+                const name = button('us-set', owner.name, open.all === owner.name, () => flip('all', owner.name));
+                name.append(make('span', '', owner.name), make('span', 'us-num', owner.why ? '' : dollars(owner.billed)));
+                const gross = set('gross', make('span', 'us-num', dollars(owner.gross)));
+                gross.classList.add('us-soft');
+                el.append(name, fold(owner.name, open.all === owner.name, [owner.why ? line(owner.why) : gross]));
+                return el;
+            }));
+            more.classList.add('us-more');
+            const shows = button('us-more-press', 'us-more', open.more, () => {
+                open.more = !open.more;
+                shows.textContent = open.more ? 'show less' : 'show more';
+                turn('us-more', open.more);
+            });
+            shows.textContent = open.more ? 'show less' : 'show more';
+            drawn.push(more, shows);
+        }
+        return drawn;
+    };
+
+    const projectRow = (one: SentryUsage['projects'][number], raisedBy: number): Row => {
+        const key = `sentry ${one.project}`;
+        return {
+            key, name: one.project, hours: one.hours, number: one.paused ? 'off' : total(one.hours).toLocaleString('en'),
+            tone: one.paused ? 'off' : one.full ? 'hit' : '',
+            inside: () => {
+                const inside: Node[] = [];
+                if (one.full) {
+                    const limit = make('div', 'us-limit');
+                    limit.append(make('span', '', `${one.took}/${one.per_day}`), make('span', 'us-num', 'today'));
+                    inside.push(limit);
+                }
+                for (const said of [one.why, unread.errors]) if (said) inside.push(line(said));
+                const firing = firingOf(one.project, rows);
+                if (firing.length) {
+                    const errors = make('div', 'us-why');
+                    const drawn = (row: Kept) => why(`${key} ${row.key}`, text(row.error.title), (row.today ?? 0).toLocaleString('en'), detailOf(row));
+                    errors.append(...firing.slice(0, ERRORS_FIRST).flatMap(drawn));
+                    if (firing.length > ERRORS_FIRST) {
+                        const rest = `${key} rest`;
+                        const shows = button('us-rest', rest, open.rest === rest, () => {
+                            open.rest = open.rest === rest ? '' : rest;
+                            shows.textContent = open.rest ? 'show less' : 'show more';
+                            turn(rest, !!open.rest);
+                        });
+                        shows.textContent = open.rest === rest ? 'show less' : 'show more';
+                        errors.append(fold(rest, open.rest === rest, firing.slice(ERRORS_FIRST).flatMap(drawn)), shows);
+                    }
+                    inside.push(errors);
+                }
+                const four = make('div', 'us-four');
+                const raised = one.per_day - one.cap;
+                four.append(
+                    press('us-give', `+${raisedBy}`, `${raisedBy} more today for ${one.project}`, key, () => presses.raise(one.project)),
+                    value(key, String(one.cap), [pen()], raised > 0 ? ` +${raised}/day` : '/day', `${one.project} cap a day`,
+                        n => carry(key, () => presses.say(one.project, { per_day: Math.round(n) }))),
+                    press('us-pause', one.paused ? 'Resume' : 'Pause', `${one.paused ? 'Resume' : 'Pause'} sending ${one.project} to Sentry`, key,
+                        () => presses.say(one.project, { paused: !one.paused })),
+                );
+                inside.push(four);
+                return inside;
+            },
+        };
+    };
+
+    const ofSentry = (): Node[] => {
+        const drawn: Node[] = [make('h2', 'us-title', 'Sentry')];
+        if (unread.sentry) drawn.push(line(unread.sentry));
+        if (!sentry) return drawn;
+        const said = sentry;
+        const perDay = total(said.projects.filter(one => !one.paused && !one.full).map(one => total(one.hours)));
+        const projects = [...said.projects].sort((a, b) => Number(b.full) - Number(a.full) || total(b.hours) - total(a.hours) || a.project.localeCompare(b.project));
+        drawn.push(source('sentry', [
+            'Errors', `${perDay} per day`, `${said.took}/${said.of}`, said.why ? '' : lasts(said.took, said.of, perDay, said.until, now()),
+        ], projects.map(one => projectRow(one, said.raised_by)), [], said.why ?? ''));
+        return drawn;
+    };
+
+    const claudeCode = (): Node[] => {
+        const drawn: Node[] = [make('h2', 'us-title', 'Claude Code')];
+        const claude = read?.claude;
+        if (!claude) return drawn;
+        if (claude.why) drawn.push(line(claude.why));
+        const week = claude.windows[0];
+        if (!week) {
+            if (!claude.why) drawn.push(line('Claude Code said nothing of its week in the last two days.'));
+            return drawn;
+        }
+        drawn.push(source('claude', [
+            'Week', `${Math.round(week.per_day)}% per day`, `${Math.round(week.used)}/100%`, lasts(week.used, 100, week.per_day, week.until, now()),
+        ], claude.windows.map(one => ({ key: `claude ${one.name}`, name: one.name, hours: one.hours, number: `${Math.round(one.used)}%`, tone: '' as const })), [], ''));
+        return drawn;
+    };
+
+    // 「[Fable 5.2] Drawn again only when what it shows changed, and not from under a fold that moves or a number typed.」
+    let drawn = '';
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const draw = () => {
+        clearTimeout(later);
+        const active = document.activeElement as HTMLElement | null;
+        const inside = active && body.contains(active) ? active : null;
+        const wait = movingUntil - performance.now();
+        if (wait > 0 || (inside?.tagName === 'INPUT' && typing.size > 0)) {
+            later = setTimeout(draw, Math.max(wait, 400));
+            return;
+        }
+        const shown = JSON.stringify([read, sentry, rows.map(row => [row.key, row.today, row.count]), unread, [...busy], [...refused], open.row, Math.floor(now() / HOUR)]);
+        if (shown === drawn) return;
+        drawn = shown;
+        const focused = inside?.dataset.focus ?? inside?.dataset.opens;
+        const scrolled = body.scrollTop;
+        const before = new Map([...body.querySelectorAll<HTMLElement>('.us-row')].map(el =>
+            [el.dataset.row ?? '', [getComputedStyle(el).backgroundColor, getComputedStyle(el, '::before').opacity] as const]));
+        body.replaceChildren(...gitHub(), ...ofSentry(), ...claudeCode());
+        body.scrollTop = scrolled;
+        // 「[Fable 5.2] Red, yellow and plain pass into each other: the same row, said otherwise.」
+        for (const el of body.querySelectorAll<HTMLElement>('.us-row')) {
+            const was = before.get(el.dataset.row ?? '');
+            if (!was || !moves(el)) continue;
+            const is = [getComputedStyle(el).backgroundColor, getComputedStyle(el, '::before').opacity] as const;
+            if (was[0] !== is[0]) el.animate({ backgroundColor: [was[0], is[0]] }, { duration: 520, easing: 'ease-out' });
+            if (was[1] !== is[1]) el.animate({ opacity: [was[1], is[1]] }, { duration: 520, easing: 'ease-out', pseudoElement: '::before' });
+        }
+        if (focused) {
+            [...body.querySelectorAll<HTMLElement>('button, input')].find(el => (el.dataset.focus ?? el.dataset.opens) === focused)?.focus({ preventScroll: true });
+        }
+        if (scrollTo) {
+            const row = [...body.querySelectorAll<HTMLElement>('.us-row')].find(el => el.dataset.row === scrollTo);
+            if (row) { scrollTo = ''; row.scrollIntoView?.({ block: 'nearest' }); }
+        }
+    };
+
+    draw();
+    return {
+        usage: (said) => { read = said; unread.usage = ''; draw(); },
+        sentry: (said) => { sentry = said; unread.sentry = ''; draw(); },
+        errors: (said) => { rows = said; unread.errors = ''; draw(); },
+        unread: (what, said) => { unread[what] = said; draw(); },
+        open: (link) => { if (link.repo) { open.row = link.repo; scrollTo = link.repo; draw(); } },
+    };
+}
+
+// 「[Fable 5.2] As often as the Sacred Error element asks the node for its errors.」
+const ASK_EVERY_MS = 5000;
+
+// 「[Fable 5.2] One Usage element, so one follower of the node.」
+let following: ReturnType<typeof setInterval> | null = null;
+
+function followNode(body: HTMLElement, drawn: UsageDrawn): () => void {
+    // 「[Fable 5.2] Each is asked on its own, and not again while it is still being answered: Sentry answers last.」
+    const asking = new Set<string>();
+    const ask = <T>(what: 'usage' | 'sentry' | 'errors', path: string, took: (said: T) => void) => {
+        if (asking.has(what)) return;
+        asking.add(what);
+        apiJson<T>(path).then(took).catch((err: unknown) => {
+            log.warn(SEG.UI, `[Usage] the node did not say ${path}`, err);
+            drawn.unread(what, err instanceof Error ? err.message : String(err));
+        }).finally(() => asking.delete(what));
+    };
+    const all = () => {
+        ask<UsageRead>('usage', '/api/usage', said => drawn.usage(said));
+        ask<SentryUsage>('sentry', '/api/usage/sentry', said => drawn.sentry(said));
+        ask<{ errors: Kept[] }>('errors', '/api/errors', said => drawn.errors(said.errors));
+    };
+    if (following !== null) clearInterval(following);
+    all();
+    following = setInterval(() => { if (body.isConnected && !document.hidden) all(); }, ASK_EVERY_MS);
+    return all;
+}
+
+// 「[Fable 5.2] Who this is for: whoever reaches these (audience.ts).」
+export const needs = ['/api/usage', '/api/usage/sentry', '/api/usage/repo', '/api/usage/limit', '/api/sentry/raise', '/api/sentry/project', '/api/errors'] as const;
+
+/** 「[Fable 5.2] A link that opens this element, and the repository it names, if one.」 */
+export interface UsageLink { repo?: string }
+
+export function usageLinkIn(urls: string[]): UsageLink | null {
+    for (const url of urls) {
+        const plain = url.split('?')[0] ?? '';
+        if (plain === SENTRY_DAY_LINK || plain.startsWith(`${SENTRY_DAY_LINK}/`)) return {};
+        if (plain === USAGE_LINK || plain === `${USAGE_LINK}/`) return {};
+        if (plain.startsWith(`${USAGE_LINK}/`)) return { repo: decodeURIComponent(plain.slice(USAGE_LINK.length + 1)) };
+    }
+    return null;
+}
+
+// 「[Fable 5.2] What a link said before the element was drawn, and the one that is drawn.」
+let linked: UsageLink | null = null;
+let standing: UsageDrawn | null = null;
+
+export function createUsageElement(): Element {
+    return {
+        id: ELEMENT_ID,
+        title: 'Usage',
+        symbol: Usage,
+        color: '#000000',
+        renderContent: () => {
+            const body = document.createElement('div');
+            body.className = 'usage';
+            declareScroller(body);
+            let ask = () => {};
+            const post = <T>(path: string, said: unknown) =>
+                apiJson<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(said) });
+            let claude: ClaudeUsage = { windows: [] };
+            // 「[Fable 5.2] A press on GitHub is answered with how it stands now, so it is drawn without asking again.」
+            const gitHub = async (path: string, said: unknown) => {
+                const github = await post<GitHubUsage>(path, said);
+                drawn.usage({ github, claude });
+            };
+            const drawn = drawUsage(body, {
+                give: repo => gitHub('/api/usage/repo', { repo, give: true }),
+                pause: repo => gitHub('/api/usage/repo', { repo, paused: true }),
+                each: each => gitHub('/api/usage/limit', { each }),
+                raise: async (project) => { await post('/api/sentry/raise', { project }); ask(); },
+                say: async (project, said) => { await post('/api/sentry/project', { project, ...said }); ask(); },
+            });
+            ask = followNode(body, { ...drawn, usage: (said) => { claude = said.claude; drawn.usage(said); } });
+            standing = drawn;
+            if (linked) { drawn.open(linked); linked = null; }
+            return body;
+        },
+    };
+}
+
+/** Opens the Usage element, on what a link names. */
+export function openUsageElement(link: UsageLink = {}): void {
+    if (standing) standing.open(link); else linked = link;
+    openElement(ELEMENT_ID);
+}

@@ -12,7 +12,7 @@ import { pass, type SacredError } from 'sacred-error';
 import { inApp } from './app-door';
 import { here, chainOf } from './components/sacred';
 import { openErrorElement } from './components/element/error-window';
-import { isSentryDayLink, openSentryDayElement } from './sentry-day-element';
+import { usageLinkIn, openUsageElement } from './usage-element';
 import { log, SEG } from './logger';
 
 /** Where the island opens a press not done. */
@@ -58,11 +58,13 @@ export function receiveIslandErrors(): void {
         const error = urls ? islandErrorIn(urls) : null;
         if (error) openIslandError(error);
         // "One row per violating project and a link to the App and an element for it in Web"
-        if (urls && isSentryDayLink(urls)) openSentryDayElement();
+        const usage = urls ? usageLinkIn(urls) : null;
+        if (usage) openUsageElement(usage);
     }, (err: unknown) => log.warn(SEG.UI, '[island] could not read the deep link the app was opened by:', err));
     listen<string[]>('deep-link://new-url', (event) => {
         const error = islandErrorIn(event.payload);
         if (error) openIslandError(error);
-        if (isSentryDayLink(event.payload)) openSentryDayElement();
+        const usage = usageLinkIn(event.payload);
+        if (usage) openUsageElement(usage);
     }).catch((err: unknown) => log.warn(SEG.UI, '[island] could not listen for deep links:', err));
 }

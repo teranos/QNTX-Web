@@ -9,7 +9,7 @@
  */
 
 import { describe, test, expect } from 'bun:test';
-import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
+import { asksInTurn, drawUsage, firingOf, lasts, usageIn, usageLinkIn, needs, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
 import type { Kept } from './sacred-error-element';
 
 const settled = () => new Promise(resolve => setTimeout(resolve, 20));
@@ -19,10 +19,10 @@ const hours = (...last: number[]) => [...Array<number>(24 - last.length).fill(0)
 const github = (over: Partial<GitHubUsage['owners'][number]['repos'][number]> = {}): GitHubUsage => ({
     each: 3, gives: 0.5, until: '2026-12-21T00:00:00Z', owners: [
         { name: 'abcd-nl', billed: 3.98, gross: 5, max: 20, per_day: 0.04, until: '2027-01-01T00:00:00Z', repos: [
-            { repo: 'abcd-nl/garden', name: 'garden', billed: 3.49, ceiling: 3, hit: true, paused: false, hours: hours(4, 84, 190), per_day: 2,
+            { repo: 'abcd-nl/garden', name: 'garden', billed: 3.49, each: 3, ceiling: 3, hit: true, paused: false, hours: hours(4, 84, 190), per_day: 2,
                 jobs: [{ name: 'build', billed: 1.88, runs: 10, longest: 49 }, { name: 'check', billed: 0.01, runs: 1, longest: 2 }], ...over },
-            { repo: 'abcd-nl/shed', name: 'shed', billed: 0.45, ceiling: 3, hit: false, paused: false, hours: hours(5, 0), per_day: 0.03, jobs: [] },
-            { repo: 'abcd-nl/pond', name: 'pond', billed: 0.04, ceiling: 3, hit: false, paused: false, hours: hours(), per_day: 0, jobs: [] },
+            { repo: 'abcd-nl/shed', name: 'shed', billed: 0.45, each: 3, ceiling: 3, hit: false, paused: false, hours: hours(5, 0), per_day: 0.03, jobs: [] },
+            { repo: 'abcd-nl/pond', name: 'pond', billed: 0.04, each: 3, ceiling: 3, hit: false, paused: false, hours: hours(), per_day: 0, jobs: [] },
         ] },
         { name: 'free-nl', billed: 0, gross: 469.31, max: null, per_day: 0, until: '2027-01-01T00:00:00Z', repos: [] },
     ],
@@ -43,7 +43,8 @@ function pressed(over: Partial<UsagePresses> = {}) {
     const done: string[] = [];
     const presses: UsagePresses = {
         give: async (repo) => { done.push(`give ${repo}`); },
-        pause: async (repo) => { done.push(`pause ${repo}`); },
+        pause: async (repo, paused) => { done.push(`${paused ? 'pause' : 'resume'} ${repo}`); },
+        own: async (repo, n) => { done.push(`own ${repo} ${n}`); },
         each: async (n) => { done.push(`each ${n}`); },
         raise: async (project) => { done.push(`raise ${project}`); },
         say: async (project, said) => { done.push(`say ${project} ${JSON.stringify(said)}`); },
@@ -51,7 +52,7 @@ function pressed(over: Partial<UsagePresses> = {}) {
     };
     const body = document.createElement('div');
     document.body.appendChild(body);
-    return { body, done, drawn: drawUsage(body, presses, now) };
+    return { body, done, presses, drawn: drawUsage(body, presses, now) };
 }
 const row = (body: HTMLElement, key: string) => [...body.querySelectorAll<HTMLElement>('.row')].find(el => el.dataset.row === key)!;
 const reads = (el: Element | null | undefined) => el?.textContent ?? '';
@@ -68,7 +69,6 @@ describe('Tim: a repository and its ceiling', () => {
         expect([...row(body, 'abcd-nl/shed').querySelectorAll('.limit span')].map(reads)).toEqual(['$0.45/$3.00', 'this week']);
         expect(reads(garden.querySelector('.a'))).toBe('+$0.50');
         expect(reads(garden.querySelector('.d'))).toBe('Pause');
-        expect(row(body, 'abcd-nl/shed').querySelector('.d')).toBeNull();
     });
 
     test('closed until pressed, one open at a time', async () => {
@@ -85,7 +85,7 @@ describe('Tim: a repository and its ceiling', () => {
         expect(foldOf(shed).inert).toBe(false);
     });
 
-    test('paused it is yellow with no second Pause; given more it is like any other', async () => {
+    test('paused it is yellow and can be resumed; given more it is like any other', async () => {
         const { body, done, drawn } = pressed();
         drawn.usage({ github: github(), claude });
         row(body, 'abcd-nl/garden').querySelector<HTMLElement>('.d')!.click();
@@ -93,7 +93,10 @@ describe('Tim: a repository and its ceiling', () => {
         expect(done).toEqual(['pause abcd-nl/garden']);
         drawn.usage({ github: github({ paused: true }), claude });
         expect(row(body, 'abcd-nl/garden').classList.contains('held')).toBe(true);
-        expect(row(body, 'abcd-nl/garden').querySelector('.d')).toBeNull();
+        expect(reads(row(body, 'abcd-nl/garden').querySelector('.d'))).toBe('Resume');
+        row(body, 'abcd-nl/garden').querySelector<HTMLElement>('.d')!.click();
+        await settled();
+        expect(done.at(-1)).toBe('resume abcd-nl/garden');
 
         row(body, 'abcd-nl/garden').querySelector<HTMLElement>('.a')!.click();
         await settled();
@@ -102,6 +105,32 @@ describe('Tim: a repository and its ceiling', () => {
         const garden = row(body, 'abcd-nl/garden');
         expect(garden.className).toBe('row');
         expect(reads(garden.querySelector('.limit span'))).toBe('$3.49/$3.50');
+    });
+
+    test('far from its ceiling it has Pause and a ceiling of its own, as a Sentry project has', async () => {
+        const { body, done, drawn } = pressed();
+        drawn.usage({ github: github(), claude });
+        const shed = row(body, 'abcd-nl/shed');
+        expect([...shed.querySelectorAll('.four > *')].map(el => el.className)).toEqual(['a', 'value bc', 'd']);
+        expect(reads(shed.querySelector('.d'))).toBe('Pause');
+        shed.querySelector<HTMLElement>('.d')!.click();
+        const own = shed.querySelector<HTMLInputElement>('input')!;
+        expect(own.value).toBe('3.00');
+        await settled();
+        const typed = row(body, 'abcd-nl/shed').querySelector<HTMLInputElement>('input')!;
+        typed.value = '4.5';
+        typed.dispatchEvent(new Event('input'));
+        typed.dispatchEvent(new Event('blur'));
+        await settled();
+        expect(done).toEqual(['pause abcd-nl/shed', 'own abcd-nl/shed 4.5']);
+
+        const said = github();
+        Object.assign(said.owners[0]!.repos[1]!, { paused: true, each: 4.5, ceiling: 5 });
+        drawn.usage({ github: said, claude });
+        const paused = row(body, 'abcd-nl/shed');
+        expect(paused.classList.contains('held')).toBe(true);
+        expect([...paused.querySelectorAll('.limit span')].map(reads)).toEqual(['$0.45/$5.00', 'back in 3 days']);
+        expect(reads(paused.querySelector('.bc'))).toBe(' +0.50/week');
     });
 
     test('what drives a repository is said by job, and the organization against its month', () => {
@@ -186,6 +215,19 @@ describe('Spike: what did not go as pressed', () => {
         await settled();
         expect(shown).toEqual(['yellow', 'yellow, as it is']);
         expect(answers.length).toBe(2);
+    });
+    test('what is typed in a field of it is no shortcut of the page', () => {
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+        const body = usageIn(host);
+        const drawn = drawUsage(body, pressed().presses, now, host);
+        drawn.usage({ github: github(), claude });
+        const heard: string[] = [];
+        body.getRootNode().addEventListener('keydown', (e) => { heard.push((e as KeyboardEvent).key); });
+        const type = (key: string, on: Element) => on.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, composed: true }), { key }));
+        for (const key of [' ', 'Tab', '4', 'Escape']) type(key, body.querySelector('input')!);
+        type('j', body.querySelector('button')!);
+        expect(heard).toEqual(['Escape', 'j']);
     });
     test('what was not read says why, and what was read before stands', () => {
         const { body, drawn } = pressed();

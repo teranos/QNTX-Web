@@ -88,13 +88,14 @@ button.set{width:100%}
   const claude = { id: "claude", rows: [
     { name: "All models", used: 9, hours: [0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,1,2,1], why: [] },
     { name: "Fable", used: 9, hours: [0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,4,2], why: [] } ] };
-  let state = { row: "", why: "", all: "", more: false, paused: [], given: {}, each: 3, max: 20, cap: 100, mac: 3, longest: 15 };
-  const ceiling = r => state.each + (state.given[r.name] || 0);
+  let state = { row: "", why: "", all: "", more: false, paused: [], given: {}, own: {}, each: 3, max: 20, cap: 100, mac: 3, longest: 15 };
+  const weekly = r => state.own[r.name] ?? state.each;
+  const ceiling = r => weekly(r) + (state.given[r.name] || 0);
   const hit = r => "week" in r && r.week >= ceiling(r);
   // red until it is answered; paused, yellow until its week resets; given more, like any other
-  const tone = r => !hit(r) ? "" : state.paused.includes(r.name) ? "held" : "hit";
+  const tone = r => state.paused.includes(r.name) ? "held" : hit(r) ? "hit" : "";
   const off = r => !("week" in r) && state.paused.includes(r.name);
-  const stopped = r => off(r) || hit(r);
+  const stopped = r => state.paused.includes(r.name) || hit(r);
 
   const spark = (hours, most) => {
     const x = i => (0.6 + i / 23 * 98.8).toFixed(2), y = v => (26.5 - v / most * 24).toFixed(2);
@@ -131,14 +132,14 @@ button.set{width:100%}
     const days = perDay > 0 ? (max - used) / perDay : Infinity;
     return NOW + days * DAY < whole ? `${Math.floor(days)} days left` : "lasts to " + (new Date(whole).getUTCDate()) + " Jan";
   };
-  const pause = r => press(off(r) ? "Resume" : "Pause", "pause", r.name, "d", off(r) ? "Resume sending to Sentry" : "Pause sending to Sentry");
+  const pause = r => press(state.paused.includes(r.name) ? "Resume" : "Pause", "pause", r.name, "d", (state.paused.includes(r.name) ? "Resume " : "Pause ") + r.name);
   const opened = (r, more, middle, last) => (r.why.length ? `<div class="why">` : "") + r.why.map((w, i) => { const k = r.name + "/" + i;
       return `<button type="button" class="one" data-do="why" data-of="${k}" aria-expanded="${state.why === k}"><span>${esc(w[0])}</span><span class="num">${w[1]}</span></button>${fold(k, state.why === k, `<p class="whole">${esc(w[2])}</p>`)}`; }).join("") + (r.why.length ? "</div>" : "")
     + `<div class="four">${more}${middle}${last}</div>`;
   const block = (s, title, total, rate, says, each, open, sets) => {
     const most = Math.max(...s.rows.flatMap(r => r.hours));
     const first = r => stopped(r) || (s.rows.indexOf(r) < 2 && sum(r.hours) > 0);
-    const row = r => `<div class="row ${off(r) ? "held" : tone(r)}" data-row="${r.name}"><button type="button" class="head" data-do="row" data-of="${r.name}" aria-expanded="${state.row === r.name}"><span>${r.name}</span>${spark(r.hours, most)}<span class="num">${off(r) ? "off" : each(r)}</span></button>${open(r) ? fold(r.name, state.row === r.name, open(r)) : ""}</div>`;
+    const row = r => `<div class="row ${tone(r)}" data-row="${r.name}"><button type="button" class="head" data-do="row" data-of="${r.name}" aria-expanded="${state.row === r.name}"><span>${r.name}</span>${spark(r.hours, most)}<span class="num">${off(r) ? "off" : each(r)}</span></button>${open(r) ? fold(r.name, state.row === r.name, open(r)) : ""}</div>`;
     return `<section class="source"><button type="button" class="name" data-do="all" data-of="${s.id}" aria-expanded="${state.all === s.id}"><span>${title}</span><span class="num">${rate}</span><span>${total}</span><span class="num">${says}</span></button>${sets ? fold(s.id, state.all === s.id, sets) : ""}
       ${s.rows.filter(first).map(row).join("")}${s.rows.some(r => !first(r)) ? fold(s.id, state.all === s.id, s.rows.filter(r => !first(r)).map(row).join("")) : ""}</section>`;
   };
@@ -148,8 +149,8 @@ button.set{width:100%}
     const set = (says, v) => `<div class="set"><span>${says}</span>${v}</div>`;
     root.innerHTML = `<h2>GitHub</h2>` +
       block(github, "abcd-nl", `${$(github.used)}/${$(state.max)}`, `${$(day(github) * .006)} per day`, left(github.used, state.max, day(github) * .006, github.whole), r => $(r.week),
-        r => `<div class="limit"><span>${$(r.week)}/${$(ceiling(r))}</span><span class="num">${hit(r) ? `back in ${Math.floor((MONDAY - NOW) / DAY)} days` : "this week"}</span></div>` +
-          opened(r, press("+$0.50", "give", r.name, "a", "50 cents more this week"), "", tone(r) === "hit" ? press("Pause", "pause", r.name, "d", "Pause until Monday") : ""),
+        r => `<div class="limit"><span>${$(r.week)}/${$(ceiling(r))}</span><span class="num">${stopped(r) ? `back in ${Math.floor((MONDAY - NOW) / DAY)} days` : "this week"}</span></div>` +
+          opened(r, press("+$0.50", "give", r.name, "a", "50 cents more this week"), value("own " + r.name, weekly(r).toFixed(2), EDIT, state.given[r.name] ? ` +${state.given[r.name].toFixed(2)}/week` : "/week", "A week in dollars", "bc"), pause(r)),
         set("Max a month, $", value("max", state.max.toFixed(2), "", "", "Max a month in dollars")) + set("Each repo a week, $", value("each", state.each.toFixed(2), "", "", "Each repo a week in dollars")) + set("Mac runs a day", value("mac", state.mac, "", "", "Mac runs a day, each private repo")) + set("Longest job", value("longest", state.longest, "", "&nbsp;min", "Longest job in minutes, private repos"))) +
       fold("more", state.more, [["orchard", "$100.00"], ["Meadow-Institute", "$200.00"]].map(o => `<section class="source line"><button type="button" class="set" data-do="all" data-of="${o[0]}" aria-expanded="${state.all === o[0]}"><span>${o[0]}</span><span class="num">$0.00</span></button>${fold(o[0], state.all === o[0], `<div class="set soft"><span>gross</span><span class="num">${o[1]}</span></div>`)}</section>`).join("")) + `<button type="button" class="more" data-do="more" data-of="github">${state.more ? "show less" : "show more"}</button>` +
       `<h2>Sentry</h2>` +
@@ -183,6 +184,7 @@ button.set{width:100%}
   });
   root.addEventListener("change", ev => {
     const n = Number(ev.target.value);
+    if (ev.target.id.startsWith("own ") && n > 0) state.own = { ...state.own, [ev.target.id.slice(4)]: n };
     if (ev.target.id in state && ev.target.value.trim() !== "" && n >= 0) state[ev.target.id] = n;
     draw();
   });

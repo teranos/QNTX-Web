@@ -44,6 +44,8 @@ export interface RepoUsage {
     repo: string;
     name: string;
     billed: number;
+    /** 「[Fable 5.2] Its ceiling a week; ceiling is that with what was given on top this week.」 */
+    each: number;
     ceiling: number;
     hit: boolean;
     paused: boolean;
@@ -95,7 +97,9 @@ export interface SentryUsage {
 /** 「[Fable 5.2] The presses, each settled once the node did it; what it did not do is thrown.」 */
 export interface UsagePresses {
     give(repo: string): Promise<void>;
-    pause(repo: string): Promise<void>;
+    pause(repo: string, paused: boolean): Promise<void>;
+    /** "just like the sentry one, i want to be able to edit the 3.00" */
+    own(repo: string, dollars: number): Promise<void>;
     each(dollars: number): Promise<void>;
     raise(project: string): Promise<void>;
     say(project: string, said: { paused?: boolean; per_day?: number }): Promise<void>;
@@ -383,11 +387,11 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
 
     const repoRow = (one: RepoUsage, github: GitHubUsage): Row => ({
         key: one.repo, name: one.name, hours: one.hours, number: dollars(one.billed),
-        tone: !one.hit ? '' : one.paused ? 'held' : 'hit',
+        tone: one.paused ? 'held' : one.hit ? 'hit' : '',
         inside: () => {
             const limit = make('div', 'limit');
             limit.append(make('span', '', `${dollars(one.billed)}/${dollars(one.ceiling)}`),
-                make('span', 'num', one.hit ? `back in ${span(Date.parse(github.until) - now())}` : 'this week'));
+                make('span', 'num', one.hit || one.paused ? `back in ${span(Date.parse(github.until) - now())}` : 'this week'));
             const inside: Node[] = [limit];
             if (one.not_done) inside.push(line(one.not_done));
             if (one.jobs.length) {
@@ -400,7 +404,13 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
             }
             const four = make('div', 'four');
             four.appendChild(press('a', `+${dollars(github.gives)}`, `${dollars(github.gives)} more this week for ${one.name}`, one.repo, () => presses.give(one.repo)));
-            if (one.hit && !one.paused) four.appendChild(press('d', 'Pause', `Leave ${one.name} paused until Monday`, one.repo, () => presses.pause(one.repo)));
+            const given = one.ceiling - one.each;
+            const own = value(one.repo, one.each.toFixed(2), [pen()], given > 0 ? ` +${given.toFixed(2)}/week` : '/week', `${one.name} a week in dollars`,
+                n => carry(one.repo, () => presses.own(one.repo, n)));
+            own.classList.add('bc');
+            // "i want the pause to be there as well"
+            four.append(own, press('d', one.paused ? 'Resume' : 'Pause', one.paused ? `Let ${one.name} run again` : `Pause ${one.name} until Monday`, one.repo,
+                () => presses.pause(one.repo, !one.paused)));
             inside.push(four);
             return inside;
         },
@@ -661,6 +671,8 @@ export function usageIn(host: HTMLElement): HTMLElement {
     const body = document.createElement('div');
     body.className = 'usage';
     root.append(style, body);
+    // 「[Fable 5.2] Outside this root a field in it is not seen to be one: what is typed there is no shortcut of the page.」
+    body.addEventListener('keydown', (e) => { if ((e.target as HTMLElement).tagName === 'INPUT' && e.key !== 'Escape') e.stopPropagation(); });
     return body;
 }
 
@@ -706,7 +718,8 @@ export function createUsageElement(): Element {
             const onSentry = async (path: string, said: unknown) => { await post(path, said); turns.pressed('sentry'); ask(); };
             const drawn = drawUsage(body, {
                 give: repo => gitHub('/api/usage/repo', { repo, give: true }),
-                pause: repo => gitHub('/api/usage/repo', { repo, paused: true }),
+                pause: (repo, paused) => gitHub('/api/usage/repo', { repo, paused }),
+                own: (repo, each) => gitHub('/api/usage/repo', { repo, each }),
                 each: each => gitHub('/api/usage/limit', { each }),
                 raise: project => onSentry('/api/sentry/raise', { project }),
                 say: (project, said) => onSentry('/api/sentry/project', { project, ...said }),

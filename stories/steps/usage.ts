@@ -13,11 +13,11 @@ const none = Array<number>(24).fill(0);
 
 // 「[Fable 5.2] What the approved screen shows, as the node says it.」
 const grove = {
-    repo: 'abcd-nl/grove', name: 'grove', billed: 3.49, ceiling: 3, hit: true, paused: false,
+    repo: 'abcd-nl/grove', name: 'grove', billed: 3.49, each: 3, ceiling: 3, hit: true, paused: false,
     hours: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 37, 213, 0, 88, 132, 60, 0, 0, 0, 0, 0, 4, 84, 190],
     jobs: [{ name: 'build', billed: 1.88, runs: 10, longest: 49 }, { name: 'grove, as a tree a machine is put', billed: 1.6, runs: 6, longest: 61 }],
 };
-const quiet = (name: string, billed: number, hours: number[]) => ({ repo: `abcd-nl/${name}`, name, billed, ceiling: 3, hit: false, paused: false, hours, jobs: [] });
+const quiet = (name: string, billed: number, hours: number[]) => ({ repo: `abcd-nl/${name}`, name, billed, each: 3, ceiling: 3, hit: false, paused: false, hours, jobs: [] });
 const billedNothing = (name: string, gross: number) => ({ name, billed: 0, gross, max: null, per_day: 0, until: NEW_YEAR, repos: [] });
 const gitHub = (of: Partial<typeof grove>, perDay: number) => ({
     each: 3, gives: 0.5, until: '2026-12-21T00:00:00Z',
@@ -105,7 +105,11 @@ Given(/^I am ROOT on the mock, on a (phone|desktop)$/, async ({ page }, screen: 
     });
     await page.route('**/api/errors', route => route.fulfill({ json: errors }));
     await page.route('**/api/usage/repo', (route) => {
-        github = (route.request().postDataJSON() as { give?: boolean }).give ? gitHub({ ceiling: 3.5, hit: false }, 5.57) : gitHub({ paused: true }, 0.72);
+        const said = route.request().postDataJSON() as { give?: boolean; paused?: boolean; each?: number };
+        const was = github.owners[0]!.repos[0]!;
+        const each = said.each ?? was.each, ceiling = each + was.ceiling - was.each + (said.give ? 0.5 : 0);
+        const paused = said.give ? false : said.paused ?? was.paused, hit = was.billed >= ceiling;
+        github = gitHub({ each, ceiling, hit, paused }, hit || paused ? 0.72 : 5.57);
         return route.fulfill({ json: github });
     });
     await page.goto('/__mock__/as/ROOT');
@@ -146,6 +150,14 @@ async function pressBoth(page: Page, what: string, nth = 0): Promise<void> {
 When('I open the repository at its ceiling', ({ page }) => pressBoth(page, 'button.head'));
 When('I press Pause on it', ({ page }) => pressBoth(page, '.row .d'));
 When(/^I press \+\$0\.50 on it$/, ({ page }) => pressBoth(page, '.row .a'));
+When('I press Resume on it', ({ page }) => pressBoth(page, '.row .d'));
+When(/^I say it may have \$(.+) a week$/, async ({ page }, dollars: string) => {
+    for (const [on, where] of [[page, '.usage'], [approvedOf.get(page)!, '#usage']] as const) {
+        const own = on.locator(`${where} .row .bc input`).first();
+        await own.fill(dollars);
+        await own.press('Tab');
+    }
+});
 When('I open what is billed nothing', ({ page }) => pressBoth(page, 'button.more'));
 When('I open the Sentry project that errors', ({ page }) => pressBoth(page, '.source:has(.name:has-text("Errors")) button.head'));
 When('I press Pause on the Sentry project', ({ page }) => pressBoth(page, '.source:has(.name:has-text("Errors")) .row:has(.head[aria-expanded=true]) .d'));

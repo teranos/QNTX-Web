@@ -1,0 +1,37 @@
+Feature: Usage is the approved screen
+
+  "the ceiling hit item is clear because only it will have visual language that indicates its hit, so its redder. when you open it it comes a more orangeish red with diagonal lines, and when you press pause, it stays yellow until its limit reset."
+  "and when i press +0.50, that project limit for that week becomes 3.50, and it becomes the normal operational color"
+  "i want the pause to be there as well, and just like the sentry one, i want to be able to edit the 3.00"
+  "so i have good control over where i allocate spend to, given a week."
+  "why cant we make the DX radically simpler"
+  "just make teranos/elements claude artifacts as valid ui"
+
+  @slow
+  Scenario Outline: every box stands where it was approved, on a <screen>
+    Given I am ROOT on the mock, on a <screen>
+    When I open Usage, and the approved screen beside it
+    Then every box is as approved
+    When I open the repository at its ceiling
+    Then every box is as approved
+    When I press Pause on it
+    Then every box is as approved
+    When I press +$0.50 on it
+    Then every box is as approved
+    When I press Pause on it
+    Then every box is as approved
+    When I press Resume on it
+    Then every box is as approved
+    When I say it may have $4.00 a week
+    Then every box is as approved
+    When I open what is billed nothing
+    Then every box is as approved
+    When I open the Sentry project that errors
+    Then every box is as approved
+    When I press Pause on the Sentry project
+    Then every box is as approved
+
+    Examples:
+      | screen  |
+      | phone   |
+      | desktop |

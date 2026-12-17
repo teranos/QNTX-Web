@@ -368,8 +368,10 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         const isOpen = open.row === row.key && !!row.inside;
         const el = make('div', ['row', row.tone].filter(Boolean).join(' '));
         el.dataset.row = row.key;
+        const graph = make('span', 'graph');
+        graph.append(spark(row.hours, most));
         const head = button('head', row.inside ? row.key : '', isOpen, () => { if (row.inside) flip('row', row.key); });
-        head.append(make('span', row.name.length > NAME_FITS ? 'long' : '', row.name), spark(row.hours, most), make('span', 'num', row.number));
+        head.append(make('span', row.name.length > NAME_FITS ? 'long' : '', row.name), graph, make('span', 'num', row.number));
         el.appendChild(head);
         if (row.inside) {
             const said = refused.get(row.key);
@@ -570,17 +572,18 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         drawn = shown;
         const focused = inside?.dataset.focus ?? inside?.dataset.opens;
         const scrolled = scroller.scrollTop;
-        const before = new Map([...body.querySelectorAll<HTMLElement>('.row')].map(el =>
-            [el.dataset.row ?? '', [getComputedStyle(el).backgroundColor, getComputedStyle(el, '::before').opacity] as const]));
+        const graphs = () => new Map([...body.querySelectorAll<HTMLElement>('.row')].map(el => [el.dataset.row ?? '', el.querySelector<HTMLElement>('.graph')!]));
+        const looks = (el: HTMLElement) => [getComputedStyle(el, '::before').backgroundColor, getComputedStyle(el, '::after').opacity] as const;
+        const before = new Map([...graphs()].map(([key, el]) => [key, looks(el)]));
         body.replaceChildren(...gitHub(), ...ofSentry(), ...claudeCode());
         scroller.scrollTop = scrolled;
-        // 「[Fable 5.2] Red, yellow and plain pass into each other: the same row, said otherwise.」
-        for (const el of body.querySelectorAll<HTMLElement>('.row')) {
-            const was = before.get(el.dataset.row ?? '');
+        // 「[Fable 5.2] Red, yellow and grey pass into each other behind a row's sparkline: the same row, said otherwise.」
+        for (const [key, el] of graphs()) {
+            const was = before.get(key);
             if (!was || !moves(el)) continue;
-            const is = [getComputedStyle(el).backgroundColor, getComputedStyle(el, '::before').opacity] as const;
-            if (was[0] !== is[0]) el.animate({ backgroundColor: [was[0], is[0]] }, { duration: 520, easing: 'ease-out' });
-            if (was[1] !== is[1]) el.animate({ opacity: [was[1], is[1]] }, { duration: 520, easing: 'ease-out', pseudoElement: '::before' });
+            const is = looks(el);
+            if (was[0] !== is[0]) el.animate({ backgroundColor: [was[0], is[0]] }, { duration: 520, easing: 'ease-out', pseudoElement: '::before' });
+            if (was[1] !== is[1]) el.animate({ opacity: [was[1], is[1]] }, { duration: 520, easing: 'ease-out', pseudoElement: '::after' });
         }
         if (focused) {
             [...body.querySelectorAll<HTMLElement>('button, input')].find(el => (el.dataset.focus ?? el.dataset.opens) === focused)?.focus({ preventScroll: true });

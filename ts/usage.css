@@ -43,14 +43,18 @@ button.set{border-top:0}
 .source.line{border-radius:22px}
 button.more{display:block;width:100%;height:44px;text-align:center;color:#8f8f8f}
 .soft{color:var(--soft)}
-.row{position:relative}
-.row::before{content:"";position:absolute;inset:0;opacity:0;pointer-events:none;background:repeating-linear-gradient(135deg,#cc3a06 0 11px,#b02f04 11px 22px)}
-.row > *{position:relative}
-.hit{--soft:#fff;--edge:rgba(255,255,255,.6);--hour:rgba(255,255,255,.5);background:#c00d14}
-.hit::before{transition:opacity .35s ease-out}
-.hit:has(> .head[aria-expanded=true])::before{opacity:1}
-.held{--ink:#000;--soft:#000;--edge:rgba(0,0,0,.55);--hour:rgba(0,0,0,.4);background:#f5c400;color:#000}
-.hit button:active,.held button:active{background:rgba(0,0,0,.22)}
+.graph{position:relative}
+.graph svg{position:relative;z-index:1}
+.graph::before,.graph::after{content:"";position:absolute;inset:-1px -2px;border-radius:3px;transition:opacity .35s ease-out,background .35s ease-out}
+.graph::before{background:#262626}
+.graph::after{opacity:0}
+.hit .graph{--hour:rgba(255,255,255,.45)}
+.hit .graph::before{background:#b02f04}
+.hit .graph::after{background:repeating-linear-gradient(135deg,#b02f04 0 8px,#8a2402 8px 16px)}
+.hit:has(> .head[aria-expanded=true]) .graph::after{opacity:1}
+.held .graph{--ink:#000;--hour:rgba(0,0,0,.4)}
+.held .graph::before{background:#f5c400}
+.held .graph::after{opacity:1;background:repeating-linear-gradient(135deg,#f5c400 0 8px,#dba600 8px 16px)}
 .limit{display:flex;justify-content:space-between;gap:12px;padding:2px 22px 12px;color:var(--soft)}
 button.set{width:100%}
 .set{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 22px}

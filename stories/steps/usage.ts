@@ -62,7 +62,7 @@ const approvedOf = new WeakMap<Page, Page>();
 /** 「[Fable 5.2] Every box seen, from the first title on: what it is, what it says, where it stands, and how it is drawn.」 */
 const boxes = (page: Page, where: string) => page.locator(where).evaluate((root) => {
     const first = root.querySelector('h2')!.getBoundingClientRect();
-    const KINDS = ['source', 'name', 'row', 'head', 'num', 'limit', 'why', 'one', 'four', 'a', 'd', 'bc', 'value', 'set', 'more'];
+    const KINDS = ['source', 'name', 'row', 'head', 'graph', 'num', 'limit', 'why', 'one', 'four', 'a', 'd', 'bc', 'value', 'set', 'more'];
     const STANDS = ['width', 'height', 'inline-size', 'block-size', 'perspective-origin', 'transform-origin', 'grid-template-columns', 'grid-template-rows'];
     const seen: Array<{ is: string; drawn: string[] }> = [];
     const place: number[][] = [];
@@ -75,9 +75,11 @@ const boxes = (page: Page, where: string) => page.locator(where).evaluate((root)
         const says = el.children.length === 0 ? (el instanceof HTMLInputElement ? el.value : el.textContent ?? '').trim() : '';
 // 「[Fable 5.2] Every property there is, but for those that say where it stands or whose tag it is: place holds the first.」
         const drawn = [...is].filter(one => !one.startsWith('--') && !STANDS.includes(one)).map(one => `${one}: ${is.getPropertyValue(one)}`);
-        // 「[Fable 5.2] The stripes are a row's ::before, and a line is where its points are.」
-        const before = getComputedStyle(el, '::before');
-        for (const one of ['content', 'background-image', 'opacity']) drawn.push(`before-${one}: ${before.getPropertyValue(one)}`);
+        // 「[Fable 5.2] The block behind a sparkline is its ::before, the stripes its ::after, and a line is where its points are.」
+        for (const of of ['::before', '::after']) {
+            const behind = getComputedStyle(el, of);
+            for (const one of ['content', 'background-color', 'background-image', 'opacity', 'top', 'left', 'border-top-left-radius']) drawn.push(`${of} ${one}: ${behind.getPropertyValue(one)}`);
+        }
         if (el instanceof SVGElement) {
             for (const one of ['viewBox', 'preserveAspectRatio', 'x1', 'x2', 'y1', 'y2', 'points', 'd']) {
                 const said = el.getAttribute(one);

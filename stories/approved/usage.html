@@ -138,7 +138,7 @@ button.set{width:100%}
   const block = (s, title, total, rate, says, each, open, sets) => {
     const most = Math.max(...s.rows.flatMap(r => r.hours));
     const first = r => stopped(r) || (s.rows.indexOf(r) < 2 && sum(r.hours) > 0);
-    const row = r => `<div class="row ${off(r) ? "off" : tone(r)}" data-row="${r.name}"><button type="button" class="head" data-do="row" data-of="${r.name}" aria-expanded="${state.row === r.name}"><span>${r.name}</span>${spark(r.hours, most)}<span class="num">${off(r) ? "off" : each(r)}</span></button>${open(r) ? fold(r.name, state.row === r.name, open(r)) : ""}</div>`;
+    const row = r => `<div class="row ${off(r) ? "held" : tone(r)}" data-row="${r.name}"><button type="button" class="head" data-do="row" data-of="${r.name}" aria-expanded="${state.row === r.name}"><span>${r.name}</span>${spark(r.hours, most)}<span class="num">${off(r) ? "off" : each(r)}</span></button>${open(r) ? fold(r.name, state.row === r.name, open(r)) : ""}</div>`;
     return `<section class="source"><button type="button" class="name" data-do="all" data-of="${s.id}" aria-expanded="${state.all === s.id}"><span>${title}</span><span class="num">${rate}</span><span>${total}</span><span class="num">${says}</span></button>${sets ? fold(s.id, state.all === s.id, sets) : ""}
       ${s.rows.filter(first).map(row).join("")}${s.rows.some(r => !first(r)) ? fold(s.id, state.all === s.id, s.rows.filter(r => !first(r)).map(row).join("")) : ""}</section>`;
   };

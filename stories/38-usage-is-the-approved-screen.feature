@@ -21,6 +21,8 @@ Feature: Usage is the approved screen
     Then every box is as approved
     When I open the Sentry project that errors
     Then every box is as approved
+    When I press Pause on the Sentry project
+    Then every box is as approved
 
     Examples:
       | screen  |

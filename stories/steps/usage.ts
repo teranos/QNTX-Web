@@ -66,15 +66,24 @@ const boxes = (page: Page, where: string) => page.locator(where).evaluate((root)
     const STANDS = ['width', 'height', 'inline-size', 'block-size', 'perspective-origin', 'transform-origin', 'grid-template-columns', 'grid-template-rows'];
     const seen: Array<{ is: string; drawn: string[] }> = [];
     const place: number[][] = [];
-    for (const el of root.querySelectorAll<HTMLElement>('h2, section, div, button, label, span, svg, input')) {
+    for (const el of root.querySelectorAll<HTMLElement>('h2, section, div, button, label, span, svg, svg *, input')) {
         const at = el.getBoundingClientRect();
-        if (el.closest('[inert]') || at.height === 0) continue;
+        if (el.closest('[inert]') || (at.height === 0 && !(el instanceof SVGElement))) continue;
         const kind = KINDS.filter(one => el.classList.contains(one)).join('.') || el.tagName.toLowerCase();
         if (kind === 'div') continue;
         const is = getComputedStyle(el);
         const says = el.children.length === 0 ? (el instanceof HTMLInputElement ? el.value : el.textContent ?? '').trim() : '';
 // 「[Fable 5.2] Every property there is, but for those that say where it stands or whose tag it is: place holds the first.」
         const drawn = [...is].filter(one => !one.startsWith('--') && !STANDS.includes(one)).map(one => `${one}: ${is.getPropertyValue(one)}`);
+        // 「[Fable 5.2] The stripes are a row's ::before, and a line is where its points are.」
+        const before = getComputedStyle(el, '::before');
+        for (const one of ['content', 'background-image', 'opacity']) drawn.push(`before-${one}: ${before.getPropertyValue(one)}`);
+        if (el instanceof SVGElement) {
+            for (const one of ['viewBox', 'preserveAspectRatio', 'x1', 'x2', 'y1', 'y2', 'points', 'd']) {
+                const said = el.getAttribute(one);
+                if (said !== null) drawn.push(`${one}: ${said}`);
+            }
+        }
         seen.push({ is: `${kind} ${says}`.trim(), drawn });
         place.push([at.left - first.left, at.top - first.top, at.width, at.height]);
     }
@@ -88,7 +97,12 @@ Given(/^I am ROOT on the mock, on a (phone|desktop)$/, async ({ page }, screen: 
     let github = gitHub({}, 0.72);
     await page.route('**/i/reaches**', route => route.fulfill({ json: { paths: new URL(route.request().url()).searchParams.get('paths')!.split(',') } }));
     await page.route('**/api/usage', route => route.fulfill({ json: { github, claude } }));
-    await page.route('**/api/usage/sentry', route => route.fulfill({ json: sentry }));
+    const paused = new Set<string>();
+    await page.route('**/api/usage/sentry', route => route.fulfill({ json: { ...sentry, projects: sentry.projects.map(one => ({ ...one, paused: paused.has(one.project) })) } }));
+    await page.route('**/api/sentry/project', (route) => {
+        paused.add((route.request().postDataJSON() as { project: string }).project);
+        return route.fulfill({ json: {} });
+    });
     await page.route('**/api/errors', route => route.fulfill({ json: errors }));
     await page.route('**/api/usage/repo', (route) => {
         github = (route.request().postDataJSON() as { give?: boolean }).give ? gitHub({ ceiling: 3.5, hit: false }, 5.57) : gitHub({ paused: true }, 0.72);
@@ -134,6 +148,7 @@ When('I press Pause on it', ({ page }) => pressBoth(page, '.row .d'));
 When(/^I press \+\$0\.50 on it$/, ({ page }) => pressBoth(page, '.row .a'));
 When('I open what is billed nothing', ({ page }) => pressBoth(page, 'button.more'));
 When('I open the Sentry project that errors', ({ page }) => pressBoth(page, '.source:has(.name:has-text("Errors")) button.head'));
+When('I press Pause on the Sentry project', ({ page }) => pressBoth(page, '.source:has(.name:has-text("Errors")) .row:has(.head[aria-expanded=true]) .d'));
 
 Then('every box is as approved', async ({ page }) => {
     const approved = approvedOf.get(page)!;

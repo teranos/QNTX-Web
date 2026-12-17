@@ -235,7 +235,7 @@ interface Row {
     name: string;
     hours: number[];
     number: string;
-    tone: '' | 'hit' | 'held' | 'off';
+    tone: '' | 'hit' | 'held';
     inside?: () => Node[];
 }
 
@@ -458,7 +458,8 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         const key = `sentry ${one.project}`;
         return {
             key, name: one.project, hours: one.hours, number: one.paused ? 'off' : total(one.hours).toLocaleString('en'),
-            tone: one.paused ? 'off' : one.full ? 'hit' : '',
+            // "when you press pause, it stays yellow"
+            tone: one.paused ? 'held' : one.full ? 'hit' : '',
             inside: () => {
                 const inside: Node[] = [];
                 if (one.full) {
@@ -542,7 +543,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
             later = setTimeout(draw, Math.max(wait, 400));
             return;
         }
-        const shown = JSON.stringify([read, sentry, rows.map(row => [row.key, row.today, row.count]), unread, [...busy], [...refused], open.row, Math.floor(now() / HOUR)]);
+        const shown = JSON.stringify([read, sentry, rows.map(row => [row.key, row.today, row.count]), unread, [...busy], [...refused], open.row, scrollTo, Math.floor(now() / HOUR)]);
         if (shown === drawn) return;
         drawn = shown;
         const focused = inside?.dataset.focus ?? inside?.dataset.opens;
@@ -564,7 +565,13 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         }
         if (scrollTo) {
             const row = [...body.querySelectorAll<HTMLElement>('.row')].find(el => el.dataset.row === scrollTo);
-            if (row) { scrollTo = ''; row.scrollIntoView?.({ block: 'nearest' }); }
+            if (row) {
+                scrollTo = '';
+                // 「[Fable 5.2] One behind its organization's name is there once that is open.」
+                const around = row.parentElement?.closest<HTMLElement>('.fold')?.dataset.fold;
+                if (around && open.all !== around) flip('all', around);
+                row.scrollIntoView?.({ block: 'nearest' });
+            }
         }
     };
 
@@ -581,20 +588,32 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
 // 「[Fable 5.2] As often as the Sacred Error element asks the node for its errors.」
 const ASK_EVERY_MS = 5000;
 
+/** 「[Fable 5.2] Exported for tests: asks one thing at a time, and not again while it is still being answered. What was」
+ *  「[Fable 5.2] asked before a press says how it stood before it: it is not shown, and asked again.」 */
+export function asksInTurn() {
+    const asking = new Set<string>();
+    const presses = new Map<string, number>();
+    const ask = <T>(what: string, get: () => Promise<T>, took: (said: T) => void, failed: (err: unknown) => void): void => {
+        if (asking.has(what)) return;
+        asking.add(what);
+        const before = presses.get(what);
+        const stands = () => presses.get(what) === before;
+        get().then((said) => { if (stands()) took(said); }).catch((err: unknown) => { if (stands()) failed(err); })
+            .finally(() => { asking.delete(what); if (!stands()) ask(what, get, took, failed); });
+    };
+    return { ask, pressed: (what: string) => { presses.set(what, (presses.get(what) ?? 0) + 1); } };
+}
+
 // 「[Fable 5.2] One Usage element, so one follower of the node.」
 let following: ReturnType<typeof setInterval> | null = null;
 
-function followNode(body: HTMLElement, drawn: UsageDrawn): () => void {
-    // 「[Fable 5.2] Each is asked on its own, and not again while it is still being answered: Sentry answers last.」
-    const asking = new Set<string>();
-    const ask = <T>(what: 'usage' | 'sentry' | 'errors', path: string, took: (said: T) => void) => {
-        if (asking.has(what)) return;
-        asking.add(what);
-        apiJson<T>(path).then(took).catch((err: unknown) => {
+function followNode(body: HTMLElement, drawn: UsageDrawn, turns: ReturnType<typeof asksInTurn>): () => void {
+    // 「[Fable 5.2] Each is asked on its own: Sentry answers last.」
+    const ask = <T>(what: 'usage' | 'sentry' | 'errors', path: string, took: (said: T) => void) =>
+        turns.ask(what, () => apiJson<T>(path), took, (err) => {
             log.warn(SEG.UI, `[Usage] the node did not say ${path}`, err);
             drawn.unread(what, err instanceof Error ? err.message : String(err));
-        }).finally(() => asking.delete(what));
-    };
+        });
     const all = () => {
         ask<UsageRead>('usage', '/api/usage', said => drawn.usage(said));
         ask<SentryUsage>('sentry', '/api/usage/sentry', said => drawn.sentry(said));
@@ -617,7 +636,12 @@ export function usageLinkIn(urls: string[]): UsageLink | null {
         const plain = url.split('?')[0] ?? '';
         if (plain === SENTRY_DAY_LINK || plain.startsWith(`${SENTRY_DAY_LINK}/`)) return {};
         if (plain === USAGE_LINK || plain === `${USAGE_LINK}/`) return {};
-        if (plain.startsWith(`${USAGE_LINK}/`)) return { repo: decodeURIComponent(plain.slice(USAGE_LINK.length + 1)) };
+        if (!plain.startsWith(`${USAGE_LINK}/`)) continue;
+        try {
+            return { repo: decodeURIComponent(plain.slice(USAGE_LINK.length + 1)) };
+        } catch (err) {
+            log.warn(SEG.UI, `[Usage] a link names no repository that reads: ${plain}`, err);
+        }
     }
     return null;
 }
@@ -669,19 +693,25 @@ export function createUsageElement(): Element {
             const post = <T>(path: string, said: unknown) =>
                 apiJson<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(said) });
             let claude: ClaudeUsage = { windows: [] };
-            // 「[Fable 5.2] A press on GitHub is answered with how it stands now, so it is drawn without asking again.」
+            const turns = asksInTurn();
+            let last = 0;
+            // 「[Fable 5.2] A press on GitHub is answered with how it stands now, so it is drawn without asking again;」
+            // 「[Fable 5.2] where another was pressed since, it is asked how both stand.」
             const gitHub = async (path: string, said: unknown) => {
+                const mine = ++last;
                 const github = await post<GitHubUsage>(path, said);
-                drawn.usage({ github, claude });
+                turns.pressed('usage');
+                if (mine === last) drawn.usage({ github, claude }); else ask();
             };
+            const onSentry = async (path: string, said: unknown) => { await post(path, said); turns.pressed('sentry'); ask(); };
             const drawn = drawUsage(body, {
                 give: repo => gitHub('/api/usage/repo', { repo, give: true }),
                 pause: repo => gitHub('/api/usage/repo', { repo, paused: true }),
                 each: each => gitHub('/api/usage/limit', { each }),
-                raise: async (project) => { await post('/api/sentry/raise', { project }); ask(); },
-                say: async (project, said) => { await post('/api/sentry/project', { project, ...said }); ask(); },
+                raise: project => onSentry('/api/sentry/raise', { project }),
+                say: (project, said) => onSentry('/api/sentry/project', { project, ...said }),
             }, Date.now, host);
-            ask = followNode(host, { ...drawn, usage: (said) => { claude = said.claude; drawn.usage(said); } });
+            ask = followNode(host, { ...drawn, usage: (said) => { claude = said.claude; drawn.usage(said); } }, turns);
             standing = drawn;
             if (linked) { drawn.open(linked); linked = null; }
             return host;

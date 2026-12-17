@@ -9,7 +9,7 @@
  */
 
 import { describe, test, expect } from 'bun:test';
-import { drawUsage, firingOf, lasts, usageLinkIn, needs, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
+import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
 import type { Kept } from './sacred-error-element';
 
 const settled = () => new Promise(resolve => setTimeout(resolve, 20));
@@ -168,6 +168,25 @@ describe('Spike: what did not go as pressed', () => {
         expect(input.value).toBe('4');
     });
 
+    test('what was asked before a press does not stand over it, and is asked again', async () => {
+        const answers: Array<(said: string) => void> = [];
+        const shown: string[] = [];
+        const turns = asksInTurn();
+        const ask = () => turns.ask('usage', () => new Promise<string>(resolve => answers.push(resolve)), said => shown.push(said), () => shown.push('failed'));
+        ask();
+        ask();
+        expect(answers.length).toBe(1);
+        shown.push('yellow');
+        turns.pressed('usage');
+        answers[0]!('red, as it was');
+        await settled();
+        expect(shown).toEqual(['yellow']);
+        expect(answers.length).toBe(2);
+        answers[1]!('yellow, as it is');
+        await settled();
+        expect(shown).toEqual(['yellow', 'yellow, as it is']);
+        expect(answers.length).toBe(2);
+    });
     test('what was not read says why, and what was read before stands', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude });
@@ -236,6 +255,26 @@ describe('Jenny: Sentry, and the links', () => {
         expect(usageLinkIn(['qntx://sentry-dayx'])).toBeNull();
     });
 
+    test('a paused project is yellow, as a paused repository is', () => {
+        const { body, drawn } = pressed();
+        drawn.sentry(sentry({ paused: true }));
+        expect(row(body, 'sentry node').classList.contains('held')).toBe(true);
+        expect(reads(row(body, 'sentry node').querySelector('.d'))).toBe('Resume');
+    });
+    test('a link to a repository behind its organization opens both, read before or after', () => {
+        for (const before of [true, false]) {
+            const { body, drawn } = pressed();
+            if (before) drawn.usage({ github: github(), claude });
+            drawn.open({ repo: 'abcd-nl/pond' });
+            if (!before) drawn.usage({ github: github(), claude });
+            const pond = row(body, 'abcd-nl/pond');
+            expect(foldOf(pond).inert).toBe(false);
+            expect(pond.parentElement!.closest<HTMLElement>('.fold')!.inert).toBe(false);
+        }
+    });
+    test('a link that does not read is passed over', () => {
+        expect(usageLinkIn(['qntx://usage/%', 'qntx://usage/abcd-nl/garden'])).toEqual({ repo: 'abcd-nl/garden' });
+    });
     test('a link that names a repository opens it', () => {
         const { body, drawn } = pressed();
         drawn.open({ repo: 'abcd-nl/garden' });

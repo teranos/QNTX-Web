@@ -2,6 +2,7 @@ Feature: Usage is the approved screen
 
   "the ceiling hit item is clear because only it will have visual language that indicates its hit, so its redder. when you open it it comes a more orangeish red with diagonal lines, and when you press pause, it stays yellow until its limit reset."
   "and when i press +0.50, that project limit for that week becomes 3.50, and it becomes the normal operational color"
+  "The $20.00 is shown, but you can't change it there. lame"
   "use the darker red as the main red."
   "never draw diagonal stripes over or under text"
   "in rest state the sparkline graph should look diffrent, so they all cohere regardless of being in a stopped or paused state."
@@ -27,6 +28,11 @@ Feature: Usage is the approved screen
     Then every box is as approved
     When I say it may have $4.00 a week
     Then every box is as approved
+    When I open abcd-nl
+    Then its month's max says 20.00, as approved
+    When I say abcd-nl may have $25 a month
+    Then its month's max says 25.00, as approved
+    When I open abcd-nl
     When I open what is billed nothing
     Then every box is as approved
     When I open the Sentry project that errors

@@ -101,6 +101,8 @@ export interface UsagePresses {
     /** "just like the sentry one, i want to be able to edit the 3.00" */
     own(repo: string, dollars: number): Promise<void>;
     each(dollars: number): Promise<void>;
+    /** 「[Opus 5.5] GitHub's own budget of an organization's Actions a month, in whole dollars.」 */
+    max(owner: string, dollars: number): Promise<void>;
     raise(project: string): Promise<void>;
     say(project: string, said: { paused?: boolean; per_day?: number }): Promise<void>;
 }
@@ -445,7 +447,10 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         const bills = github.owners.filter(owner => owner.billed > 0 || owner.repos.some(one => one.hit));
         for (const owner of bills) {
             const sets: Node[] = [];
-            if (owner.max !== null) sets.push(set('Max a month, $', make('span', 'num', owner.max.toFixed(2))));
+            // "The $20.00 is shown, but you can't change it there. lame"
+            const most = `max ${owner.name}`;
+            if (owner.max !== null) sets.push(set('Max a month, $', value(most, owner.max.toFixed(2), [], '', 'Max a month in dollars', n => edit(most, () => presses.max(owner.name, n)))));
+            if (refused.get(most)) sets.push(line(refused.get(most)!));
             sets.push(set('Each repo a week, $', value('each', github.each.toFixed(2), [], '', 'Each repo a week in dollars', n => edit('each', () => presses.each(n)))));
             const said = refused.get('each');
             if (said) sets.push(line(said));
@@ -736,6 +741,7 @@ export function createUsageElement(): Element {
                 pause: (repo, paused) => gitHub('/api/usage/repo', { repo, paused }),
                 own: (repo, each) => gitHub('/api/usage/repo', { repo, each }),
                 each: each => gitHub('/api/usage/limit', { each }),
+                max: (owner, max) => gitHub('/api/usage/limit', { owner, max }),
                 raise: project => onSentry('/api/sentry/raise', { project }),
                 say: (project, said) => onSentry('/api/sentry/project', { project, ...said }),
             }, Date.now, host);

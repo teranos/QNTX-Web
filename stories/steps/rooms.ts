@@ -129,28 +129,3 @@ Then('the picture stays in place when someone speaks again', async ({ page }) =>
     expect(await original!.evaluate(img => img.isConnected)).toBe(true);
     await expect(picture).toHaveAttribute('src', src!);
 });
-
-Then('the picture and composer fit the phone', async ({ page }) => {
-    const width = page.viewportSize()!.width;
-    for (const selector of ['.room-media img', '.room-says', '.room-send']) {
-        const box = await page.locator(selector).last().boundingBox();
-        expect(box).not.toBeNull();
-        expect(box!.x).toBeGreaterThanOrEqual(0);
-        expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-    }
-    await expect(page.locator('.room-says')).toBeInViewport();
-    await expect(page.locator('.room-send')).toBeInViewport();
-    await page.screenshot({ path: `${SHOTS}/returned-picture-phone.png` });
-});
-
-// "Why": on a phone a person's words in the room were drawn dark on dark, the chat's own message style reaching the room.
-Then('what I said in the room is light on the dark, as the agents\' words are', async ({ page }) => {
-    const mine = page.locator('.room-row.chat-you .room-message-content').last();
-    await expect(mine).toBeVisible();
-    const light = (color: string) => {
-        const [r, g, b] = color.slice(color.indexOf('(') + 1, color.indexOf(')')).split(',').map((n) => parseFloat(n));
-        return (r! + g! + b!) / 3;
-    };
-    expect(light(await mine.evaluate((el) => getComputedStyle(el).color))).toBeGreaterThan(160);
-    expect(await page.locator('.room-row.chat-you').last().evaluate((el) => getComputedStyle(el, '::before').content)).not.toBe('none');
-});

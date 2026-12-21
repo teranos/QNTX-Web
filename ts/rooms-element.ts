@@ -421,22 +421,6 @@ export function openRoom(room: Room, rooms: Rooms = theRooms): void {
     tray.open(id);
 }
 
-/**
- * 「[Fable 5.1] Opens the Node Room: the room `of.node` names. False when the rooms cannot」
- * 「[Fable 5.1] be listed by this person, or no room is the node's.」
- */
-// "and having the Node Room be the default think i enter into when i open the App on my Phone, with that backdrop"
-export async function openTheNodeRoom(rooms: Rooms = theRooms): Promise<boolean> {
-    const found = await rooms.list().catch((err: unknown) => {
-        log.debug(SEG.ELEMENT, `[Rooms] the rooms were not listed, so the Node Room is not opened: ${wordsOf(err)}`);
-        return [] as Room[];
-    });
-    const node = found.find(room => room.of?.node);
-    if (!node) return false;
-    openRoom(node, rooms);
-    return true;
-}
-
 /** Every room listed, as rows of the Rooms level of the sidebar; pressing one opens it. */
 export function fillRoomsLevel(into: HTMLElement, rooms: Promise<Room[]>, open: (room: Room) => void = room => openRoom(room)): void {
     const waiting = part('div', 'sidebar-level-note');

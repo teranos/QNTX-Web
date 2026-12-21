@@ -301,8 +301,8 @@ export function renderNamespaces(container: HTMLElement, namespaces: GitHubNames
 
 // "ROOT will determine what GitHub integration is active there, either system or have the namespace take responsibility"
 /**
- * A switch and not a button: both ends are written on it and the knob sits on
- * the one in effect, so what it says is never mistaken for what it would do.
+ * 「[Opus 5.5] A switch and not a button: both ends are written on it and the knob sits on」
+ * 「[Opus 5.5] the one in effect, so what it says is never mistaken for what it would do.」
  */
 function fromSwitch(name: string, fromSystem: boolean, reload: () => Promise<void>): HTMLElement {
     const wrap = document.createElement('div');

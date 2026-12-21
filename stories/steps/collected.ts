@@ -50,7 +50,7 @@ Given('I am ROOT on my phone, and agents said three things to the Node Agent tha
 });
 
 Given('I open the Node Agent', async ({ page }) => {
-    // The sidebar is where the agents are.
+    // 「[Opus 5.5] The sidebar is where the agents are.」
     await page.locator('[aria-label="the sidebar"], [title="the sidebar"]').first().click();
     await page.locator('.sidebar-button', { hasText: 'Agents' }).click();
     await page.locator('.sidebar-level-row', { hasText: 'Node Agent' }).click();

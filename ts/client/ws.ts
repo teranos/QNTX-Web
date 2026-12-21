@@ -186,7 +186,7 @@ const MESSAGE_HANDLERS = {
             total_attestations: data.total_attestations
         });
 
-        // Update the sigma panel
+        // 「[Opus 5.5] Update the sigma panel」
         dispatch('database_stats', () => import('../default-elements.js').then(({ updateSigmaPanel }) => {
             updateSigmaPanel(data);
         }));

@@ -185,7 +185,7 @@ describe('Tim: ROOT gives a namespace the system namespace\'s GitHub', () => {
         expect(rows).toEqual(['garden:System’sIts own', 'market:System’sIts own']);
         expect(sourceInWords('system')).toBe('system namespace');
 
-        // Both ends are written on each switch; what it is on is the lit end, not its words.
+        // 「[Opus 5.5] Both ends are written on each switch; what it is on is the lit end, not its words.」
         const switches = [...container.querySelectorAll<HTMLButtonElement>('[role="switch"]')];
         expect(switches.map(sw => sw.getAttribute('aria-checked'))).toEqual(['true', 'false']);
         expect(switches.map(sw => sw.querySelector('[data-on="true"]')?.textContent)).toEqual(['System’s', 'Its own']);

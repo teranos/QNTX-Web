@@ -170,7 +170,26 @@ describe('Jenny: turning the runner on where there is none', () => {
 
 describe('Tim: ROOT gives a namespace the system namespace\'s GitHub', () => {
     // "ROOT will determine what GitHub integration is active there, either system or have the namespace take responsibility"
-    test('each namespace but system says which GitHub it spends, and a press changes it', async () => {
+    // "The button pretending to be a toggle": a switch with both ends written on it, the lit one in effect.
+    const switches = (container: HTMLElement) => [...container.querySelectorAll<HTMLButtonElement>('button[role="switch"]')];
+    const lit = (sw: HTMLElement) => [...sw.querySelectorAll<HTMLElement>('[data-switch-end]')].filter(e => e.dataset.on === 'true').map(e => e.textContent);
+
+    test('each namespace but system is a switch with both GitHubs written on it, the one it spends lit', () => {
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        renderFrom(container, ['system', 'garden', 'market'], [ns({ source: 'system' })], async () => {});
+
+        expect([...container.querySelectorAll('.element-row')].map(r => r.firstChild?.textContent)).toEqual(['garden:', 'market:']);
+        expect(switches(container).map(sw => sw.dataset.switch)).toEqual(['github-from-garden', 'github-from-market']);
+        for (const sw of switches(container)) {
+            expect([...sw.querySelectorAll('[data-switch-end]')].map(e => e.textContent)).toEqual(['System’s', 'Its own']);
+        }
+        expect(switches(container).map(lit)).toEqual([['System’s'], ['Its own']]);
+        expect(switches(container).map(sw => sw.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+        expect(sourceInWords('system')).toBe('system namespace');
+    });
+
+    test('a press on the switch changes it, and the node is told what it would become', async () => {
         let sent: unknown = null;
         answer = (path, init) => {
             sent = { path, body: JSON.parse(String(init?.body)) };
@@ -181,15 +200,30 @@ describe('Tim: ROOT gives a namespace the system namespace\'s GitHub', () => {
         document.body.appendChild(container);
         renderFrom(container, ['system', 'garden', 'market'], [ns({ source: 'system' })], async () => { reloaded = true; });
 
-        const rows = [...container.querySelectorAll('.element-row')].map(r => r.textContent);
-        expect(rows).toEqual(['garden:Its own GitHub', 'market:System’s GitHub']);
-        expect(sourceInWords('system')).toBe('system namespace');
-
-        container.querySelectorAll<HTMLButtonElement>('.element-row button')[1].click();
+        switches(container)[1].click();
         await flush();
 
         expect(sent).toEqual({ path: '/api/github/from', body: { namespace: 'market', from: 'system' } });
         expect(reloaded).toBe(true);
+
+        sent = null;
+        switches(container)[0].click();
+        await flush();
+        expect(sent).toEqual({ path: '/api/github/from', body: { namespace: 'garden', from: 'namespace' } });
+    });
+
+    test('a refusal is said beside the switch and the end in effect stays lit', async () => {
+        answer = () => Promise.resolve(new Response(JSON.stringify({ error: 'garden keeps no GitHub of its own yet' }), { status: 409 }));
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        renderFrom(container, ['system', 'garden'], [ns({ source: 'system' })], async () => {});
+
+        const sw = switches(container)[0];
+        sw.click();
+        await flush();
+
+        expect(lit(sw)).toEqual(['System’s']);
+        expect(container.querySelector('[data-switch-said]')?.textContent).toContain('garden keeps no GitHub of its own yet');
     });
 });
 

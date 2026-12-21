@@ -10,7 +10,7 @@
 // the Actions runner. Asked on open and after each press; nothing polls.
 
 import type { Element } from '@teranos/elements';
-import { createTable, pressFrom, tray } from '@teranos/elements';
+import { createTable, pressFrom, switchFrom, tray } from '@teranos/elements';
 import { openElement } from './sidebar.ts';
 import { askTheNode } from './audience';
 import { fetchProviders, renderCeremony } from './ceremony';
@@ -300,22 +300,25 @@ export function renderNamespaces(container: HTMLElement, namespaces: GitHubNames
 }
 
 // "ROOT will determine what GitHub integration is active there, either system or have the namespace take responsibility"
-/** Exported for tests: per namespace the node serves, which GitHub it spends, and the press that changes it. */
+// "The button pretending to be a toggle": a switch with both GitHubs written on it, the one the namespace spends lit (@teranos/elements, switchFrom).
+/** Exported for tests: per namespace the node serves, which GitHub it spends, and the switch that changes it. */
 export function renderFrom(container: HTMLElement, served: string[], namespaces: GitHubNamespace[], reload: () => Promise<void>): void {
     container.innerHTML = '';
     const s = section('From');
     const sources = new Map(namespaces.map(ns => [ns.namespace, ns.source]));
     for (const name of served.filter(n => n !== 'system')) {
-        const fromSystem = sources.get(name) === 'system';
-        const press = pressFrom({
+        const spendsSystem = switchFrom({
             id: `github-from-${name}`,
-            title: fromSystem ? 'Its own GitHub' : 'System’s GitHub',
-            does: async () => {
-                await send('/api/github/from', { namespace: name, from: fromSystem ? 'namespace' : 'system' });
+            label: `${name} spends the system’s GitHub`,
+            on: 'System’s',
+            off: 'Its own',
+            value: sources.get(name) === 'system',
+            does: async (next) => {
+                await send('/api/github/from', { namespace: name, from: next ? 'system' : 'namespace' });
                 await reload();
             },
         });
-        s.appendChild(row(`${name}:`, press.element));
+        s.appendChild(row(`${name}:`, spendsSystem.element));
     }
     container.appendChild(s);
 }

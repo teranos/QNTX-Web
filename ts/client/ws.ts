@@ -183,13 +183,11 @@ const MESSAGE_HANDLERS = {
 
     database_stats: (data: DatabaseStatsMessage) => {
         log.info(SEG.DB, 'Database stats:', {
-            total_attestations: data.total_attestations,
-            path: data.path
+            total_attestations: data.total_attestations
         });
 
-        // Update database stats element + sigma panel
-        dispatch('database_stats', () => import('../default-elements.js').then(({ updateDatabaseStats, updateSigmaPanel }) => {
-            updateDatabaseStats(data);
+        // 「[Opus 5.5] Update the sigma panel」
+        dispatch('database_stats', () => import('../default-elements.js').then(({ updateSigmaPanel }) => {
             updateSigmaPanel(data);
         }));
 

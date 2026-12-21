@@ -9,7 +9,6 @@ import { tray } from '@teranos/elements';
 import { restInSidebar } from './sidebar.ts';
 import { forTheViewer, askTheNode, type Audience } from './audience';
 import { createCanvasElement, needs as canvasNeeds } from './components/element/canvas/canvas-element';
-import { createDbElement, needs as dbNeeds } from './db-element';
 import { createEmbeddingsElement, needs as embeddingsNeeds } from './embeddings-element';
 import { createSigmaPanel, needs as sigmaNeeds } from './sigma-panel';
 import { createPluginElement, needs as pluginNeeds } from './plugin-panel.ts';
@@ -34,7 +33,6 @@ import { createConnectorElement, needs as connectorNeeds, restConnectorsInSideba
 import { createParityElement, needs as parityNeeds } from './parity-element.ts';
 import { log, SEG } from './logger.ts';
 
-export { updateDatabaseStats, recordEviction } from './db-element';
 export { updateSigmaPanel } from './sigma-panel';
 
 // The build and the backends are what the node is, so ≡ holds them. The names
@@ -56,8 +54,6 @@ export async function registerDefaultElements(hasCanvas: boolean = true): Promis
         { needs: agentsNeeds, create: () => ({ id: AGENTS_ID, title: 'Agents', symbol: Agent, renderContent: () => document.createElement('div') }) },
         // Canvas Element - Fractal container with spatial grid
         ...(hasCanvas ? [{ needs: canvasNeeds, create: createCanvasElement }] : []),
-        // Database Statistics Element
-        { needs: dbNeeds, create: createDbElement },
         // Sigma Overview Panel
         { needs: sigmaNeeds, create: createSigmaPanel },
         // Embeddings Element

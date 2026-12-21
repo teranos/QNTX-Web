@@ -50,10 +50,7 @@ Given('I am ROOT on my phone, and agents said three things to the Node Agent tha
 });
 
 Given('I open the Node Agent', async ({ page }) => {
-    // The App opens into the Node Room on a phone: out of it, and the sidebar is where the agents are.
-    await expect(page.locator('[data-element-id^="room:"][data-form="panel"]')).toBeVisible({ timeout: 15_000 });
-    await page.keyboard.press('Escape');
-    await expect(page.locator('[data-element-id^="room:"][data-form="panel"]')).toHaveCount(0);
+    // The sidebar is where the agents are.
     await page.locator('[aria-label="the sidebar"], [title="the sidebar"]').first().click();
     await page.locator('.sidebar-button', { hasText: 'Agents' }).click();
     await page.locator('.sidebar-level-row', { hasText: 'Node Agent' }).click();

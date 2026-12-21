@@ -1,4 +1,4 @@
-// 「[Fable 5.1] The steps of story 202: piranha as an element, the Node Room with piranha behind it, the App opening into the Node Room.」
+// 「[Fable 5.1] The steps of story 202: piranha as an element, the Node Room with piranha behind it.」
 // 「[Fable 5.1] The @piranha scenarios walk only where PIRANHA_ELEMENT names the module (playwright.config.ts): piranha is not in this repository.」
 
 import { expect } from '@playwright/test';
@@ -64,15 +64,4 @@ Then('what is said in the room is drawn on top, legible', async ({ page }) => {
 Then('each Agent in the room is a fish', async ({ page }) => {
     const agents = await page.locator('.room-agent').count();
     await expect(page.locator(`${LAYER} [data-fish]`)).toHaveAttribute('data-fish', String(agents));
-});
-
-When('I open the App', async ({ page }) => {
-    await page.goto('/__mock__/as/ROOT');
-});
-
-Then('I am in the Node Room Element, with that backdrop', async ({ page }) => {
-    await expect(page.locator(`[data-element-id="${NODE_ROOM}"]`)).toBeVisible();
-    await expect(page.locator('.room-says')).toBeVisible();
-    await expect(page.locator(`${LAYER}[data-held-by="${NODE_ROOM}"] canvas`)).toHaveCount(1);
-    await page.screenshot({ path: `${SHOTS}/3-the-app-opens-into-the-node-room.png` });
 });

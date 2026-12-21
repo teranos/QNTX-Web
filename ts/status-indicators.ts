@@ -218,8 +218,7 @@ class StatusIndicatorManager {
         this.addIndicator({
             id: 'database',
             label: `${DB} Loading...`,
-            clickable: true,
-            onClick: () => this.showDatabaseInfo(),
+            clickable: false,
             initialState: 'active'
         });
     }
@@ -312,13 +311,6 @@ class StatusIndicatorManager {
             text.textContent = label;
         }
 
-    }
-
-    /**
-     * Show database information modal
-     */
-    private showDatabaseInfo(): void {
-        openElement('database-element');
     }
 
     /**

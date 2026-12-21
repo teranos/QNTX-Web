@@ -1,14 +1,6 @@
 {
   "type": "database_stats",
-  "path": "/srv/l/qntx.db",
-  "storage_backend": "rust",
-  "storage_optimized": true,
-  "storage_version": "0.52.0",
   "total_attestations": 140,
-  "unique_actors": 3,
-  "unique_subjects": 41,
-  "unique_contexts": 2,
-  "rich_fields": [],
   "distillation": {
     "predicates": [
       {

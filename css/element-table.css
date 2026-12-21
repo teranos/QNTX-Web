@@ -64,6 +64,44 @@ table.element-table th {
     overflow-wrap: anywhere;
 }
 
+/* Which GitHub a namespace spends: a switch with both ends written on it, the
+   lit end the one in effect. */
+.github-from {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+.github-from-switch {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    border: 1px solid var(--text-on-dark-tertiary);
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.35);
+    font: inherit;
+    cursor: pointer;
+}
+
+.github-from-switch:disabled {
+    cursor: progress;
+    opacity: 0.6;
+}
+
+.github-from-end {
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: var(--font-size-xs);
+    color: var(--text-on-dark-tertiary);
+    transition: background 160ms ease, color 160ms ease;
+}
+
+.github-from-end[data-on="true"] {
+    color: var(--color-success);
+    background: rgba(29, 122, 76, 0.3);
+}
+
 .element-pill {
     display: inline-block;
     padding: 1px 6px;

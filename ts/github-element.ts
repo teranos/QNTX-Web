@@ -300,22 +300,49 @@ export function renderNamespaces(container: HTMLElement, namespaces: GitHubNames
 }
 
 // "ROOT will determine what GitHub integration is active there, either system or have the namespace take responsibility"
-/** Exported for tests: per namespace the node serves, which GitHub it spends, and the press that changes it. */
+/**
+ * A switch and not a button: both ends are written on it and the knob sits on
+ * the one in effect, so what it says is never mistaken for what it would do.
+ */
+function fromSwitch(name: string, fromSystem: boolean, reload: () => Promise<void>): HTMLElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'github-from';
+    const sw = document.createElement('button');
+    sw.type = 'button';
+    sw.id = `github-from-${name}`;
+    sw.className = 'github-from-switch';
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-checked', String(fromSystem));
+    sw.setAttribute('aria-label', `${name} spends the system’s GitHub`);
+    for (const [text, on] of [['System’s', fromSystem], ['Its own', !fromSystem]] as const) {
+        const end = document.createElement('span');
+        end.className = 'github-from-end';
+        end.dataset.on = String(on);
+        end.textContent = text;
+        sw.appendChild(end);
+    }
+    wrap.appendChild(sw);
+    sw.addEventListener('click', () => {
+        if (sw.disabled) return;
+        sw.disabled = true;
+        wrap.querySelector('.element-error')?.remove();
+        send('/api/github/from', { namespace: name, from: fromSystem ? 'namespace' : 'system' })
+            .then(reload)
+            .catch((err: unknown) => {
+                sw.disabled = false;
+                wrap.appendChild(errorText(err instanceof Error ? err.message : String(err)));
+            });
+    });
+    return wrap;
+}
+
+/** Exported for tests: per namespace the node serves, which GitHub it spends, and the switch that changes it. */
 export function renderFrom(container: HTMLElement, served: string[], namespaces: GitHubNamespace[], reload: () => Promise<void>): void {
     container.innerHTML = '';
     const s = section('From');
     const sources = new Map(namespaces.map(ns => [ns.namespace, ns.source]));
     for (const name of served.filter(n => n !== 'system')) {
-        const fromSystem = sources.get(name) === 'system';
-        const press = pressFrom({
-            id: `github-from-${name}`,
-            title: fromSystem ? 'Its own GitHub' : 'System’s GitHub',
-            does: async () => {
-                await send('/api/github/from', { namespace: name, from: fromSystem ? 'namespace' : 'system' });
-                await reload();
-            },
-        });
-        s.appendChild(row(`${name}:`, press.element));
+        s.appendChild(row(`${name}:`, fromSwitch(name, sources.get(name) === 'system', reload)));
     }
     container.appendChild(s);
 }

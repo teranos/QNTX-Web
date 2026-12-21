@@ -170,7 +170,7 @@ describe('Jenny: turning the runner on where there is none', () => {
 
 describe('Tim: ROOT gives a namespace the system namespace\'s GitHub', () => {
     // "ROOT will determine what GitHub integration is active there, either system or have the namespace take responsibility"
-    test('each namespace but system says which GitHub it spends, and a press changes it', async () => {
+    test('each namespace but system says which GitHub it spends, and its switch changes it', async () => {
         let sent: unknown = null;
         answer = (path, init) => {
             sent = { path, body: JSON.parse(String(init?.body)) };
@@ -182,10 +182,15 @@ describe('Tim: ROOT gives a namespace the system namespace\'s GitHub', () => {
         renderFrom(container, ['system', 'garden', 'market'], [ns({ source: 'system' })], async () => { reloaded = true; });
 
         const rows = [...container.querySelectorAll('.element-row')].map(r => r.textContent);
-        expect(rows).toEqual(['garden:Its own GitHub', 'market:System’s GitHub']);
+        expect(rows).toEqual(['garden:System’sIts own', 'market:System’sIts own']);
         expect(sourceInWords('system')).toBe('system namespace');
 
-        container.querySelectorAll<HTMLButtonElement>('.element-row button')[1].click();
+        // Both ends are written on each switch; what it is on is the lit end, not its words.
+        const switches = [...container.querySelectorAll<HTMLButtonElement>('[role="switch"]')];
+        expect(switches.map(sw => sw.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+        expect(switches.map(sw => sw.querySelector('[data-on="true"]')?.textContent)).toEqual(['System’s', 'Its own']);
+
+        switches[1].click();
         await flush();
 
         expect(sent).toEqual({ path: '/api/github/from', body: { namespace: 'market', from: 'system' } });

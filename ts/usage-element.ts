@@ -10,7 +10,7 @@
 // "so i have good control over where i allocate spend to, given a week."
 
 import type { Element } from '@teranos/elements';
-import { declareScroller, switchFrom } from '@teranos/elements';
+import { declareScroller } from '@teranos/elements';
 import type { SacredError } from 'sacred-error';
 import { openElement } from './sidebar.ts';
 import { apiJson } from './client/http';
@@ -326,35 +326,6 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         return el;
     };
 
-    // 「[Sonnet 5.5] Pause and Resume are one switch in the cell Pause was, On where it runs and Off where it is paused.」
-    // 「[Sonnet 5.5] The cell is 44 tall and a row already says what it did not do, so a refusal is said there, as a press's is.」
-    const lever = (key: string, label: string, running: boolean, does: (running: boolean) => Promise<void>): HTMLElement => {
-        const cell = make('div', 'd');
-        const sw = switchFrom({
-            id: `usage-lever-${key.replace(/\W+/g, '-')}`,
-            label, on: 'On', off: 'Off', value: running,
-            does: async (next) => {
-                if (busy.has(key)) return;
-                busy.add(key);
-                refused.delete(key);
-                try {
-                    await does(next);
-                } catch (err: unknown) {
-                    log.warn(SEG.UI, '[Usage] a press was not done', err);
-                    refused.set(key, err instanceof Error ? err.message : String(err));
-                } finally {
-                    busy.delete(key);
-                    const queued = waiting.get(key);
-                    waiting.delete(key);
-                    if (queued) carry(key, queued); else draw();
-                }
-            },
-        });
-        sw.element.dataset.focus = `d ${key}`;
-        cell.appendChild(sw.element);
-        return cell;
-    };
-
     const value = (id: string, stands: string, before: Node[], after: string, label: string, set: (n: number) => void): HTMLLabelElement => {
         const el = make('label', 'value');
         const input = make('input', '');
@@ -454,7 +425,8 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
                 n => edit(one.repo, () => presses.own(one.repo, n)));
             own.classList.add('bc');
             // "i want the pause to be there as well"
-            four.append(own, lever(one.repo, `${one.name} runs Actions`, !one.paused, running => presses.pause(one.repo, !running)));
+            four.append(own, press('d', one.paused ? 'Resume' : 'Pause', one.paused ? `Let ${one.name} run again` : `Pause ${one.name} until Monday`, one.repo,
+                () => presses.pause(one.repo, !one.paused)));
             inside.push(four);
             return inside;
         },
@@ -550,7 +522,8 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
                 four.append(
                     press('a', `+${raisedBy}`, `${raisedBy} more today for ${one.project}`, key, () => presses.raise(one.project)),
                     cap,
-                    lever(key, `${one.project} sends to Sentry`, !one.paused, running => presses.say(one.project, { paused: !running })),
+                    press('d', one.paused ? 'Resume' : 'Pause', `${one.paused ? 'Resume' : 'Pause'} sending ${one.project} to Sentry`, key,
+                        () => presses.say(one.project, { paused: !one.paused })),
                 );
                 inside.push(four);
                 return inside;

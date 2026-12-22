@@ -58,6 +58,9 @@ function pressed(over: Partial<UsagePresses> = {}) {
 const row = (body: HTMLElement, key: string) => [...body.querySelectorAll<HTMLElement>('.row')].find(el => el.dataset.row === key)!;
 const reads = (el: Element | null | undefined) => el?.textContent ?? '';
 const foldOf = (el: HTMLElement) => el.querySelector<HTMLElement>(':scope > .fold')!;
+// 「[Sonnet 5.5] Pause and Resume are one switch, in the cell Pause was: On where it runs, Off where it is paused.」
+const lever = (el: Element | null | undefined) => el!.querySelector<HTMLButtonElement>('.d button[role="switch"]')!;
+const ends = (sw: HTMLElement) => [...sw.querySelectorAll('[data-switch-end]')].map(reads);
 
 describe('Tim: a repository and its ceiling', () => {
     test('only the one at its ceiling is red; it says what it is billed, of what, and when it is back', () => {
@@ -69,7 +72,9 @@ describe('Tim: a repository and its ceiling', () => {
         expect([...garden.querySelectorAll('.limit span')].map(reads)).toEqual(['$3.49/$3.00', 'back in 3 days']);
         expect([...row(body, 'abcd-nl/shed').querySelectorAll('.limit span')].map(reads)).toEqual(['$0.45/$3.00', 'this week']);
         expect(reads(garden.querySelector('.a'))).toBe('+$0.50');
-        expect(reads(garden.querySelector('.d'))).toBe('Pause');
+        expect(ends(lever(garden))).toEqual(['On', 'Off']);
+        expect(lever(garden).getAttribute('aria-checked')).toBe('true');
+        expect(lever(garden).getAttribute('aria-label')).toBe('garden runs Actions');
     });
 
     test('closed until pressed, one open at a time', async () => {
@@ -89,13 +94,13 @@ describe('Tim: a repository and its ceiling', () => {
     test('paused it is yellow and can be resumed; given more it is like any other', async () => {
         const { body, done, drawn } = pressed();
         drawn.usage({ github: github(), claude });
-        row(body, 'abcd-nl/garden').querySelector<HTMLElement>('.d')!.click();
+        lever(row(body, 'abcd-nl/garden')).click();
         await settled();
         expect(done).toEqual(['pause abcd-nl/garden']);
         drawn.usage({ github: github({ paused: true }), claude });
         expect(row(body, 'abcd-nl/garden').classList.contains('held')).toBe(true);
-        expect(reads(row(body, 'abcd-nl/garden').querySelector('.d'))).toBe('Resume');
-        row(body, 'abcd-nl/garden').querySelector<HTMLElement>('.d')!.click();
+        expect(lever(row(body, 'abcd-nl/garden')).getAttribute('aria-checked')).toBe('false');
+        lever(row(body, 'abcd-nl/garden')).click();
         await settled();
         expect(done.at(-1)).toBe('resume abcd-nl/garden');
 
@@ -113,8 +118,8 @@ describe('Tim: a repository and its ceiling', () => {
         drawn.usage({ github: github(), claude });
         const shed = row(body, 'abcd-nl/shed');
         expect([...shed.querySelectorAll('.four > *')].map(el => el.className)).toEqual(['a', 'value bc', 'd']);
-        expect(reads(shed.querySelector('.d'))).toBe('Pause');
-        shed.querySelector<HTMLElement>('.d')!.click();
+        expect(lever(shed).getAttribute('aria-checked')).toBe('true');
+        lever(shed).click();
         const own = shed.querySelector<HTMLInputElement>('input')!;
         expect(own.value).toBe('3.00');
         await settled();
@@ -193,6 +198,20 @@ describe('Spike: what did not go as pressed', () => {
         await settled();
         expect(reads(row(body, 'abcd-nl/garden').querySelector('.said'))).toBe('/api/usage/repo: HTTP 500');
         expect(row(body, 'abcd-nl/garden').querySelector('.a')!.classList.contains('busy')).toBe(false);
+    });
+
+    // The switch has no line of its own for a refusal: the cell is 44 tall, and a row already says what it did not do.
+    test('a pause the node did not do says why in its row, and the switch stands as the node has it', async () => {
+        const { body, drawn } = pressed({ pause: async () => { throw new Error('/api/usage/repo: HTTP 500'); } });
+        drawn.usage({ github: github(), claude });
+        lever(row(body, 'abcd-nl/garden')).click();
+        await settled();
+        expect(reads(row(body, 'abcd-nl/garden').querySelector('.said'))).toBe('/api/usage/repo: HTTP 500');
+        expect(lever(row(body, 'abcd-nl/garden')).getAttribute('aria-checked')).toBe('true');
+        expect(body.querySelectorAll('[data-switch-said]').length).toBe(0);
+        lever(row(body, 'abcd-nl/garden')).click();
+        await settled();
+        expect(reads(row(body, 'abcd-nl/garden').querySelector('.said'))).toBe('/api/usage/repo: HTTP 500');
     });
 
     test('a workflow not switched is said on its repository', () => {
@@ -301,12 +320,13 @@ describe('Jenny: Sentry, and the links', () => {
         input.dispatchEvent(new Event('input'));
         input.blur();
         await settled();
-        of().querySelector<HTMLElement>('.d')!.click();
+        expect(lever(of()).getAttribute('aria-label')).toBe('node sends to Sentry');
+        lever(of()).click();
         await settled();
         expect(done).toEqual(['raise node', 'say node {"per_day":150}', 'say node {"paused":true}']);
         drawn.sentry(sentry({ paused: true, per_day: 110 }));
         expect(reads(of().querySelector('.head .num'))).toBe('off');
-        expect(reads(of().querySelector('.d'))).toBe('Resume');
+        expect(lever(of()).getAttribute('aria-checked')).toBe('false');
         expect(reads(of().querySelector('.value'))).toBe(' +10/day');
     });
 
@@ -329,7 +349,7 @@ describe('Jenny: Sentry, and the links', () => {
         const { body, drawn } = pressed();
         drawn.sentry(sentry({ paused: true }));
         expect(row(body, 'sentry node').classList.contains('held')).toBe(true);
-        expect(reads(row(body, 'sentry node').querySelector('.d'))).toBe('Resume');
+        expect(lever(row(body, 'sentry node')).getAttribute('aria-checked')).toBe('false');
     });
     test('a link to a repository behind its organization opens both, read before or after', () => {
         for (const before of [true, false]) {

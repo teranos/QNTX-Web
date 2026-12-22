@@ -10,7 +10,7 @@
 // the Actions runner. Asked on open and after each press; nothing polls.
 
 import type { Element } from '@teranos/elements';
-import { createTable, pressFrom, tray } from '@teranos/elements';
+import { createTable, pressFrom, switchFrom, tray } from '@teranos/elements';
 import { openElement } from './sidebar.ts';
 import { askTheNode } from './audience';
 import { fetchProviders, renderCeremony } from './ceremony';
@@ -168,7 +168,19 @@ function signIn(host: HTMLElement, reload: () => Promise<void>): void {
 export function renderNode(container: HTMLElement, status: GitHubStatus, reload: () => Promise<void>): void {
     container.innerHTML = '';
     const s = section('Node');
-    s.appendChild(row('GitHub:', pill(status.enabled ? 'on' : 'off', status.enabled)));
+    // 「[Sonnet 5.5] One switch is the state and the press: both ends written, the lit one in effect.」
+    const flip = switchFrom({
+        id: 'github-node',
+        label: 'GitHub on the node',
+        on: 'On',
+        off: 'Off',
+        value: status.enabled,
+        does: async (next) => {
+            await send('/api/github/node', { enabled: String(next) });
+            await reload();
+        },
+    });
+    s.appendChild(row('GitHub:', flip.element));
     const asked = signInAsked(status);
     if (asked) {
         s.appendChild(errorText(asked));
@@ -177,28 +189,6 @@ export function renderNode(container: HTMLElement, status: GitHubStatus, reload:
         s.appendChild(sign);
         signIn(sign, reload);
     }
-    const actions = document.createElement('div');
-    actions.className = 'element-actions';
-    const flip = status.enabled
-        ? pressFrom({
-            id: 'github-node-disable',
-            title: 'Disable GitHub on the node',
-            again: 'GitHub is off for every namespace',
-            does: async () => {
-                await send('/api/github/node', { enabled: 'false' });
-                await reload();
-            },
-        })
-        : pressFrom({
-            id: 'github-node-enable',
-            title: 'Enable GitHub on the node',
-            does: async () => {
-                await send('/api/github/node', { enabled: 'true' });
-                await reload();
-            },
-        });
-    actions.appendChild(flip.element);
-    s.appendChild(actions);
     container.appendChild(s);
 }
 
@@ -300,22 +290,25 @@ export function renderNamespaces(container: HTMLElement, namespaces: GitHubNames
 }
 
 // "ROOT will determine what GitHub integration is active there, either system or have the namespace take responsibility"
-/** Exported for tests: per namespace the node serves, which GitHub it spends, and the press that changes it. */
+// "The button pretending to be a toggle": a switch with both GitHubs written on it, the one the namespace spends lit (@teranos/elements, switchFrom).
+/** Exported for tests: per namespace the node serves, which GitHub it spends, and the switch that changes it. */
 export function renderFrom(container: HTMLElement, served: string[], namespaces: GitHubNamespace[], reload: () => Promise<void>): void {
     container.innerHTML = '';
     const s = section('From');
     const sources = new Map(namespaces.map(ns => [ns.namespace, ns.source]));
     for (const name of served.filter(n => n !== 'system')) {
-        const fromSystem = sources.get(name) === 'system';
-        const press = pressFrom({
+        const spendsSystem = switchFrom({
             id: `github-from-${name}`,
-            title: fromSystem ? 'Its own GitHub' : 'System’s GitHub',
-            does: async () => {
-                await send('/api/github/from', { namespace: name, from: fromSystem ? 'namespace' : 'system' });
+            label: `${name} spends the system’s GitHub`,
+            on: 'System’s',
+            off: 'Its own',
+            value: sources.get(name) === 'system',
+            does: async (next) => {
+                await send('/api/github/from', { namespace: name, from: next ? 'system' : 'namespace' });
                 await reload();
             },
         });
-        s.appendChild(row(`${name}:`, press.element));
+        s.appendChild(row(`${name}:`, spendsSystem.element));
     }
     container.appendChild(s);
 }
@@ -359,20 +352,19 @@ export function renderActions(container: HTMLElement, runner: GitHubRunner, relo
     path.autocomplete = 'off';
     path.spellcheck = false;
     s.appendChild(row('Runner path:', path));
-    s.appendChild(row('Runner:', pill(runner.enabled ? 'on' : 'off', runner.enabled)));
-
-    const actions = document.createElement('div');
-    actions.className = 'element-actions';
-    const toggle = pressFrom({
+    // 「[Sonnet 5.5] The path typed beside it goes with the press, so it is read when the press lands.」
+    const watched = switchFrom({
         id: 'github-runner',
-        title: runner.enabled ? 'Turn the runner off' : 'Turn the runner on',
-        does: async () => {
-            await send('/api/github/runner', { path: path.value.trim(), enabled: String(!runner.enabled) });
+        label: 'The node’s Actions runner',
+        on: 'On',
+        off: 'Off',
+        value: runner.enabled,
+        does: async (next) => {
+            await send('/api/github/runner', { path: path.value.trim(), enabled: String(next) });
             await reload();
         },
     });
-    actions.appendChild(toggle.element);
-    s.appendChild(actions);
+    s.appendChild(row('Runner:', watched.element));
 
     if (runner.error) s.appendChild(errorText(runner.error));
 

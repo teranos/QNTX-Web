@@ -22,7 +22,8 @@ import { a2aCardRow } from './a2a-card-element.ts';
 import { nodeMCPOf, rootsClientElement, type CardMCP } from './connector-element.ts';
 import { createNodeConnectorsElement } from './node-connectors-element.ts';
 import { createStoriesElement } from './stories-element.ts';
-import { buttonFrom, pressFrom } from '@teranos/elements';
+import { buttonFrom, switchFrom } from '@teranos/elements';
+import { row as rowOf } from './element-parts';
 import { jsonBody } from './http-utils';
 import { refusal } from './self-person';
 import { person } from './self-person.ts';
@@ -216,28 +217,33 @@ function renderAm(): void {
 // 「[Opus 5.5] Whether the node offers rooms (ADR-057), and ROOT's switch for it. What the」
 // 「[Opus 5.5] sidebar offers is asked of the node once, as the page opens, so a switch」
 // 「[Opus 5.5] opens the page again to offer what the node offers now.」
+/** Exported for tests: rooms as a switch, and what a press does once the node has taken it. */
+export function roomsSection(on: boolean, reopen: () => void): HTMLElement {
+    const section = document.createElement('div');
+    section.className = 'element-section';
+    const title = document.createElement('h3');
+    title.className = 'element-section-title';
+    title.textContent = 'Rooms';
+    const flip = switchFrom({
+        id: 'am-rooms',
+        label: 'Rooms on the node',
+        on: 'On',
+        off: 'Off',
+        value: on,
+        does: async (next) => {
+            const response = await apiFetch('/am/rooms', jsonBody('POST', { enabled: String(next) }));
+            if (!response.ok) throw new Error(await refusal(response));
+            reopen();
+        },
+    });
+    section.append(title, rowOf('Rooms:', flip.element));
+    return section;
+}
+
 async function loadRooms(): Promise<void> {
     try {
         const said = await apiJson<{ enabled: boolean }>('/am/rooms');
-        const on = said.enabled === true;
-        const section = document.createElement('div');
-        section.className = 'element-section';
-        section.innerHTML = `
-            <h3 class="element-section-title">Rooms</h3>
-            ${row('Rooms:', `<span class="element-pill ${on ? 'element-pill-on' : 'element-pill-off'}">${on ? 'on' : 'off'}</span>`)}
-        `;
-        const actions = document.createElement('div');
-        actions.className = 'element-actions';
-        actions.appendChild(pressFrom({
-            id: on ? 'am-rooms-off' : 'am-rooms-on',
-            title: on ? 'Switch rooms off' : 'Switch rooms on',
-            does: async () => {
-                const response = await apiFetch('/am/rooms', jsonBody('POST', { enabled: String(!on) }));
-                if (!response.ok) throw new Error(await refusal(response));
-                window.location.reload();
-            },
-        }).element);
-        section.appendChild(actions);
+        const section = roomsSection(said.enabled === true, () => window.location.reload());
         amRooms = section;
         if (amElement) renderAm();
     } catch (error: unknown) {

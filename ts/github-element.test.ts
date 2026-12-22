@@ -64,11 +64,40 @@ function runner(overrides: Partial<GitHubRunner> = {}): GitHubRunner {
 const reload = () => Promise.resolve();
 
 describe('Tim: ROOT reads the node\'s GitHub', () => {
-    test('GitHub on for the node says on, and offers switching it off', () => {
+    // 「[Sonnet 5.5] The pill and the press that named the opposite action are one switch: both ends written, the lit one in effect.」
+    test('GitHub for the node is a switch, lit on where it is on and lit off where it is off', () => {
         const container = document.createElement('div');
+        document.body.appendChild(container);
         renderNode(container, { enabled: true, namespaces: [], runner: runner() }, reload);
-        expect(container.querySelector('.element-pill')?.textContent).toBe('on');
-        expect(container.textContent).toContain('Disable GitHub on the node');
+        const on = container.querySelector<HTMLButtonElement>('button[role="switch"][data-switch="github-node"]')!;
+        expect([...on.querySelectorAll('[data-switch-end]')].map(e => e.textContent)).toEqual(['On', 'Off']);
+        expect(on.getAttribute('aria-checked')).toBe('true');
+        expect(on.getAttribute('aria-label')).toBe('GitHub on the node');
+        expect(container.querySelector('.element-pill')).toBeNull();
+
+        renderNode(container, { enabled: false, namespaces: [], runner: runner() }, reload);
+        expect(container.querySelector('[data-switch="github-node"]')?.getAttribute('aria-checked')).toBe('false');
+    });
+
+    test('a press on the node\'s switch tells the node what GitHub would become, and asks again', async () => {
+        const sent: unknown[] = [];
+        answer = (path, init) => {
+            sent.push({ path, body: JSON.parse(String(init?.body)) });
+            return Promise.resolve(new Response('{}'));
+        };
+        let reloaded = 0;
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        renderNode(container, { enabled: true, namespaces: [], runner: runner() }, async () => { reloaded++; });
+        container.querySelector<HTMLButtonElement>('[data-switch="github-node"]')!.click();
+        await flush();
+        expect(sent).toEqual([{ path: '/api/github/node', body: { enabled: 'false' } }]);
+        expect(reloaded).toBe(1);
+
+        renderNode(container, { enabled: false, namespaces: [], runner: runner() }, async () => { reloaded++; });
+        container.querySelector<HTMLButtonElement>('[data-switch="github-node"]')!.click();
+        await flush();
+        expect(sent[1]).toEqual({ path: '/api/github/node', body: { enabled: 'true' } });
     });
 
     // "whether it comes from an access token or OAuth"
@@ -89,7 +118,10 @@ describe('Tim: ROOT reads the node\'s GitHub', () => {
         const container = document.createElement('div');
         renderActions(container, runner({ path: '' }), reload);
         expect(container.querySelector<HTMLInputElement>('.github-runner-path')?.value).toBe('/opt/actions-runner');
-        expect(container.textContent).toContain('Turn the runner on');
+        const sw = container.querySelector('button[role="switch"][data-switch="github-runner"]')!;
+        expect(sw.getAttribute('aria-checked')).toBe('false');
+        expect(sw.getAttribute('aria-label')).toBe('The node’s Actions runner');
+        expect(container.querySelector('.element-pill')).toBeNull();
     });
 
     test('an enabled runner shows its stats and the builds it took', () => {
@@ -146,7 +178,7 @@ describe('Spike: what is wrong is said', () => {
 
 describe('Jenny: turning the runner on where there is none', () => {
     // "it errors when there is no runner"
-    test('the node\'s refusal shows beside the toggle, and what was sent is the typed path', async () => {
+    test('the node\'s refusal shows beside the switch, and what was sent is the typed path', async () => {
         let sent: unknown = null;
         answer = (path, init) => {
             sent = { path, body: JSON.parse(String(init?.body)) };
@@ -159,18 +191,39 @@ describe('Jenny: turning the runner on where there is none', () => {
 
         const path = container.querySelector<HTMLInputElement>('.github-runner-path')!;
         path.value = '/srv/none';
-        container.querySelector<HTMLButtonElement>('.element-actions button')!.click();
+        container.querySelector<HTMLButtonElement>('[data-switch="github-runner"]')!.click();
         await flush();
 
         expect(sent).toEqual({ path: '/api/github/runner', body: { path: '/srv/none', enabled: 'true' } });
-        expect(container.querySelector('[data-press-said]')?.textContent).toBe('no runner at /srv/none: .runner is missing');
+        expect(container.querySelector('[data-switch-said]')?.textContent).toBe('no runner at /srv/none: .runner is missing');
+        // 「[Sonnet 5.5] Refused, the runner is still off: the end in effect stays lit.」
+        expect(container.querySelector('[data-switch="github-runner"]')?.getAttribute('aria-checked')).toBe('false');
         expect(reloaded).toBe(false);
     });
 });
 
 describe('Tim: ROOT gives a namespace the system namespace\'s GitHub', () => {
     // "ROOT will determine what GitHub integration is active there, either system or have the namespace take responsibility"
-    test('each namespace but system says which GitHub it spends, and a press changes it', async () => {
+    // "The button pretending to be a toggle": a switch with both ends written on it, the lit one in effect.
+    const switches = (container: HTMLElement) => [...container.querySelectorAll<HTMLButtonElement>('button[role="switch"]')];
+    const lit = (sw: HTMLElement) => [...sw.querySelectorAll<HTMLElement>('[data-switch-end]')].filter(e => e.dataset.on === 'true').map(e => e.textContent);
+
+    test('each namespace but system is a switch with both GitHubs written on it, the one it spends lit', () => {
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        renderFrom(container, ['system', 'garden', 'market'], [ns({ source: 'system' })], async () => {});
+
+        expect([...container.querySelectorAll('.element-row')].map(r => r.firstChild?.textContent)).toEqual(['garden:', 'market:']);
+        expect(switches(container).map(sw => sw.dataset.switch)).toEqual(['github-from-garden', 'github-from-market']);
+        for (const sw of switches(container)) {
+            expect([...sw.querySelectorAll('[data-switch-end]')].map(e => e.textContent)).toEqual(['System’s', 'Its own']);
+        }
+        expect(switches(container).map(lit)).toEqual([['System’s'], ['Its own']]);
+        expect(switches(container).map(sw => sw.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+        expect(sourceInWords('system')).toBe('system namespace');
+    });
+
+    test('a press on the switch changes it, and the node is told what it would become', async () => {
         let sent: unknown = null;
         answer = (path, init) => {
             sent = { path, body: JSON.parse(String(init?.body)) };
@@ -181,15 +234,30 @@ describe('Tim: ROOT gives a namespace the system namespace\'s GitHub', () => {
         document.body.appendChild(container);
         renderFrom(container, ['system', 'garden', 'market'], [ns({ source: 'system' })], async () => { reloaded = true; });
 
-        const rows = [...container.querySelectorAll('.element-row')].map(r => r.textContent);
-        expect(rows).toEqual(['garden:Its own GitHub', 'market:System’s GitHub']);
-        expect(sourceInWords('system')).toBe('system namespace');
-
-        container.querySelectorAll<HTMLButtonElement>('.element-row button')[1].click();
+        switches(container)[1].click();
         await flush();
 
         expect(sent).toEqual({ path: '/api/github/from', body: { namespace: 'market', from: 'system' } });
         expect(reloaded).toBe(true);
+
+        sent = null;
+        switches(container)[0].click();
+        await flush();
+        expect(sent).toEqual({ path: '/api/github/from', body: { namespace: 'garden', from: 'namespace' } });
+    });
+
+    test('a refusal is said beside the switch and the end in effect stays lit', async () => {
+        answer = () => Promise.resolve(new Response(JSON.stringify({ error: 'garden keeps no GitHub of its own yet' }), { status: 409 }));
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        renderFrom(container, ['system', 'garden'], [ns({ source: 'system' })], async () => {});
+
+        const sw = switches(container)[0];
+        sw.click();
+        await flush();
+
+        expect(lit(sw)).toEqual(['System’s']);
+        expect(container.querySelector('[data-switch-said]')?.textContent).toContain('garden keeps no GitHub of its own yet');
     });
 });
 

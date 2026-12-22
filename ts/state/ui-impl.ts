@@ -117,7 +117,7 @@ export interface UIStateData {
     minimizedWindows: string[];
 
     // "What I think is a fair expectation is to come back where you left off"
-    // The windows open from the tray on this device, opened again when the page comes back.
+    // 「[Opus 5.5] The windows open from the tray on this device, opened again when the page comes back.」
     openWindows: string[];
 
     // Canvas workspace elements (for canvas element)

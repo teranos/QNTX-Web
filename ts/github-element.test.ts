@@ -64,11 +64,40 @@ function runner(overrides: Partial<GitHubRunner> = {}): GitHubRunner {
 const reload = () => Promise.resolve();
 
 describe('Tim: ROOT reads the node\'s GitHub', () => {
-    test('GitHub on for the node says on, and offers switching it off', () => {
+    // The pill and the press that named the opposite action are one switch: both ends written, the lit one in effect.
+    test('GitHub for the node is a switch, lit on where it is on and lit off where it is off', () => {
         const container = document.createElement('div');
+        document.body.appendChild(container);
         renderNode(container, { enabled: true, namespaces: [], runner: runner() }, reload);
-        expect(container.querySelector('.element-pill')?.textContent).toBe('on');
-        expect(container.textContent).toContain('Disable GitHub on the node');
+        const on = container.querySelector<HTMLButtonElement>('button[role="switch"][data-switch="github-node"]')!;
+        expect([...on.querySelectorAll('[data-switch-end]')].map(e => e.textContent)).toEqual(['On', 'Off']);
+        expect(on.getAttribute('aria-checked')).toBe('true');
+        expect(on.getAttribute('aria-label')).toBe('GitHub on the node');
+        expect(container.querySelector('.element-pill')).toBeNull();
+
+        renderNode(container, { enabled: false, namespaces: [], runner: runner() }, reload);
+        expect(container.querySelector('[data-switch="github-node"]')?.getAttribute('aria-checked')).toBe('false');
+    });
+
+    test('a press on the node\'s switch tells the node what GitHub would become, and asks again', async () => {
+        const sent: unknown[] = [];
+        answer = (path, init) => {
+            sent.push({ path, body: JSON.parse(String(init?.body)) });
+            return Promise.resolve(new Response('{}'));
+        };
+        let reloaded = 0;
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        renderNode(container, { enabled: true, namespaces: [], runner: runner() }, async () => { reloaded++; });
+        container.querySelector<HTMLButtonElement>('[data-switch="github-node"]')!.click();
+        await flush();
+        expect(sent).toEqual([{ path: '/api/github/node', body: { enabled: 'false' } }]);
+        expect(reloaded).toBe(1);
+
+        renderNode(container, { enabled: false, namespaces: [], runner: runner() }, async () => { reloaded++; });
+        container.querySelector<HTMLButtonElement>('[data-switch="github-node"]')!.click();
+        await flush();
+        expect(sent[1]).toEqual({ path: '/api/github/node', body: { enabled: 'true' } });
     });
 
     // "whether it comes from an access token or OAuth"
@@ -89,7 +118,10 @@ describe('Tim: ROOT reads the node\'s GitHub', () => {
         const container = document.createElement('div');
         renderActions(container, runner({ path: '' }), reload);
         expect(container.querySelector<HTMLInputElement>('.github-runner-path')?.value).toBe('/opt/actions-runner');
-        expect(container.textContent).toContain('Turn the runner on');
+        const sw = container.querySelector('button[role="switch"][data-switch="github-runner"]')!;
+        expect(sw.getAttribute('aria-checked')).toBe('false');
+        expect(sw.getAttribute('aria-label')).toBe('The node’s Actions runner');
+        expect(container.querySelector('.element-pill')).toBeNull();
     });
 
     test('an enabled runner shows its stats and the builds it took', () => {
@@ -146,7 +178,7 @@ describe('Spike: what is wrong is said', () => {
 
 describe('Jenny: turning the runner on where there is none', () => {
     // "it errors when there is no runner"
-    test('the node\'s refusal shows beside the toggle, and what was sent is the typed path', async () => {
+    test('the node\'s refusal shows beside the switch, and what was sent is the typed path', async () => {
         let sent: unknown = null;
         answer = (path, init) => {
             sent = { path, body: JSON.parse(String(init?.body)) };
@@ -159,11 +191,13 @@ describe('Jenny: turning the runner on where there is none', () => {
 
         const path = container.querySelector<HTMLInputElement>('.github-runner-path')!;
         path.value = '/srv/none';
-        container.querySelector<HTMLButtonElement>('.element-actions button')!.click();
+        container.querySelector<HTMLButtonElement>('[data-switch="github-runner"]')!.click();
         await flush();
 
         expect(sent).toEqual({ path: '/api/github/runner', body: { path: '/srv/none', enabled: 'true' } });
-        expect(container.querySelector('[data-press-said]')?.textContent).toBe('no runner at /srv/none: .runner is missing');
+        expect(container.querySelector('[data-switch-said]')?.textContent).toBe('no runner at /srv/none: .runner is missing');
+        // Refused, the runner is still off: the end in effect stays lit.
+        expect(container.querySelector('[data-switch="github-runner"]')?.getAttribute('aria-checked')).toBe('false');
         expect(reloaded).toBe(false);
     });
 });

@@ -431,6 +431,16 @@ export function chatIdOf(agent: Reachable): string {
     return agent.kind === 'namespace' ? ELEMENT_ID : `chat:${agent.id}`;
 }
 
+/**
+ * 「[Opus 5.5] The chat of the agent id names, resting in the tray again after a restart」
+ * 「[Opus 5.5] (tray-restore.ts). One no longer reached says so, and the tray keeps its id.」
+ */
+export async function restAgentChat(id: string, agents: () => Promise<Reachable[]> = () => reachableAgents(standingNamespace())): Promise<void> {
+    const agent = (await agents()).find(each => each.id === id);
+    if (!agent) throw new Error(`the agent ${id} is not reached here`);
+    if (!tray.has(chatIdOf(agent))) tray.add(agentChatItem(agent), true);
+}
+
 /** The chat of agent as the tray holds it: drawn when it opens, and what it set going stopped when it is closed. */
 export function agentChatItem(agent: Reachable, chatOf?: (agent: Reachable, harness: Harness) => NodeAgent, offered?: (agent: Reachable) => Promise<Offered>): Element {
     // 「[Opus 5.5] Close is the one point the window discards its chat; minimize keeps it.」

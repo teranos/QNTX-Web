@@ -451,6 +451,10 @@ async function init(): Promise<void> {
             getResting: () => uiState.getMinimizedWindows(),
             addResting: (id) => uiState.addMinimizedWindow(id),
             removeResting: (id) => uiState.removeMinimizedWindow(id),
+            // "What I think is a fair expectation is to come back where you left off"
+            getOpen: () => uiState.getOpenWindows(),
+            addOpen: (id) => uiState.addOpenWindow(id),
+            removeOpen: (id) => uiState.removeOpenWindow(id),
         },
         canvas: {
             toScreen: canvasToScreen,

@@ -64,7 +64,7 @@ function runner(overrides: Partial<GitHubRunner> = {}): GitHubRunner {
 const reload = () => Promise.resolve();
 
 describe('Tim: ROOT reads the node\'s GitHub', () => {
-    // The pill and the press that named the opposite action are one switch: both ends written, the lit one in effect.
+    // 「[Sonnet 5.5] The pill and the press that named the opposite action are one switch: both ends written, the lit one in effect.」
     test('GitHub for the node is a switch, lit on where it is on and lit off where it is off', () => {
         const container = document.createElement('div');
         document.body.appendChild(container);
@@ -196,7 +196,7 @@ describe('Jenny: turning the runner on where there is none', () => {
 
         expect(sent).toEqual({ path: '/api/github/runner', body: { path: '/srv/none', enabled: 'true' } });
         expect(container.querySelector('[data-switch-said]')?.textContent).toBe('no runner at /srv/none: .runner is missing');
-        // Refused, the runner is still off: the end in effect stays lit.
+        // 「[Sonnet 5.5] Refused, the runner is still off: the end in effect stays lit.」
         expect(container.querySelector('[data-switch="github-runner"]')?.getAttribute('aria-checked')).toBe('false');
         expect(reloaded).toBe(false);
     });

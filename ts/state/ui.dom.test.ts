@@ -154,6 +154,18 @@ describe('UIState', () => {
         });
     });
 
+    // "What I think is a fair expectation is to come back where you left off"
+    describe('Open windows', () => {
+        test('a window opened is kept as open, once, until it is a dot again', () => {
+            expect(uiState.getOpenWindows()).toEqual([]);
+            uiState.addOpenWindow('chat:node');
+            uiState.addOpenWindow('chat:node');
+            expect(uiState.getOpenWindows()).toEqual(['chat:node']);
+            uiState.removeOpenWindow('chat:node');
+            expect(uiState.getOpenWindows()).toEqual([]);
+        });
+    });
+
     // Persistence tests removed - they checked localStorage implementation details
     // Persistence behavior is tested by storage.dom.test.ts
     // Canvas merge tests extracted to api/canvas.test.ts (mergeCanvasState is a pure function)

@@ -116,6 +116,10 @@ export interface UIStateData {
     // Minimized window IDs (for window tray)
     minimizedWindows: string[];
 
+    // "What I think is a fair expectation is to come back where you left off"
+    // The windows open from the tray on this device, opened again when the page comes back.
+    openWindows: string[];
+
     // Canvas workspace elements (for canvas element)
     canvasElements: CanvasElementState[];
 
@@ -151,6 +155,7 @@ export type GlobalSubscriber = (state: UIStateData, changedKey: keyof UIStateDat
 interface PersistedUIState {
     graphSession: GraphSessionState;
     minimizedWindows: string[];
+    openWindows?: string[];
     canvasElements: CanvasElementState[];
     canvasCompositions: CompositionState[];
     canvasPan: Record<string, { panX: number; panY: number; scale?: number }>;
@@ -179,6 +184,7 @@ function createDefaultState(): UIStateData {
         },
         graphSession: {},
         minimizedWindows: [],
+        openWindows: [],
         canvasElements: [],
         canvasCompositions: [],
         canvasPan: {},
@@ -367,6 +373,23 @@ export class UIState {
         const updated = this.state.minimizedWindows.filter(wid => wid !== id);
         this.update('minimizedWindows', updated);
         apiDeleteMinimized(id);
+    }
+
+    /** The windows open from the tray on this device. */
+    getOpenWindows(): string[] {
+        return this.state.openWindows;
+    }
+
+    /** A window opened from the tray. */
+    addOpenWindow(id: string): void {
+        if (this.state.openWindows.includes(id)) return;
+        this.update('openWindows', [...this.state.openWindows, id]);
+    }
+
+    /** A window open from the tray is a dot again, or gone. */
+    removeOpenWindow(id: string): void {
+        if (!this.state.openWindows.includes(id)) return;
+        this.update('openWindows', this.state.openWindows.filter(wid => wid !== id));
     }
 
     /**
@@ -637,6 +660,7 @@ export class UIState {
         return {
             graphSession: this.state.graphSession,
             minimizedWindows: this.state.minimizedWindows,
+            openWindows: this.state.openWindows,
             canvasElements: this.state.canvasElements,
             canvasCompositions: this.state.canvasCompositions,
             canvasPan: this.state.canvasPan,
@@ -668,6 +692,7 @@ export class UIState {
             ...defaultState,
             graphSession: persisted.graphSession ?? defaultState.graphSession,
             minimizedWindows: persisted.minimizedWindows ?? defaultState.minimizedWindows,
+            openWindows: persisted.openWindows ?? defaultState.openWindows,
             canvasElements: persisted.canvasElements ?? defaultState.canvasElements,
             canvasCompositions: persisted.canvasCompositions ?? defaultState.canvasCompositions,
             canvasPan: persisted.canvasPan ?? defaultState.canvasPan,

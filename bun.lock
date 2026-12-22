@@ -9,7 +9,7 @@
         "@codemirror/lang-python": "6.2.1",
         "@codemirror/lang-yaml": "6.1.2",
         "@sentry/browser": "10.73.0",
-        "@teranos/elements": "npm:@jsr/teranos__elements@1.41.0",
+        "@teranos/elements": "npm:@jsr/teranos__elements@1.43.0",
         "ats-wasm": "https://github.com/teranos/QNTX/releases/download/v0.57.0/ats-wasm-0.4.0.tgz",
         "d3": "7.9.0",
         "laye-p2p": "https://github.com/Ground-Institute/laye/releases/download/v0.1.0/laye-p2p-0.1.0.tgz",
@@ -215,7 +215,7 @@
 
     "@teppeis/multimaps": ["@teppeis/multimaps@3.0.0", "", {}, "sha512-ID7fosbc50TbT0MK0EG12O+gAP3W3Aa/Pz4DaTtQtEvlc9Odaqi0de+xuZ7Li2GtK4HzEX7IuRWS/JmZLksR3Q=="],
 
-    "@teranos/elements": ["@jsr/teranos__elements@1.41.0", "https://npm.jsr.io/~/11/@jsr/teranos__elements/1.41.0.tgz", {}, "sha512-5DEEcyDGiY4rG5NOzVgtNsJpYnEoRbtYc7nkvydWi3HU1LtxxtUR3G6lwSDfA1lJPORiNNZpXCBv9pOHnn7dhg=="],
+    "@teranos/elements": ["@jsr/teranos__elements@1.43.0", "https://npm.jsr.io/~/11/@jsr/teranos__elements/1.43.0.tgz", {}, "sha512-WXgkHZX0AjTgdpI4BrQkhpz7fFhUjtA83NWnnlqcCXfBqSOH800s5wC/czkn9y8r2FLQMNvYUzTKFzgJ8S6dBw=="],
 
     "@types/d3": ["@types/d3@7.4.3", "", { "dependencies": { "@types/d3-array": "*", "@types/d3-axis": "*", "@types/d3-brush": "*", "@types/d3-chord": "*", "@types/d3-color": "*", "@types/d3-contour": "*", "@types/d3-delaunay": "*", "@types/d3-dispatch": "*", "@types/d3-drag": "*", "@types/d3-dsv": "*", "@types/d3-ease": "*", "@types/d3-fetch": "*", "@types/d3-force": "*", "@types/d3-format": "*", "@types/d3-geo": "*", "@types/d3-hierarchy": "*", "@types/d3-interpolate": "*", "@types/d3-path": "*", "@types/d3-polygon": "*", "@types/d3-quadtree": "*", "@types/d3-random": "*", "@types/d3-scale": "*", "@types/d3-scale-chromatic": "*", "@types/d3-selection": "*", "@types/d3-shape": "*", "@types/d3-time": "*", "@types/d3-time-format": "*", "@types/d3-timer": "*", "@types/d3-transition": "*", "@types/d3-zoom": "*" } }, "sha512-lZXZ9ckh5R8uiFVt8ogUNf+pIrK4EsWrx2Np75WvF/eTpJ0FMHNhjXk8CKEx/+gpHbNQyJWehbFaTvqmHWB3ww=="],
 
@@ -345,7 +345,7 @@
 
     "async-function": ["async-function@1.0.0", "", {}, "sha512-hsU18Ae8CDTR6Kgu9DYf0EbCr/a5iGL0rytQDobUcdpYOKokk8LEjVphnXkDkgpi0wYVsqrXuP0bZxJaTqdgoA=="],
 
-    "ats-wasm": ["ats-wasm@https://github.com/teranos/QNTX/releases/download/v0.57.0/ats-wasm-0.4.0.tgz", {}],
+    "ats-wasm": ["ats-wasm@https://github.com/teranos/QNTX/releases/download/v0.57.0/ats-wasm-0.4.0.tgz", {}, "sha512-75Rb/D+irvs6i/FZjI4WevXPmMUU0GSkmLmRCNfklcIlfeJRZgVhP//3b0qolI77G2lxRE8jgwMPOtViS02Kyg=="],
 
     "available-typed-arrays": ["available-typed-arrays@1.0.7", "", { "dependencies": { "possible-typed-array-names": "^1.0.0" } }, "sha512-wvUjBtSGN7+7SjNpq/9M2Tg350UZD3q62IFZLbRAR1bSMlCo1ZaeW+BJ+D090e4hIIZLBcTDWe4Mh4jvUDajzQ=="],
 
@@ -711,7 +711,7 @@
 
     "kind-of": ["kind-of@6.0.3", "", {}, "sha512-dcS1ul+9tmeD95T+x28/ehLgd9mENa3LsvDTtzm3vyBEO7RPptvAD+t44WVXaUjTBRcrpFeFlC8WCruUR456hw=="],
 
-    "laye-p2p": ["laye-p2p@https://github.com/Ground-Institute/laye/releases/download/v0.1.0/laye-p2p-0.1.0.tgz", {}],
+    "laye-p2p": ["laye-p2p@https://github.com/Ground-Institute/laye/releases/download/v0.1.0/laye-p2p-0.1.0.tgz", {}, "sha512-L3XPDLQa9vC81wv7DnxDKIwnKX2J1QH2l/pBISqOJTla3hppfW8q+Top1ksiaZ+vmFHpDvdKdwmZxBxPZ/ZCLg=="],
 
     "levn": ["levn@0.4.1", "", { "dependencies": { "prelude-ls": "^1.2.1", "type-check": "~0.4.0" } }, "sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ=="],
 

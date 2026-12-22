@@ -1,5 +1,5 @@
 /**
- * The am element's switch for rooms: whether the node offers them, and ROOT's press that sheds them or brings them back.
+ * 「[Sonnet 5.5] The am element's switch for rooms: whether the node offers them, and ROOT's press that sheds them or brings them back.」
  */
 
 import { describe, test, expect, mock, afterEach } from 'bun:test';

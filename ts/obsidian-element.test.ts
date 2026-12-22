@@ -299,7 +299,7 @@ describe('a bound folder is unbound', () => {
 
 describe('a bound folder is disabled and enabled', () => {
     // "and another button to simply disable it, but the bind is still there, it just doesnt do anything"
-    // The button that named the opposite action is a switch: On where the bind does something, Off where it is kept and does nothing.
+    // 「[Sonnet 5.5] The button that named the opposite action is a switch: On where the bind does something, Off where it is kept and does nothing.」
     const toggle = (container: HTMLElement, place: string) => container.querySelector<HTMLButtonElement>(`button[role="switch"][data-switch="obsidian-toggle-abcd-${place}"]`)!;
 
     test('each bound folder shows a switch lit as its bind stands, and a refusal is said beside it', async () => {

@@ -57,4 +57,5 @@ button.more{display:block;width:100%;height:44px;text-align:center;color:#8f8f8f
 .held .graph::after{opacity:1;background:repeating-linear-gradient(135deg,#f5c400 0 8px,#dba600 8px 16px)}
 .limit{display:flex;justify-content:space-between;gap:12px;padding:2px 22px 12px;color:var(--soft)}
 button.set{width:100%}
+a.set{color:inherit;text-decoration:none}
 .set{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 22px}

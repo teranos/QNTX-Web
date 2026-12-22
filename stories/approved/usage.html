@@ -66,6 +66,7 @@ button.more{display:block;width:100%;height:44px;text-align:center;color:#8f8f8f
 .held .graph::after{opacity:1;background:repeating-linear-gradient(135deg,#f5c400 0 8px,#dba600 8px 16px)}
 .limit{display:flex;justify-content:space-between;gap:12px;padding:2px 22px 12px;color:var(--soft)}
 button.set{width:100%}
+a.set{color:inherit;text-decoration:none}
 .set{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 22px}
 </style>
 </head>
@@ -92,7 +93,9 @@ button.set{width:100%}
   const claude = { id: "claude", rows: [
     { name: "All models", used: 9, hours: [0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,1,2,1], why: [] },
     { name: "Fable", used: 9, hours: [0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,4,2], why: [] } ] };
-  let state = { row: "", why: "", all: "", more: false, paused: [], given: {}, own: {}, each: 3, max: 20, cap: 100, mac: 3, longest: 15 };
+  // The one-year login to Claude of each namespace, the one that ends first on top; pond's agent holds none.
+  const logins = [{ name: "garden", ends: Date.UTC(2026, 11, 19, 22, 16) }, { name: "orchard", ends: Date.UTC(2027, 10, 2, 9, 30) }, { name: "pond" }];
+  let state = { login: "", row: "", why: "", all: "", more: false, paused: [], given: {}, own: {}, each: 3, max: 20, cap: 100, mac: 3, longest: 15 };
   const weekly = r => state.own[r.name] ?? state.each;
   const ceiling = r => weekly(r) + (state.given[r.name] || 0);
   const hit = r => "week" in r && r.week >= ceiling(r);
@@ -147,6 +150,16 @@ button.set{width:100%}
     return `<section class="source"><button type="button" class="name" data-do="all" data-of="${s.id}" aria-expanded="${state.all === s.id}"><span>${title}</span><span class="num">${rate}</span><span>${total}</span><span class="num">${says}</span></button>${sets ? fold(s.id, state.all === s.id, sets) : ""}
       ${s.rows.filter(first).map(row).join("")}${s.rows.some(r => !first(r)) ? fold(s.id, state.all === s.id, s.rows.filter(r => !first(r)).map(row).join("")) : ""}</section>`;
   };
+  const daysLeft = l => Math.max(0, Math.ceil((l.ends - NOW) / DAY)), act = l => l.ends && daysLeft(l) <= 4;
+  const on = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const year = l => { const x = of => (0.6 + of * 98.8).toFixed(2);
+    return `<svg viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label="What is left of the year">${Array.from({ length: 13 }, (_, i) => `<line class="hr" x1="${x(i / 12)}" x2="${x(i / 12)}" y1="1" y2="27"/>`).join("")}${l.ends > NOW ? `<polyline class="ln" points="${x(0)},14.00 ${x(Math.min(1, (l.ends - NOW) / (365 * DAY)))},14.00"/>` : ""}</svg>`; };
+  const loginRow = l => `<div class="row ${act(l) ? "hit" : ""}" data-row="${l.name}"><button type="button" class="head" data-do="row" data-of="${l.name}" aria-expanded="${state.row === l.name}"><span>${l.name}</span><span class="graph">${year(l)}</span><span class="num">${l.ends ? daysLeft(l) + "d" : "none"}</span></button>${fold(l.name, state.row === l.name,
+    `<div class="limit"><span>${l.ends ? "to " + on(l.ends) : "no login of a year"}</span><span class="num">${l.ends ? daysLeft(l) + " days left" : ""}</span></div>` +
+    (state.login === l.name ? `<a class="set" target="_blank" rel="noopener noreferrer" href="https://claude.com/"><span>Log in at Claude</span><span class="num">open</span></a><div class="set"><span>Code</span><label class="value"><span><input id="code" aria-label="The code shown there" value="" style="width:20ch"></span></label></div>` : "") +
+    `<div class="four">${press("Log in", "login", l.name, "bc", "Log " + l.name + " in to Claude for a year")}</div>`)}</div>`;
+  const ofLogins = () => { const held = logins.filter(l => l.ends), due = held.filter(act), first = l => act(l) || logins.indexOf(l) < 2;
+    return `<section class="source"><button type="button" class="name" data-do="all" data-of="logins" aria-expanded="${state.all === "logins"}"><span>Logins</span><span class="num">${held.length} of ${logins.length}</span><span>one year each</span><span class="num">${due.length ? due.length + " to log in" : "first ends " + on(held[0].ends)}</span></button>${logins.filter(first).map(loginRow).join("")}${fold("logins", state.all === "logins", logins.filter(l => !first(l)).map(loginRow).join(""))}</section>`; };
   const root = document.getElementById("usage");
   const draw = () => {
     const day = s => sum(s.rows.filter(r => !stopped(r)).map(r => sum(r.hours)));
@@ -161,7 +174,7 @@ button.set{width:100%}
       block(sentry, "Errors", `${sentry.used}/2000`, `${day(sentry)} per day`, left(sentry.used, 2000, day(sentry), sentry.whole), r => sum(r.hours),
         r => opened(r, press("+10", "ten", r.name, "a", "10 more today"), value("cap", state.cap, EDIT, "/day", "Cap a day", "bc"), pause(r)), "") +
       `<h2>Claude Code</h2>` +
-      block(claude, "Week", "9/100%", "14% per day", "lasts to Wed", r => r.used + "%", () => "", "");
+      block(claude, "Week", "9/100%", "14% per day", "lasts to Wed", r => r.used + "%", () => "", "") + ofLogins();
   };
   root.addEventListener("click", ev => {
     const b = ev.target.closest("[data-do]"); if (!b) return;
@@ -178,6 +191,7 @@ button.set{width:100%}
     const was = root.querySelector(`[data-row="${CSS.escape(of)}"]`), from = was && [getComputedStyle(was).backgroundColor, getComputedStyle(was, "::before").opacity];
     if (does === "give") { state.given = { ...state.given, [of]: (state.given[of] || 0) + .5 }; state.paused = state.paused.filter(x => x !== of); }
     if (does === "ten") state.cap += 10;
+    if (does === "login") state.login = of;
     draw();
     const now = root.querySelector(`[data-row="${CSS.escape(of)}"]`);
     if (from && now && !still.matches) {

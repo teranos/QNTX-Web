@@ -10,6 +10,7 @@ Feature: Usage is the approved screen
   "so i have good control over where i allocate spend to, given a week."
   "why cant we make the DX radically simpler"
   "just make teranos/elements claude artifacts as valid ui"
+  "it's also something you would want to see in Usage in claude section, so you can see how your 1y logins are on different namespaces and if action is needed."
 
   @slow
   Scenario Outline: every box stands where it was approved, on a <screen>
@@ -38,6 +39,12 @@ Feature: Usage is the approved screen
     When I open the Sentry project that errors
     Then every box is as approved
     When I press Pause on the Sentry project
+    Then every box is as approved
+    When I open the login that ends in days
+    Then every box is as approved
+    When I press Log in on it
+    Then every box is as approved
+    When I open every login
     Then every box is as approved
 
     Examples:

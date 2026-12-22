@@ -77,6 +77,21 @@ export interface GitHubUsage {
 export interface ClaudeUsage {
     windows: { name: string; used: number; per_day: number; until: string; hours: number[] }[];
     why?: string;
+    logins?: ClaudeLogin[];
+    logins_why?: string;
+}
+
+/**
+ * "so you can see how your 1y logins are on different namespaces and if action is needed."
+ *
+ * 「[Opus 5.6] The one-year login of a namespace, as the node says it (QNTX server/year_logins.go yearLogin): no ends」
+ * 「[Opus 5.6] where its agent holds none, act where somebody has to log in again.」
+ */
+export interface ClaudeLogin {
+    namespace: string;
+    ends?: string;
+    act: boolean;
+    why?: string;
 }
 
 export interface UsageRead {
@@ -105,6 +120,10 @@ export interface UsagePresses {
     max(owner: string, dollars: number): Promise<void>;
     raise(project: string): Promise<void>;
     say(project: string, said: { paused?: boolean; per_day?: number }): Promise<void>;
+    /** 「[Opus 5.6] Begins the login of a namespace to Claude, and gives where to log in.」 */
+    logIn(namespace: string): Promise<string>;
+    /** 「[Opus 5.6] Finishes it, with the code shown there.」 */
+    code(namespace: string, code: string): Promise<void>;
 }
 
 export interface UsageDrawn {
@@ -169,6 +188,12 @@ export function lasts(used: number, most: number, perDay: number, until: string,
         : on.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
 }
 
+/** 「[Opus 5.6] The day a login ends, with its year.」 */
+const dayOf = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** 「[Opus 5.6] Where a namespace's agent is logged in to Claude: agents login.」 */
+const loginOf = (namespace: string) => `/api/agents/${encodeURIComponent(namespace)}/login`;
+
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, said = ''): HTMLElementTagNameMap[K] {
     const el = document.createElement(tag);
     if (className) el.className = className;
@@ -201,6 +226,15 @@ function spark(hours: number[], most: number): SVGElement {
     });
     end();
     return drawn;
+}
+
+/** 「[Opus 5.6] What is left of a login's year as a line, each month marked.」 */
+function yearLeft(left: number): SVGElement {
+    const el = svg('svg', { viewBox: '0 0 100 28', preserveAspectRatio: 'none', role: 'img', 'aria-label': 'What is left of the year' });
+    const x = (of: number) => (0.6 + of * 98.8).toFixed(2);
+    for (let i = 0; i <= 12; i++) el.appendChild(svg('line', { class: 'hr', x1: x(i / 12), x2: x(i / 12), y1: '1', y2: '27' }));
+    if (left > 0) el.appendChild(svg('polyline', { class: 'ln', points: `${x(0)},14.00 ${x(Math.min(1, left))},14.00` }));
+    return el;
 }
 
 function pen(): SVGElement {
@@ -242,6 +276,8 @@ interface Row {
     hours: number[];
     number: string;
     tone: '' | 'hit' | 'held';
+    /** 「[Opus 5.6] What is drawn in place of its hours.」 */
+    draws?: () => SVGElement;
     inside?: () => Node[];
 }
 
@@ -256,6 +292,8 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
     const typing = new Map<string, string>();
     const busy = new Set<string>();
     const refused = new Map<string, string>();
+    // 「[Opus 5.6] Where to log in, by the row of a login begun and not finished.」
+    const began = new Map<string, string>();
     let scrollTo = '';
 
     const line = (said: string) => make('p', 'said', said);
@@ -371,7 +409,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         const el = make('div', ['row', row.tone].filter(Boolean).join(' '));
         el.dataset.row = row.key;
         const graph = make('span', 'graph');
-        graph.append(spark(row.hours, most));
+        graph.append(row.draws ? row.draws() : spark(row.hours, most));
         const head = button('head', row.inside ? row.key : '', isOpen, () => { if (row.inside) flip('row', row.key); });
         head.append(make('span', row.name.length > NAME_FITS ? 'long' : '', row.name), graph, make('span', 'num', row.number));
         el.appendChild(head);
@@ -388,7 +426,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         const widest = Math.max(5, ...all.map(row => row.number.length));
         el.style.setProperty('--num', `${widest}ch`);
         const most = Math.max(0, ...all.flatMap(row => row.hours));
-        const first = all.filter((row, i) => row.tone !== '' || (i < ROWS_FIRST && total(row.hours) > 0));
+        const first = all.filter((row, i) => row.tone !== '' || (i < ROWS_FIRST && (!!row.draws || total(row.hours) > 0)));
         const others = all.filter(row => !first.includes(row));
         const folds = others.length > 0 || sets.length > 0;
         const name = button('name', folds ? key : '', open.all === key, () => { if (folds) flip('all', key); });
@@ -544,6 +582,64 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         return drawn;
     };
 
+    const loginRow = (one: ClaudeLogin): Row => {
+        const key = `login ${one.namespace}`;
+        const ends = Date.parse(one.ends ?? '');
+        const has = !Number.isNaN(ends);
+        const days = Math.max(0, Math.ceil((ends - now()) / DAY));
+        return {
+            key, name: one.namespace, hours: [], number: has ? `${days}d` : 'none', tone: one.act ? 'hit' : '',
+            draws: () => yearLeft(has ? (ends - now()) / (365 * DAY) : 0),
+            inside: () => {
+                const limit = make('div', 'limit');
+                limit.append(make('span', '', has ? `to ${dayOf(ends)}` : 'no login of a year'), make('span', 'num', has ? `${span(days * DAY)} left` : ''));
+                const four = make('div', 'four');
+                four.append(press('bc', 'Log in', `Log ${one.namespace} in to Claude for a year`, key, async () => { began.set(key, await presses.logIn(one.namespace)); }));
+                const url = began.get(key);
+                return [...(one.why ? [line(one.why)] : []), limit, ...(url ? finishes(key, one.namespace, url) : []), four];
+            },
+        };
+    };
+
+    // 「[Opus 5.6] A login begun: the way to Claude, and the code shown there handed back.」
+    const finishes = (key: string, namespace: string, url: string): Node[] => {
+        const way = make('a', 'set');
+        way.href = url;
+        way.target = '_blank';
+        way.rel = 'noopener noreferrer';
+        way.append(make('span', '', 'Log in at Claude'), make('span', 'num', 'open'));
+        const input = make('input', '');
+        const id = `code ${key}`;
+        input.dataset.focus = id;
+        input.setAttribute('aria-label', 'The code shown there');
+        input.style.width = '20ch';
+        input.value = typing.get(id) ?? '';
+        input.addEventListener('input', () => typing.set(id, input.value));
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') input.blur();
+            if (e.key !== 'Escape') e.stopPropagation();
+        });
+        input.addEventListener('blur', () => {
+            const code = (typing.get(id) ?? '').trim();
+            typing.delete(id);
+            if (code) carry(key, async () => { await presses.code(namespace, code); began.delete(key); });
+        });
+        const field = make('label', 'value'), held = make('span', '');
+        held.append(input);
+        field.append(held);
+        return [way, set('Code', field)];
+    };
+
+    const ofLogins = (claude: ClaudeUsage): Node[] => {
+        const logins = claude.logins ?? [];
+        const drawn: Node[] = claude.logins_why ? [line(claude.logins_why)] : [];
+        if (!logins.length) return drawn;
+        const held = logins.filter(one => one.ends), due = logins.filter(one => one.act).length;
+        const next = held.length ? `first ends ${dayOf(Date.parse(held[0]!.ends!))}` : '';
+        drawn.push(source('logins', ['Logins', `${held.length} of ${logins.length}`, 'one year each', due ? `${due} to log in` : next], logins.map(loginRow), [], ''));
+        return drawn;
+    };
+
     const claudeCode = (): Node[] => {
         const drawn: Node[] = [make('h2', '', 'Claude Code')];
         const claude = read?.claude;
@@ -552,12 +648,12 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         const week = claude.windows[0];
         if (!week) {
             if (!claude.why) drawn.push(line('Claude Code said nothing of its week in the last two days.'));
-            return drawn;
+            return [...drawn, ...ofLogins(claude)];
         }
         drawn.push(source('claude', [
             'Week', `${Math.round(week.per_day)}% per day`, `${Math.round(week.used)}/100%`, lasts(week.used, 100, week.per_day, week.until, now()),
         ], claude.windows.map(one => ({ key: `claude ${one.name}`, name: one.name, hours: one.hours, number: `${Math.round(one.used)}%`, tone: '' as const })), [], ''));
-        return drawn;
+        return [...drawn, ...ofLogins(claude)];
     };
 
     // 「[Fable 5.2] Drawn again only when what it shows changed, and not from under a fold that moves or a number typed.」
@@ -572,7 +668,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
             later = setTimeout(draw, Math.max(wait, 400));
             return;
         }
-        const shown = JSON.stringify([read, sentry, rows.map(row => [row.key, row.today, row.count]), unread, [...busy], [...refused], open.row, scrollTo, Math.floor(now() / HOUR)]);
+        const shown = JSON.stringify([read, sentry, rows.map(row => [row.key, row.today, row.count]), unread, [...busy], [...refused], [...began], open.row, scrollTo, Math.floor(now() / HOUR)]);
         if (shown === drawn) return;
         drawn = shown;
         const focused = inside?.dataset.focus ?? inside?.dataset.opens;
@@ -744,6 +840,12 @@ export function createUsageElement(): Element {
                 max: (owner, max) => gitHub('/api/usage/limit', { owner, max }),
                 raise: project => onSentry('/api/sentry/raise', { project }),
                 say: (project, said) => onSentry('/api/sentry/project', { project, ...said }),
+                logIn: async (namespace) => {
+                    const { url } = await post<{ url?: string }>(loginOf(namespace), {});
+                    if (!url) throw new Error(`the node began the login of ${namespace} and gave nowhere to log in`);
+                    return url;
+                },
+                code: async (namespace, code) => { await post(loginOf(namespace), { code }); turns.pressed('usage'); ask(); },
             }, Date.now, host);
             ask = followNode(host, { ...drawn, usage: (said) => { claude = said.claude; drawn.usage(said); } }, turns);
             standing = drawn;

@@ -49,6 +49,8 @@ function pressed(over: Partial<UsagePresses> = {}) {
         max: async (owner, n) => { done.push(`max ${owner} ${n}`); },
         raise: async (project) => { done.push(`raise ${project}`); },
         say: async (project, said) => { done.push(`say ${project} ${JSON.stringify(said)}`); },
+        logIn: async (namespace) => { done.push(`log in ${namespace}`); return 'https://claude.com/login'; },
+        code: async (namespace, code) => { done.push(`code ${namespace} ${code}`); },
         ...over,
     };
     const body = document.createElement('div');
@@ -372,5 +374,65 @@ describe('Jenny: Sentry, and the links', () => {
 
     test('it is for whoever reaches what it reads and presses', () => {
         expect([...needs]).toEqual(['/api/usage', '/api/usage/sentry', '/api/usage/repo', '/api/usage/limit', '/api/sentry/raise', '/api/sentry/project', '/api/errors']);
+    });
+});
+
+// "so you can see how your 1y logins are on different namespaces and if action is needed."
+describe('Tim: the logins of a year to Claude', () => {
+    const logins = [
+        { namespace: 'garden', ends: '2026-12-19T22:16:00Z', act: true },
+        { namespace: 'orchard', ends: '2027-11-02T09:30:00Z', act: false },
+        { namespace: 'pond', act: false },
+    ];
+    const says = (body: HTMLElement) => reads([...body.querySelectorAll('button.name')].find(el => reads(el).startsWith('Logins')));
+
+    test('each says how long it has, and only the one that needs somebody is red', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github({ hit: false, billed: 1 }), claude: { ...claude, logins } });
+        expect(says(body)).toBe('Logins2 of 3one year each1 to log in');
+        expect(['garden', 'orchard', 'pond'].map(one => reads(row(body, `login ${one}`).querySelector('.head .num')))).toEqual(['3d', '320d', 'none']);
+        expect([...body.querySelectorAll<HTMLElement>('.hit')].map(el => el.dataset.row)).toEqual(['login garden']);
+    });
+
+    test('logged in from its row: where to, then the code shown there, and the way is gone', async () => {
+        const { body, done, drawn } = pressed();
+        drawn.usage({ github: github(), claude: { ...claude, logins } });
+        row(body, 'login garden').querySelector<HTMLElement>('.bc')!.click();
+        await settled();
+        expect(row(body, 'login garden').querySelector<HTMLAnchorElement>('a.set')!.href).toBe('https://claude.com/login');
+        const code = row(body, 'login garden').querySelector<HTMLInputElement>('input')!;
+        code.focus();
+        code.value = ' the-code ';
+        code.dispatchEvent(new Event('input'));
+        // 「[Opus 5.6] What the node says meanwhile takes nothing typed.」
+        drawn.usage({ github: github(), claude: { ...claude, logins } });
+        const still = row(body, 'login garden').querySelector<HTMLInputElement>('input')!;
+        expect(still.value).toBe(' the-code ');
+        still.dispatchEvent(new Event('blur'));
+        await settled();
+        expect(done).toEqual(['log in garden', 'code garden the-code']);
+        expect(row(body, 'login garden').querySelector('a.set')).toBeNull();
+    });
+
+    test('a code refused is said in its row, and the way to log in stays', async () => {
+        const { body, drawn } = pressed({ code: async () => { throw new Error('That code was not accepted'); } });
+        drawn.usage({ github: github(), claude: { ...claude, logins } });
+        row(body, 'login garden').querySelector<HTMLElement>('.bc')!.click();
+        await settled();
+        const code = row(body, 'login garden').querySelector<HTMLInputElement>('input')!;
+        code.value = 'wrong';
+        code.dispatchEvent(new Event('input'));
+        code.dispatchEvent(new Event('blur'));
+        await settled();
+        expect(reads(row(body, 'login garden'))).toContain('That code was not accepted');
+        expect(row(body, 'login garden').querySelector('a.set')).not.toBeNull();
+    });
+
+    test('they are there where Claude Code said nothing of its week, and where they were not read it is said', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude: { windows: [], logins } });
+        expect(row(body, 'login garden')).toBeDefined();
+        drawn.usage({ github: github(), claude: { windows: [], logins: [], logins_why: 'the namespaces were not listed' } });
+        expect(reads(body)).toContain('the namespaces were not listed');
     });
 });

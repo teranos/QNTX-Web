@@ -39,6 +39,11 @@ const claude = {
         { name: 'All models', used: 9, per_day: 14, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1] },
         { name: 'Fable', used: 9, per_day: 14, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 2] },
     ],
+    logins: [
+        { namespace: 'garden', ends: '2026-12-19T22:16:00Z', act: true },
+        { namespace: 'orchard', ends: '2027-11-02T09:30:00Z', act: false },
+        { namespace: 'pond', act: false },
+    ],
 };
 const project = (name: string, hours: number[]) => ({ project: name, took: 5, per_day: 100, cap: 100, full: false, paused: false, hours });
 const sentry = {
@@ -105,6 +110,7 @@ Given(/^I am ROOT on the mock, on a (phone|desktop)$/, async ({ page }, screen: 
         paused.add((route.request().postDataJSON() as { project: string }).project);
         return route.fulfill({ json: {} });
     });
+    await page.route('**/api/agents/garden/login', route => route.fulfill({ json: { signed_in: true, url: 'https://claude.com/' } }));
     await page.route('**/api/errors', route => route.fulfill({ json: errors }));
     await page.route('**/api/usage/repo', (route) => {
         const said = route.request().postDataJSON() as { give?: boolean; paused?: boolean; each?: number };
@@ -129,7 +135,7 @@ When('I open Usage, and the approved screen beside it', async ({ page }) => {
     await button.evaluate(el => (el as HTMLElement).click());
     await expect(page.locator('.usage .row').first()).toBeVisible();
     await expect(page.locator('.usage h2')).toHaveCount(3);
-    await expect(page.locator('.usage .source')).toHaveCount(5);
+    await expect(page.locator('.usage .source')).toHaveCount(6);
     const approved = await page.context().newPage();
     // 「[Fable 5.2] Its screen is as wide as Usage is: 393 and the 16 the page keeps at each side.」
     await approved.setViewportSize({ width: 425, height: 900 });
@@ -186,6 +192,14 @@ Then(/^its month's max says (.+), as approved$/, async ({ page }, dollars: strin
 When('I open what is billed nothing', ({ page }) => pressBoth(page, 'button.more'));
 When('I open the Sentry project that errors', ({ page }) => pressBoth(page, '.source:has(.name:has-text("Errors")) button.head'));
 When('I press Pause on the Sentry project', ({ page }) => pressBoth(page, '.source:has(.name:has-text("Errors")) .row:has(.head[aria-expanded=true]) .d'));
+
+const LOGINS = '.source:has(.name:has-text("Logins"))';
+When('I open the login that ends in days', ({ page }) => pressBoth(page, `${LOGINS} button.head`));
+When('I press Log in on it', async ({ page }) => {
+    await pressBoth(page, `${LOGINS} .row:has(.head[aria-expanded=true]) .bc`);
+    await expect(page.locator('.usage a.set')).toHaveAttribute('href', 'https://claude.com/');
+});
+When('I open every login', ({ page }) => pressBoth(page, `${LOGINS} button.name`));
 
 Then('every box is as approved', async ({ page }) => {
     const approved = approvedOf.get(page)!;

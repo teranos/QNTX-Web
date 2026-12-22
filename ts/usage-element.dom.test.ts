@@ -200,7 +200,7 @@ describe('Spike: what did not go as pressed', () => {
         expect(row(body, 'abcd-nl/garden').querySelector('.a')!.classList.contains('busy')).toBe(false);
     });
 
-    // The switch has no line of its own for a refusal: the cell is 44 tall, and a row already says what it did not do.
+    // 「[Sonnet 5.5] The switch has no line of its own for a refusal: the cell is 44 tall, and a row already says what it did not do.」
     test('a pause the node did not do says why in its row, and the switch stands as the node has it', async () => {
         const { body, drawn } = pressed({ pause: async () => { throw new Error('/api/usage/repo: HTTP 500'); } });
         drawn.usage({ github: github(), claude });

@@ -432,8 +432,8 @@ export function chatIdOf(agent: Reachable): string {
 }
 
 /**
- * The chat of the agent id names, resting in the tray again after a restart
- * (tray-restore.ts). One no longer reached says so, and the tray keeps its id.
+ * 「[Opus 5.5] The chat of the agent id names, resting in the tray again after a restart」
+ * 「[Opus 5.5] (tray-restore.ts). One no longer reached says so, and the tray keeps its id.」
  */
 export async function restAgentChat(id: string, agents: () => Promise<Reachable[]> = () => reachableAgents(standingNamespace())): Promise<void> {
     const agent = (await agents()).find(each => each.id === id);

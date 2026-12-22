@@ -10,7 +10,7 @@
 // Blackbird, its CSS under .obsidian/themes); the element does not read it yet.
 
 import type { Element } from '@teranos/elements';
-import { pressFrom } from '@teranos/elements';
+import { pressFrom, switchFrom } from '@teranos/elements';
 import { openElement } from './sidebar.ts';
 import { apiFetch, apiJson } from './client';
 import { jsonBody } from './http-utils';
@@ -299,12 +299,16 @@ export function renderVault(container: HTMLElement, view: View, reload: () => Pr
                 },
             });
             // "and another button to simply disable it, but the bind is still there, it just doesnt do anything"
+            // 「[Sonnet 5.5] One switch is the bind's state and the press: On where it does something, Off where it is kept and does nothing.」
             const disabled = state.state === 'disabled';
-            const toggle = pressFrom({
+            const toggle = switchFrom({
                 id: `obsidian-toggle-${view.vault.name}-${place}`,
-                title: disabled ? 'Enable' : 'Disable',
-                does: async () => {
-                    const response = await apiFetch(`/api/vault/${disabled ? 'enable' : 'disable'}`, jsonBody('POST', { name: view.vault.name, place }));
+                label: `${place} bind`,
+                on: 'On',
+                off: 'Off',
+                value: !disabled,
+                does: async (next) => {
+                    const response = await apiFetch(`/api/vault/${next ? 'enable' : 'disable'}`, jsonBody('POST', { name: view.vault.name, place }));
                     if (!response.ok) throw new Error(await refusal(response));
                     await reload();
                 },

@@ -299,6 +299,30 @@ describe('a bound folder is unbound', () => {
 
 describe('a bound folder is disabled and enabled', () => {
     // "and another button to simply disable it, but the bind is still there, it just doesnt do anything"
+    // 「[Sonnet 5.5] The button that named the opposite action is a switch: On where the bind does something, Off where it is kept and does nothing.」
+    const toggle = (container: HTMLElement, place: string) => container.querySelector<HTMLButtonElement>(`button[role="switch"][data-switch="obsidian-toggle-abcd-${place}"]`)!;
+
+    test('each bound folder shows a switch lit as its bind stands, and a refusal is said beside it', async () => {
+        answer = () => Promise.resolve(new Response(JSON.stringify({ id: 'ERR-1', error: 'the vault is not writable', timestamp: 0 }), { status: 409 }));
+        const container = shown({ vault: { ...vault, folders: ['github.com/abcd-nl/clean@main:cdr=ABCD', 'github.com/abcd-nl/clean@main:docs=Course Material'] }, dirs, states: [
+            { folder: 'github.com/abcd-nl/clean@main:cdr=ABCD', place: 'ABCD', state: 'active', why: '' },
+            { folder: 'github.com/abcd-nl/clean@main:docs=Course Material', place: 'Course Material', state: 'disabled', why: '' },
+        ] as never[] });
+        row(container, 'ABCD').querySelector<HTMLButtonElement>('.obsidian-name')!.click();
+        expect([...toggle(container, 'ABCD').querySelectorAll('[data-switch-end]')].map(e => e.textContent)).toEqual(['On', 'Off']);
+        expect(toggle(container, 'ABCD').getAttribute('aria-checked')).toBe('true');
+        expect(toggle(container, 'ABCD').getAttribute('aria-label')).toBe('ABCD bind');
+        expect([...container.querySelectorAll('button')].map(b => b.textContent).filter(t => t === 'Disable' || t === 'Enable')).toEqual([]);
+
+        toggle(container, 'ABCD').click();
+        await flush();
+        expect(container.querySelector('[data-switch-said]')?.textContent).toBe('the vault is not writable');
+        expect(toggle(container, 'ABCD').getAttribute('aria-checked')).toBe('true');
+
+        row(container, 'Course Material').querySelector<HTMLButtonElement>('.obsidian-name')!.click();
+        expect(toggle(container, 'Course Material').getAttribute('aria-checked')).toBe('false');
+    });
+
     test('one press disables it, and a disabled one is enabled the same way', async () => {
         const sent: unknown[] = [];
         answer = (path, init) => {
@@ -313,10 +337,10 @@ describe('a bound folder is disabled and enabled', () => {
         expect(row(container, 'Course Material').title).toBe('disabled');
 
         row(container, 'ABCD').querySelector<HTMLButtonElement>('.obsidian-name')!.click();
-        click(container, 'Disable');
+        toggle(container, 'ABCD').click();
         await flush();
         row(container, 'Course Material').querySelector<HTMLButtonElement>('.obsidian-name')!.click();
-        click(container, 'Enable');
+        toggle(container, 'Course Material').click();
         await flush();
         expect(sent).toEqual([
             { path: '/api/vault/disable', body: { name: 'abcd', place: 'ABCD' } },

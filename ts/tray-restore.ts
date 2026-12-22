@@ -21,7 +21,7 @@ const RESTORERS: ReadonlyArray<readonly [string, Restorer]> = [
         const { restTranscriptElement } = await import('./components/element/transcript-element');
         restTranscriptElement(session);
     }],
-    // One agent's chat, opened from Agents: the agent is asked of the node again.
+    // 「[Opus 5.5] One agent's chat, opened from Agents: the agent is asked of the node again.」
     // "What I think is a fair expectation is to come back where you left off"
     ['chat:', async (agent) => {
         const { restAgentChat } = await import('./agents-element');

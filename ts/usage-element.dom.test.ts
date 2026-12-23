@@ -380,9 +380,9 @@ describe('Jenny: Sentry, and the links', () => {
 // "so you can see how your 1y logins are on different namespaces and if action is needed."
 describe('Tim: the namespace logins, under Claude Code', () => {
     const logins = [
-        { namespace: 'shed', by: 'Spike', ends: '2026-12-14T08:05:00Z', act: true },
-        { namespace: 'garden', by: 'Tim', ends: '2026-12-19T22:16:00Z', act: true },
-        { namespace: 'orchard', by: 'Tim', ends: '2027-11-02T09:30:00Z', act: false },
+        { namespace: 'shed', by: 'spike@example.com', ends: '2026-12-14T08:05:00Z', act: true },
+        { namespace: 'garden', by: 'tim@example.com', ends: '2026-12-19T22:16:00Z', act: true },
+        { namespace: 'orchard', by: 'tim@example.com', ends: '2027-11-02T09:30:00Z', act: false },
     ];
     const garden = (body: HTMLElement) => row(body, 'login garden');
     const week = (body: HTMLElement) => row(body, 'claude All models').closest<HTMLElement>('.source')!;
@@ -413,17 +413,17 @@ describe('Tim: the namespace logins, under Claude Code', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude: { ...claude, logins } });
         expect([...body.querySelectorAll('.logins .head')].map(el => [el.querySelector('.stamp')!.className, ...[...el.children].map(reads)])).toEqual([
-            ['stamp expired', 'shed', 'Expired since:', '14 Dec 2026'],
-            ['stamp expiring', 'garden', 'Expiring soon:', '19 Dec 2026'],
-            ['stamp valid', 'orchard', 'Valid until:', '2 Nov 2027'],
+            ['stamp expired', 'shed', 'Expired since:', '14 Dec'],
+            ['stamp expiring', 'garden', 'Expiring soon:', '19 Dec'],
+            ['stamp valid', 'orchard', 'Valid until:', '2 Nov'],
         ]);
-        expect(reads(row(body, 'login shed').querySelector('.fold .set'))).toBe('Login ofSpike');
+        expect([...row(body, 'login shed').querySelector('.who')!.children].map(reads)).toEqual(['spike@example.com', 'Log in']);
     });
 
     test('Log in says where, and takes the code shown there', async () => {
         const { body, done, drawn } = pressed();
         drawn.usage({ github: github(), claude: { ...claude, logins } });
-        garden(body).querySelector<HTMLElement>('.bc')!.click();
+        garden(body).querySelector<HTMLElement>('.d')!.click();
         await settled();
         expect(garden(body).querySelector('a')!.href).toBe('https://claude.com/login');
         typed(garden(body), ' the-code ');
@@ -440,12 +440,12 @@ describe('Tim: the namespace logins, under Claude Code', () => {
     test('a code refused is said there, and Log in is there again', async () => {
         const { body, drawn } = pressed({ code: async () => { throw new Error('That code was not accepted'); } });
         drawn.usage({ github: github(), claude: { ...claude, logins } });
-        garden(body).querySelector<HTMLElement>('.bc')!.click();
+        garden(body).querySelector<HTMLElement>('.d')!.click();
         await settled();
         typed(garden(body), 'wrong').dispatchEvent(new Event('blur'));
         await settled();
         expect(reads(garden(body))).toContain('That code was not accepted');
-        expect(garden(body).querySelector('.bc')).not.toBeNull();
+        expect(garden(body).querySelector('.d')).not.toBeNull();
     });
 
     test('with none there is no bar, and what was not read is said', () => {

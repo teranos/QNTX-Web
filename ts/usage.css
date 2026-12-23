@@ -23,7 +23,9 @@ button.set{border-top:0}
 .four button:active{transition-duration:0s}
 .name{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;padding:14px 22px 12px}
 .name span:nth-child(n+3){color:var(--soft)}
-.head{display:grid;grid-template-columns:11ch minmax(0,1fr) 5ch;gap:10px;align-items:center;width:100%;height:44px;padding:0 22px}
+.head{display:grid;grid-template-columns:3fr 3fr 2fr;align-items:center;width:100%;height:44px}
+.head > :first-child{padding-left:22px}
+.head > :last-child{padding-right:22px}
 .head svg{display:block;width:100%;height:24px}
 .hr{stroke:var(--hour);stroke-width:.75;vector-effect:non-scaling-stroke}
 .ln{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
@@ -45,7 +47,7 @@ button.more{display:block;width:100%;height:44px;text-align:center;color:#8f8f8f
 .soft{color:var(--soft)}
 .graph{position:relative}
 .graph svg{position:relative;z-index:1}
-.graph::before,.graph::after{content:"";position:absolute;inset:-1px -2px;border-radius:3px;transition:opacity .35s ease-out,background .35s ease-out}
+.graph::before,.graph::after{content:"";position:absolute;inset:-1px 0;border-radius:3px;transition:opacity .35s ease-out,background .35s ease-out}
 .graph::before{background:#262626}
 .graph::after{opacity:0}
 .hit .graph{--hour:rgba(255,255,255,.45)}
@@ -60,8 +62,11 @@ button.set{width:100%}
 .set{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 22px}
 .logins{border-top:.5px solid var(--edge)}
 .source > .logins:first-child{border-top:0}
-.logins .head{grid-template-columns:11ch minmax(0,1fr) 11ch}
-.stamp{height:28px;margin:0 -2px;border-radius:3px;font-size:13px;line-height:28px;text-align:center;white-space:nowrap}
+.stamp{height:26px;padding:0 8px;border-radius:3px;line-height:26px;white-space:nowrap}
+.who{display:grid;grid-template-columns:3fr 1fr;align-items:center;min-height:44px;border-top:.5px solid var(--edge)}
+.who > span{padding:0 10px 0 22px;overflow-wrap:anywhere}
+.who > button{align-self:stretch;border-left:.5px solid var(--edge);text-align:center}
+.who > button:active{background:#2c2c2c}
 .expired{background:#a5001a;color:#ffe14d}
 .expiring{background:#a85000;color:#fff}
 .valid{background:#0b4a2c;color:#a6f1f5}

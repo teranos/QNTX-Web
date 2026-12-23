@@ -31,7 +31,7 @@ const USAGE_LINK = 'qntx://usage';
 // 「[Fable 5.2] How many errors a project shows, the most fired today first, and how many its "show more" does.」
 const ERRORS_FIRST = 5;
 // 「[Fable 5.2] The letters a name has room for (usage.css .head); a longer one goes on below.」
-const NAME_FITS = 11;
+const NAME_FITS = 13;
 const ERRORS_SHOWN = 25;
 // 「[Fable 5.2] How many rows a source shows before its name is pressed.」
 const ROWS_FIRST = 2;
@@ -189,8 +189,8 @@ export function lasts(used: number, most: number, perDay: number, until: string,
         : on.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
 }
 
-/** 「[Opus 5.6] The day a login ends, with its year.」 */
-const dayOf = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+/** 「[Opus 5.6] The day a login ends.」 */
+const dayOf = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 /** 「[Opus 5.6] Where a namespace's agent is logged in to Claude: agents login.」 */
 const loginOf = (namespace: string) => `/api/agents/${encodeURIComponent(namespace)}/login`;
@@ -597,12 +597,14 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
             inside: () => {
                 const inside: Node[] = [];
                 if (one.why) inside.push(line(one.why));
-                if (one.by) inside.push(set('Login of', make('span', 'num', one.by)));
+                // "i want the mail address to be in r1, r2, r3 and the button in r4"
+                const who = make('div', 'who');
+                who.append(make('span', '', one.by ?? ''),
+                    press('d', 'Log in', `Log ${one.namespace} in to Claude`, key, async () => { began.set(key, await presses.logIn(one.namespace)); }));
+                inside.push(who);
                 const url = began.get(key);
-                if (url) return [...inside, finishes(key, one.namespace, url)];
-                const four = make('div', 'four');
-                four.append(press('bc', 'Log in', `Log ${one.namespace} in to Claude`, key, async () => { began.set(key, await presses.logIn(one.namespace)); }));
-                return [...inside, four];
+                if (url) inside.push(finishes(key, one.namespace, url));
+                return inside;
             },
         };
     };

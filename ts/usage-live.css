@@ -1,9 +1,0 @@
-/* What the approved screen had no need of: a node that answers late or not at all, long names, and long errors. */
-.fold[inert]{height:0}
-.head:has(> .long){height:auto;min-height:44px;padding:6px 0}
-.long{overflow-wrap:anywhere}
-.one{grid-template-columns:minmax(0,1fr) var(--num,5ch)}
-.whole{white-space:pre-wrap}
-.said{margin:0;padding:8px 22px;font-size:13px;color:var(--soft);overflow-wrap:anywhere}
-.hit .more,.held .more{color:var(--soft)}
-.busy{opacity:.55}

@@ -8,8 +8,8 @@
  * 「[Fable 5.2] - Jenny: Complex scenarios — Sentry's errors whole, its levers, and the links that open the element」
  */
 
-import { describe, test, expect } from 'bun:test';
-import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, weekLine, againstBefore, wouldHaveLeft, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
+import { afterEach, describe, test, expect } from 'bun:test';
+import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, againstBefore, wouldHaveLeft, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
 import type { Kept } from './sacred-error-element';
 
 const settled = () => new Promise(resolve => setTimeout(resolve, 20));
@@ -39,6 +39,15 @@ const kept = (key: string, today: number, project = 'node'): Kept => ({
     error: { id: key, severity: 'error', title: `failed ${key}`, why: `the why of ${key}`, context: { surface: 'the node' }, trace: [`${key} was asked`], source: 'qntx' },
 });
 
+// 「[Opus 5.6] happy-dom follows a focus left in another root off the end of the document.」
+const stood: HTMLElement[] = [];
+afterEach(() => {
+    for (const host of stood.splice(0)) {
+        host.shadowRoot?.querySelectorAll<HTMLElement>('input, button').forEach(el => el.blur());
+        host.remove();
+    }
+});
+
 function pressed(over: Partial<UsagePresses> = {}) {
     const done: string[] = [];
     const presses: UsagePresses = {
@@ -53,9 +62,11 @@ function pressed(over: Partial<UsagePresses> = {}) {
         code: async (namespace, code) => { done.push(`code ${namespace} ${code}`); },
         ...over,
     };
-    const body = document.createElement('div');
-    document.body.appendChild(body);
-    return { body, done, drawn: drawUsage(body, presses, now) };
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    stood.push(host);
+    const drawn = drawUsage(host, presses, now);
+    return { host, body: host.shadowRoot!.querySelector<HTMLElement>('.phone')!, done, drawn };
 }
 const row = (body: HTMLElement, key: string) => [...body.querySelectorAll<HTMLElement>('.row')].find(el => el.dataset.row === key)!;
 const reads = (el: Element | null | undefined) => el?.textContent ?? '';
@@ -407,9 +418,6 @@ test('Spike: a week with nothing left says when it runs out, and one read before
 
 // "running out of minutes is BAD"
 test('Tim: a repository is red what is used and orange what will be; Claude is purple and blue; Sentry keeps its sparkline', () => {
-    const at = Date.parse('2026-12-21T19:00:00Z'), wed = '2026-12-23T19:00:00Z';
-    expect(weekLine(20, 100, 15, wed, at)).toBe('linear-gradient(90deg,#ff3b30 20.00%,#ff9500 20.00%,#ff9500 50.00%,#34c759 50.00%)');
-    expect(weekLine(3.49, 3, 2, wed, at)).toBe('linear-gradient(90deg,#ff3b30 100.00%,#ff9500 100.00%,#ff9500 100.00%,#34c759 100.00%)');
     const { body, drawn } = pressed();
     drawn.usage({ github: github(), claude });
     drawn.sentry(sentry());

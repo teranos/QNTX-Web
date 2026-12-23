@@ -110,7 +110,7 @@ function Canvas({ elements }) {
             {elements.map(e => <Element key={e.id} {...e} />)}
         </div>
     );
-「[Opus 5.6] }」
+「[Opus 5.5] }」
 
 // Server: const html = renderToString(<Canvas elements={data} />)
 // Client: ReactDOM.render(<Canvas elements={data} />, root)
@@ -131,7 +131,7 @@ export function buildCanvasWorkspace(
     workspace.className = 'canvas-workspace';
     // ... canvas building logic
     return workspace;
-「[Opus 5.6] }」
+「[Opus 5.5] }」
 
 // Browser usage
 const workspace = buildCanvasWorkspace(id, elements, window.document);
@@ -401,7 +401,7 @@ func (h *CanvasHandler) HandleExportDOM(w http.ResponseWriter, r *http.Request) 
         return
     }
     // ...
-「[Opus 5.6] }」
+「[Opus 5.5] }」
 ```
 
 **Why:** Export is for demos/showcases, not production. Prevents accidental use in real deployments.
@@ -428,7 +428,7 @@ interface SiteExport {
         to: string;   // canvas ID
         label: string;
     }[];
-「[Opus 5.6] }」
+「[Opus 5.5] }」
 ```
 
 ### SEO Metadata
@@ -436,7 +436,7 @@ interface SiteExport {
 **Goal:** Add metadata to exported HTML for search engines.
 
 ```html
-「[Opus 5.5] <head>」
+「[Opus 5[1m]] <head>」
 <meta name="description" content="...">
 <meta property="og:title" content="...">
 <meta property="og:image" content="...">

@@ -232,6 +232,14 @@ export function turnRow(turn: Turn): HTMLElement {
             return chatRow('nothing');
         case 'compaction':
             return chatRow('marker', chatText('the context was compacted here'));
+        case 'governed': {
+            // "governance needs to be observable"
+            const fold = part('details', 'chat-fold');
+            const summary = part('summary', 'chat-fold-said');
+            summary.textContent = 'what governs it';
+            fold.append(summary, chatText(turn.text));
+            return chatRow('marker', fold);
+        }
     }
     // agent, task, rite, ground: a marker, small and quiet.
     return chatRow('marker', chatText(`${turn.speaker}: ${turn.text}`));

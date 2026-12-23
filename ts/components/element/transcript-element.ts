@@ -133,6 +133,18 @@ function turnRow(turn: Turn, selection: Selection): HTMLElement | null {
     text.className = 'tr-text';
     if (turn.speaker === 'assistant') text.innerHTML = renderAssistant(turn.text);
     else text.textContent = turn.text;
+    if (turn.speaker === 'governed') {
+        // "governance needs to be observable"
+        const fold = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.append(speaker, 'what governs it');
+        // 「[Opus 5.6] Opening it is not choosing it: what is chosen is pressed on its text.」
+        summary.addEventListener('click', (e) => e.stopPropagation());
+        fold.append(summary, text);
+        row.append(fold);
+        selection.pressable(row, [turn]);
+        return row;
+    }
     row.append(speaker, text);
     selection.pressable(row, [turn]);
     return row;

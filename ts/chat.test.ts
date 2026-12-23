@@ -50,6 +50,16 @@ describe('Jenny: what tools did folds into one line, opened to all of it', () =>
             '$ echo \'{"jsonrpc":"2.0"}\' | herdr-core connect', 'qntx-1d2daba4 live done']);
     });
 
+    // "governance needs to be observable"
+    test('what governs the agent is one line, opened to all of it', () => {
+        const body = document.createElement('div');
+        renderChat(body, read([{ speaker: 'human', text: 'hello' }, { speaker: 'governed', text: 'Told by the node:\nYou are the garden.\n\nnode-rules.pbt:\nscope {}' }]));
+        expect(folds(body)).toEqual(['what governs it']);
+        const fold = body.querySelector('.chat-fold') as HTMLDetailsElement;
+        expect(fold.open).toBe(false);
+        expect(fold.textContent).toContain('Told by the node:\nYou are the garden.\n\nnode-rules.pbt:\nscope {}');
+    });
+
     test('something said between them keeps them apart', () => {
         const body = document.createElement('div');
         renderChat(body, read([{ speaker: 'tool', text: 'ToolSearch' }, { speaker: 'assistant', text: 'found it' }, { speaker: 'read', text: 'a.ts' }]));

@@ -10,6 +10,7 @@ Feature: Usage is the approved screen
   "instead of saying 9%, i want to see how fast it's going per last 24h"
   "seeing you will have left before reset, that is the noteworthy event, but it matters most in 3, 2 and 1 day before"
   "at current rate / 3% left after reset"
+  "having 70% left after reset is quite bad."
   "so i have good control over where i allocate spend to, given a week."
   "why cant we make the DX radically simpler"
   "just make teranos/elements claude artifacts as valid ui"

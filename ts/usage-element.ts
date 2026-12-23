@@ -194,12 +194,14 @@ export function lasts(used: number, most: number, perDay: number, until: string,
 // if then our expenditure isnt fast enough, we will know we would have left, and we need to go harder on our agents."
 // "at current rate / 3% left after reset"
 /** 「[Opus 5.6] What a week of Claude Code would have left when it begins again, in two lines.」 */
-export function wouldHaveLeft(used: number, perDay: number, until: string, now: number): [string, string] {
+export function wouldHaveLeft(used: number, perDay: number, until: string, now: number): [string, string, boolean] {
     const whole = Date.parse(until);
     const left = Math.round(100 - used - perDay * (whole - now) / DAY);
-    if (used >= 100 || left < 0) return [lasts(used, 100, perDay, until, now), ''];
-    if (!(left > 0 && whole > now && whole - now <= 3 * DAY)) return ['', ''];
-    return ['at current rate', `${left}% left after reset`];
+    if (used >= 100 || left < 0) return [lasts(used, 100, perDay, until, now), '', false];
+    if (!(left > 0 && whole > now && whole - now <= 3 * DAY)) return ['', '', false];
+    // "having 70% left after reset is quite bad."
+    // 「[Opus 5.6] Bad is more than one day of the seven gone unused.」
+    return ['at current rate', `${left}% left after reset`, left > 100 / 7];
 }
 
 /** 「[Opus 5.6] The day a login ends.」 */
@@ -668,11 +670,13 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
             }
             return drawn;
         }
-        const [rate, left] = wouldHaveLeft(week.used, week.per_day, week.until, now());
-        drawn.push(source('claude', [
+        const [rate, left, wasted] = wouldHaveLeft(week.used, week.per_day, week.until, now());
+        const said = source('claude', [
             'Week', rate, `${Math.round(week.used)}/100%`, left,
         // "instead of saying 9%, i want to see how fast it's going per last 24h"
-        ], claude.windows.map(one => ({ key: `claude ${one.name}`, name: one.name, hours: one.hours, number: `${Math.round(one.per_day)}%/24h`, tone: '' as const })), [], '', logins));
+        ], claude.windows.map(one => ({ key: `claude ${one.name}`, name: one.name, hours: one.hours, number: `${Math.round(one.per_day)}%/24h`, tone: '' as const })), [], '', logins);
+        said.querySelector('.name')!.classList.toggle('wasted', wasted);
+        drawn.push(said);
         return drawn;
     };
 

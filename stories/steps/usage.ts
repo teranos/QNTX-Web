@@ -67,7 +67,7 @@ const approvedOf = new WeakMap<Page, Page>();
 /** 「[Fable 5.2] Every box seen, from the first title on: what it is, what it says, where it stands, and how it is drawn.」 */
 const boxes = (page: Page, where: string) => page.locator(where).evaluate((root) => {
     const first = root.querySelector('h2')!.getBoundingClientRect();
-    const KINDS = ['source', 'name', 'row', 'head', 'graph', 'num', 'limit', 'why', 'one', 'four', 'a', 'd', 'bc', 'value', 'set', 'more', 'who', 'stamp', 'expired', 'expiring', 'valid'];
+    const KINDS = ['source', 'name', 'row', 'head', 'graph', 'num', 'limit', 'why', 'one', 'four', 'a', 'd', 'bc', 'value', 'set', 'more', 'who', 'stamp', 'expired', 'expiring', 'valid', 'wasted'];
     const STANDS = ['width', 'height', 'inline-size', 'block-size', 'perspective-origin', 'transform-origin', 'grid-template-columns', 'grid-template-rows'];
     const seen: Array<{ is: string; drawn: string[] }> = [];
     const place: number[][] = [];

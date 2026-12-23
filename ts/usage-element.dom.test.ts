@@ -389,19 +389,32 @@ test('Tim: a model says what it used in the last 24 hours, and the week how full
 // "it matters most in 3, 2 and 1 day before"
 test('Jenny: what a week would have left is said from three days before it begins again', () => {
     const wed = '2026-12-23T19:00:00Z', at = (day: number) => Date.parse(`2026-12-${day}T19:00:00Z`);
-    expect(wouldHaveLeft(10, 8, wed, at(19))).toEqual(['', '']);
-    expect(wouldHaveLeft(10, 8, wed, at(20))).toEqual(['at current rate', '66% left after reset']);
-    expect(wouldHaveLeft(10, 8, wed, at(21))).toEqual(['at current rate', '74% left after reset']);
-    expect(wouldHaveLeft(10, 8, wed, at(22))).toEqual(['at current rate', '82% left after reset']);
+    expect(wouldHaveLeft(10, 8, wed, at(19))).toEqual(['', '', false]);
+    expect(wouldHaveLeft(10, 8, wed, at(20))).toEqual(['at current rate', '66% left after reset', true]);
+    expect(wouldHaveLeft(10, 8, wed, at(21))).toEqual(['at current rate', '74% left after reset', true]);
+    expect(wouldHaveLeft(10, 8, wed, at(22))).toEqual(['at current rate', '82% left after reset', true]);
 });
 
 test('Spike: a week with nothing left says when it runs out, and one read before it began again says nothing', () => {
     const wed = '2026-12-23T19:00:00Z', at = (day: number) => Date.parse(`2026-12-${day}T19:00:00Z`);
-    expect(wouldHaveLeft(70, 15, wed, at(20))).toEqual(['2 days left', '']);
-    expect(wouldHaveLeft(70, 15, wed, at(21))).toEqual(['', '']);
-    expect(wouldHaveLeft(100, 15, wed, at(21))).toEqual(['back in 2 days', '']);
-    expect(wouldHaveLeft(10, 8, wed, at(24))).toEqual(['', '']);
-    expect(wouldHaveLeft(10, 8, '', at(21))).toEqual(['', '']);
+    expect(wouldHaveLeft(70, 15, wed, at(20))).toEqual(['2 days left', '', false]);
+    expect(wouldHaveLeft(70, 15, wed, at(21))).toEqual(['', '', false]);
+    expect(wouldHaveLeft(100, 15, wed, at(21))).toEqual(['back in 2 days', '', false]);
+    expect(wouldHaveLeft(10, 8, wed, at(24))).toEqual(['', '', false]);
+    expect(wouldHaveLeft(10, 8, '', at(21))).toEqual(['', '', false]);
+});
+
+// "having 70% left after reset is quite bad."
+test('Tim: more than a day of the week left after reset is red, and 3% is not', () => {
+    const { body, drawn } = pressed();
+    const week = (used: number) => ({ windows: [{ name: 'All models', used, per_day: 10, until: '2026-12-18T10:57:00Z', hours: hours(1, 2, 1) }] });
+    const top = () => [...body.querySelectorAll('.name')].at(-1)!;
+    drawn.usage({ github: github(), claude: week(20) });
+    expect([...top().children].map(reads)).toEqual(['Week', 'at current rate', '20/100%', '70% left after reset']);
+    expect(top().classList.contains('wasted')).toBe(true);
+    drawn.usage({ github: github(), claude: week(87) });
+    expect([...top().children].map(reads)).toEqual(['Week', 'at current rate', '87/100%', '3% left after reset']);
+    expect(top().classList.contains('wasted')).toBe(false);
 });
 
 // "so you can see how your 1y logins are on different namespaces and if action is needed."

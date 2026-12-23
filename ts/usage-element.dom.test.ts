@@ -70,7 +70,8 @@ function pressed(over: Partial<UsagePresses> = {}) {
 }
 const row = (body: HTMLElement, key: string) => [...body.querySelectorAll<HTMLElement>('.row')].find(el => el.dataset.row === key)!;
 const reads = (el: Element | null | undefined) => el?.textContent ?? '';
-const foldOf = (el: HTMLElement) => el.querySelector<HTMLElement>(':scope > .fold')!;
+// 「[Opus 5.6] By its children: inside a shadow root JSDOM finds nothing by :scope.」
+const foldOf = (el: HTMLElement) => Array.from(el.children).find(child => child.classList.contains('fold')) as HTMLElement;
 
 describe('Tim: a repository and its ceiling', () => {
     test('only the one at its ceiling is red; it says what it is billed, of what, and when it is back', () => {

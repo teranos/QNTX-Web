@@ -190,6 +190,17 @@ export function lasts(used: number, most: number, perDay: number, until: string,
         : on.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
 }
 
+// "seeing you will have left before reset, that is the noteworthy event, but it matters most in 3, 2 and 1 day before,
+// if then our expenditure isnt fast enough, we will know we would have left, and we need to go harder on our agents."
+/** 「[Opus 5.6] What a week of Claude Code would have left when it begins again, at the pace of the last 24 hours.」 */
+export function wouldHaveLeft(used: number, perDay: number, until: string, now: number): string {
+    const whole = Date.parse(until);
+    const left = Math.round(100 - used - perDay * (whole - now) / DAY);
+    if (used >= 100 || left < 0) return lasts(used, 100, perDay, until, now);
+    if (!(left > 0 && whole > now && whole - now <= 3 * DAY)) return '';
+    return `${left}% left on ${new Date(whole).toLocaleDateString('en-GB', { weekday: 'short' })}`;
+}
+
 /** 「[Opus 5.6] The day a login ends.」 */
 const dayOf = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
@@ -657,7 +668,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
             return drawn;
         }
         drawn.push(source('claude', [
-            'Week', lasts(week.used, 100, week.per_day, week.until, now()), `${Math.round(week.used)}/100%`, '',
+            'Week', wouldHaveLeft(week.used, week.per_day, week.until, now()), `${Math.round(week.used)}/100%`, '',
         // "instead of saying 9%, i want to see how fast it's going per last 24h"
         ], claude.windows.map(one => ({ key: `claude ${one.name}`, name: one.name, hours: one.hours, number: `${Math.round(one.per_day)}%/24h`, tone: '' as const })), [], '', logins));
         return drawn;

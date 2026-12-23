@@ -9,7 +9,7 @@
  */
 
 import { describe, test, expect } from 'bun:test';
-import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
+import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, wouldHaveLeft, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
 import type { Kept } from './sacred-error-element';
 
 const settled = () => new Promise(resolve => setTimeout(resolve, 20));
@@ -383,7 +383,25 @@ test('Tim: a model says what it used in the last 24 hours, and the week how full
     drawn.usage({ github: github(), claude });
     const model = row(body, 'claude All models');
     expect(reads(model.querySelector('.head .num'))).toBe('14%/24h');
-    expect([...model.closest('.source')!.querySelectorAll('.name span')].map(reads)).toEqual(['Week', 'lasts to Wed', '9/100%', '']);
+    expect([...model.closest('.source')!.querySelectorAll('.name span')].map(reads)).toEqual(['Week', '', '9/100%', '']);
+});
+
+// "it matters most in 3, 2 and 1 day before"
+test('Jenny: what a week would have left is said from three days before it begins again', () => {
+    const wed = '2026-12-23T19:00:00Z', at = (day: number) => Date.parse(`2026-12-${day}T19:00:00Z`);
+    expect(wouldHaveLeft(10, 8, wed, at(19))).toBe('');
+    expect(wouldHaveLeft(10, 8, wed, at(20))).toBe('66% left on Wed');
+    expect(wouldHaveLeft(10, 8, wed, at(21))).toBe('74% left on Wed');
+    expect(wouldHaveLeft(10, 8, wed, at(22))).toBe('82% left on Wed');
+});
+
+test('Spike: a week with nothing left says when it runs out, and one read before it began again says nothing', () => {
+    const wed = '2026-12-23T19:00:00Z', at = (day: number) => Date.parse(`2026-12-${day}T19:00:00Z`);
+    expect(wouldHaveLeft(70, 15, wed, at(20))).toBe('2 days left');
+    expect(wouldHaveLeft(70, 15, wed, at(21))).toBe('');
+    expect(wouldHaveLeft(100, 15, wed, at(21))).toBe('back in 2 days');
+    expect(wouldHaveLeft(10, 8, wed, at(24))).toBe('');
+    expect(wouldHaveLeft(10, 8, '', at(21))).toBe('');
 });
 
 // "so you can see how your 1y logins are on different namespaces and if action is needed."

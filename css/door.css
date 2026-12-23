@@ -35,12 +35,10 @@
     --door-lamp: var(--color-success);
     --door-lamp-dim: #1d7a4c;
 
-    /*
-    "green on the fingerprint should be trying to become green, so starts white actually and becomes either green or red at the same time as the fractal becoming full for half a second"
-    */
-    --door-print: #dfe4e8;
-    --door-print-yes: var(--color-success);
-    --door-print-no: #c9584f;
+    /* The circle button (teranos/circle-button), in the door's colours. */
+    --circle-button-line: var(--door-line);
+    --circle-button-reach: var(--door-lamp-dim);
+    --circle-button-yes: var(--color-success);
 }
 
 /* The drawer is the frame, and the door is the whole of what it holds. */
@@ -90,8 +88,7 @@
 /* The field is behind everything, so everything is a little transparent and
    frosts what it covers. What you are reaching for and what is lighting it are
    the same surface. */
-#door .qntx-btn,
-.door-fingerprint {
+#door .qntx-btn {
     backdrop-filter: blur(7px);
     -webkit-backdrop-filter: blur(7px);
 }
@@ -103,10 +100,6 @@
     min-height: 0;
     font-weight: inherit;
     white-space: normal;
-}
-
-#door .door-fingerprint.qntx-btn {
-    border-radius: 50%;
 }
 
 .door-field {
@@ -417,61 +410,6 @@
 
 .door-say.door-bad {
     color: var(--color-error);
-}
-
-/* The one living thing on the panel. Green because it is alive, anonymous
-   because the node does not yet know whose it is. */
-.door-fingerprint {
-    position: relative;
-    align-self: center;
-    width: 96px;
-    height: 96px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    /*
-    "the fingerprint is a roudn thing button you press"
-    "that is the only round thing on the page as its dead centre"
-    */
-    border-radius: 50%;
-    cursor: pointer;
-    color: var(--door-print);
-    overflow: hidden;
-    border: 1px solid var(--door-line);
-    /* Glass to begin with, and it deepens as the door does. */
-    background: rgba(255, 255, 255, .05);
-    transition: border-color 200ms ease, color 240ms ease, background-color 260ms ease;
-}
-
-#door[data-mood="hover"] .door-fingerprint {
-    background: rgba(10, 11, 10, .34);
-}
-
-#door[data-mood="committed"] .door-fingerprint {
-    background: rgba(6, 7, 6, .58);
-}
-
-.door-fingerprint:hover {
-    border-color: var(--door-lamp-dim);
-}
-
-/* It arrives at a colour at the same moment the field does, and only then.
-   These beat the mood backgrounds above: an answer outranks a state. */
-#door .door-fingerprint.door-print-yes {
-    color: var(--door-print-yes);
-    border-color: var(--door-lamp-dim);
-    background: rgba(29, 122, 76, .34);
-}
-
-#door .door-fingerprint.door-print-no {
-    color: var(--door-print-no);
-    border-color: var(--door-print-no);
-    background: rgba(201, 88, 79, .30);
-}
-
-.door-fingerprint:disabled {
-    cursor: default;
 }
 
 .door-press {

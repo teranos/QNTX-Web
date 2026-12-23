@@ -10,6 +10,7 @@ import { apiFetch } from './client';
 import { log, SEG } from './logger';
 import { startField, type Field, type Mood } from './door-field';
 import { createButton } from './components/button';
+import { circleButton, fingerprint as print, key, verdict as answer } from 'circle-button';
 
 const DOOR_ID = 'door';
 
@@ -62,15 +63,13 @@ export function unpick(): void {
  * Same instant as the field, because they are saying the same thing.
  */
 export function verdict(said: 'yes' | 'no' | null): void {
-    const print = document.getElementById(DOOR_ID)?.querySelector('.door-fingerprint');
-    if (!print) return;
-    print.classList.toggle('door-print-yes', said === 'yes');
-    print.classList.toggle('door-print-no', said === 'no');
+    const button = document.getElementById(DOOR_ID)?.querySelector('.circle-button');
+    if (button) answer(button, said);
 }
 
 // The ways in are drawn and thrown away as the door changes face, so this
 // listens on the door itself rather than on anything it happens to be holding.
-const WAYS_IN = '.door-fingerprint, .door-provider';
+const WAYS_IN = '.circle-button, .door-provider';
 
 function follow(door: HTMLElement): void {
     door.addEventListener('mouseover', (e) => {
@@ -98,7 +97,7 @@ function follow(door: HTMLElement): void {
 
         // Pressing a way in is taking it. Picking a provider is not — that is
         // saying which one, and what it asks for has not been answered yet.
-        if (hit?.closest?.('.door-fingerprint, .door-continue')) {
+        if (hit?.closest?.('.circle-button, .door-continue')) {
             mood('committed');
             return;
         }
@@ -462,56 +461,13 @@ export function relayed(): boolean {
 /** The key: the way in where a passkey cannot reach, because a passkey is bound
  *  to the origin that minted it. Same place, same round, same one press. */
 export function tokenMark(onPress: () => void): HTMLButtonElement {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('width', '44');
-    svg.setAttribute('height', '44');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '1.6');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
-
-    const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    ring.setAttribute('cx', '8');
-    ring.setAttribute('cy', '8');
-    ring.setAttribute('r', '4.25');
-
-    const shaft = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    shaft.setAttribute('d', 'M11 11 L20 20 M17.5 17.5 L15.5 19.5 M20 20 L18 22');
-    svg.append(ring, shaft);
-
-    const btn = document.createElement('button');
-    btn.className = 'door-fingerprint door-key';
-    btn.setAttribute('aria-label', 'Sign in with the token the dev server carries');
-    btn.append(svg);
-    btn.addEventListener('click', () => { onPress(); });
-    return btn;
+    return circleButton(key(), 'Sign in with the token the dev server carries', onPress);
 }
 
 /** The fingerprint. One press is the whole of signing in when this browser is
  *  already known, so it is the largest thing the door ever draws. */
 export function fingerprint(onPress: () => void): HTMLButtonElement {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('width', '44');
-    svg.setAttribute('height', '44');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '1.6');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
-
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M13.14 21C10.81 19.54 9.25 16.95 9.25 14c0-1.52 1.23-2.75 2.75-2.75s2.75 1.23 2.75 2.75c0 1.52 1.23 2.75 2.75 2.75s2.75-1.23 2.75-2.75C20.25 9.44 16.55 5.75 12 5.75S3.76 9.44 3.76 14c0 1.02.11 2 .32 2.95M8.49 20.3C7.24 18.51 6.5 16.34 6.5 14c0-3.04 2.46-5.5 5.5-5.5s5.5 2.46 5.5 5.5M17.79 19.48c-.1.01-.2.01-.3.01-3.04 0-5.5-2.46-5.5-5.5M19.67 6.48C17.8 4.35 15.06 3 12 3S6.2 4.35 4.33 6.48');
-    svg.append(path);
-
-    const btn = document.createElement('button');
-    btn.className = 'door-fingerprint';
-    btn.setAttribute('aria-label', 'Sign in');
-    btn.append(svg);
-    btn.addEventListener('click', () => { onPress(); });
-    return btn;
+    return circleButton(print(), 'Sign in', onPress);
 }
 
 /**

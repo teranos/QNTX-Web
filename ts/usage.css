@@ -23,11 +23,9 @@ button.set{border-top:0}
 .four button:active{transition-duration:0s}
 .name{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;padding:14px 22px 12px}
 .name span:nth-child(n+3){color:var(--soft)}
-.wasted::before{content:"";grid-area:1 / 2 / 3 / 3;margin:-5px -8px;border-radius:3px 22px 3px 3px / 3px 27px 3px 3px;background:#a5001a}
-.wasted span:nth-child(-n+2){grid-row:1}
-.wasted span:nth-child(n+3){grid-row:2}
-.wasted span:nth-child(odd){grid-column:1}
-.wasted span.num:nth-child(even){position:relative;grid-column:2;color:#ffe14d}
+.wasted{position:relative}
+.wasted::before{content:"";position:absolute;inset:8px 8px 8px 37.5%;border-radius:3px 28px 3px 3px;background:#a5001a}
+.wasted span.num{position:relative;color:#ffe14d}
 .head{display:grid;grid-template-columns:3fr 3fr 2fr;align-items:center;width:100%;height:44px}
 .head > :first-child{padding-left:22px}
 .head > :last-child{padding-right:22px}
@@ -62,6 +60,9 @@ button.more{display:block;width:100%;height:44px;text-align:center;color:#8f8f8f
 .held .graph{--ink:#000;--hour:rgba(0,0,0,.4)}
 .held .graph::before{background:#f5c400}
 .held .graph::after{opacity:1;background:repeating-linear-gradient(135deg,#f5c400 0 8px,#dba600 8px 16px)}
+.graph.week{height:6px;border-radius:3px;overflow:hidden;background:var(--line)}
+.graph.week::before{content:none}
+.graph.week::after{inset:0}
 .limit{display:flex;justify-content:space-between;gap:12px;padding:2px 22px 12px;color:var(--soft)}
 button.set{width:100%}
 .set{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 22px}

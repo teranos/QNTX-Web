@@ -12,12 +12,14 @@ const NEW_YEAR = '2027-01-01T00:00:00Z';
 const none = Array<number>(24).fill(0);
 
 // 「[Fable 5.2] What the approved screen shows, as the node says it.」
+const billedOf = (hours: number[]) => hours.reduce((a, b) => a + b, 0) * .006;
 const grove = {
     repo: 'abcd-nl/grove', name: 'grove', billed: 3.49, each: 3, ceiling: 3, hit: true, paused: false,
     hours: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 37, 213, 0, 88, 132, 60, 0, 0, 0, 0, 0, 4, 84, 190],
+    per_day: 4.848,
     jobs: [{ name: 'build', billed: 1.88, runs: 10, longest: 49 }, { name: 'grove, as a tree a machine is put', billed: 1.6, runs: 6, longest: 61 }],
 };
-const quiet = (name: string, billed: number, hours: number[]) => ({ repo: `abcd-nl/${name}`, name, billed, each: 3, ceiling: 3, hit: false, paused: false, hours, jobs: [] });
+const quiet = (name: string, billed: number, hours: number[]) => ({ repo: `abcd-nl/${name}`, name, billed, each: 3, ceiling: 3, hit: false, paused: false, hours, per_day: billedOf(hours), jobs: [] });
 const billedNothing = (name: string, gross: number) => ({ name, billed: 0, gross, max: null, per_day: 0, until: NEW_YEAR, repos: [] });
 const gitHub = (of: Partial<typeof grove>, perDay: number) => ({
     each: 3, gives: 0.5, until: '2026-12-21T00:00:00Z',
@@ -36,8 +38,8 @@ const gitHub = (of: Partial<typeof grove>, perDay: number) => ({
 const week = '2026-12-19T19:00:00Z';
 const claude = {
     windows: [
-        { name: 'All models', used: 9, per_day: 9, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1] },
-        { name: 'Fable', used: 9, per_day: 9, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 2] },
+        { name: 'All models', used: 9, per_day: 9, baseline: 5, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1] },
+        { name: 'Fable', used: 9, per_day: 9, baseline: 14, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 2] },
     ],
     logins: [
         { namespace: 'shed', by: 'Spike', mail: 'spike@example.com', ends: '2026-12-14T08:05:00Z', act: true },

@@ -75,7 +75,8 @@ export interface GitHubUsage {
 }
 
 export interface ClaudeUsage {
-    windows: { name: string; used: number; per_day: number; until: string; hours: number[] }[];
+    /** 「[Opus 5.6] baseline is what a day of the weeks before used, where the node knows of any.」 */
+    windows: { name: string; used: number; per_day: number; baseline?: number; until: string; hours: number[] }[];
     why?: string;
     logins?: ClaudeLogin[];
     logins_why?: string;
@@ -204,6 +205,27 @@ export function wouldHaveLeft(used: number, perDay: number, until: string, now: 
     return ['at current rate', `${left}% left after reset`, left > 100 / 7];
 }
 
+// "you see a line, and how much you used is red, and what's available is green, and the burn rate and date is like that section that you will be using is orange"
+const SPENT = ['#ff3b30', '#ff9500'] as const;
+// "it's more like you cashed in green, it's not like there is red, but there is blue which is the prediction. and Purple being cashed in."
+const CASHED_IN = ['#af52de', '#007aff'] as const;
+
+/** 「[Opus 5.6] A week as one line: what is used, what will be at this rate before it begins again, and in green what is left.」 */
+export function weekLine(used: number, most: number, perDay: number, until: string, now: number, [took, next]: readonly [string, string] = SPENT): string {
+    const days = Math.max(0, (Date.parse(until) - now) / DAY) || 0;
+    const at = (n: number) => `${(Math.min(1, n / most) * 100).toFixed(2)}%`;
+    const is = at(used), will = at(used + perDay * days);
+    return `linear-gradient(90deg,${took} ${is},${next} ${is},${next} ${will},#34c759 ${will})`;
+}
+
+// "and baseline, +4% so no more /d but simply + or - N%"
+/** 「[Opus 5.6] The last day against a day of the weeks before; nothing where the node knows none of them.」 */
+export function againstBefore(perDay: number, baseline: number | undefined): string {
+    if (baseline === undefined) return '';
+    const off = Math.round(perDay - baseline);
+    return `${off < 0 ? '-' : '+'}${Math.abs(off)}%`;
+}
+
 /** 「[Opus 5.6] The day a login ends.」 */
 const dayOf = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
@@ -285,6 +307,8 @@ interface Row {
     tone: '' | 'hit' | 'held';
     /** "placed just like the sparkline is placed, but it's text with its own bg" */
     stamp?: { className: string; says: string };
+    /** "i think we need to just replace the sparkline itself with usage as its own" */
+    week?: string;
     inside?: () => Node[];
 }
 
@@ -415,8 +439,9 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         const isOpen = open.row === row.key && !!row.inside;
         const el = make('div', ['row', row.tone].filter(Boolean).join(' '));
         el.dataset.row = row.key;
-        const graph = row.stamp ? make('span', `stamp ${row.stamp.className}`, row.stamp.says) : make('span', 'graph');
-        if (!row.stamp) graph.append(spark(row.hours, most));
+        const graph = row.stamp ? make('span', `stamp ${row.stamp.className}`, row.stamp.says) : make('span', row.week ? 'graph week' : 'graph');
+        if (row.week) graph.style.setProperty('--line', row.week);
+        else if (!row.stamp) graph.append(spark(row.hours, most));
         const head = button('head', row.inside ? row.key : '', isOpen, () => { if (row.inside) flip('row', row.key); });
         head.append(make('span', row.name.length > NAME_FITS ? 'long' : '', row.name), graph, make('span', 'num', row.number));
         el.appendChild(head);
@@ -449,6 +474,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
     const repoRow = (one: RepoUsage, github: GitHubUsage): Row => ({
         key: one.repo, name: one.name, hours: one.hours, number: dollars(one.billed),
         tone: one.paused ? 'held' : one.hit ? 'hit' : '',
+        week: weekLine(one.billed, one.ceiling, one.per_day, github.until, now()),
         inside: () => {
             const limit = make('div', 'limit');
             limit.append(make('span', '', `${dollars(one.billed)}/${dollars(one.ceiling)}`),
@@ -673,8 +699,10 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         const [rate, left, wasted] = wouldHaveLeft(week.used, week.per_day, week.until, now());
         const said = source('claude', [
             'Week', rate, `${Math.round(week.used)}/100%`, left,
-        // "instead of saying 9%, i want to see how fast it's going per last 24h"
-        ], claude.windows.map(one => ({ key: `claude ${one.name}`, name: one.name, hours: one.hours, number: `${Math.round(one.per_day)}%/24h`, tone: '' as const })), [], '', logins);
+        ], claude.windows.map(one => ({
+            key: `claude ${one.name}`, name: one.name, hours: one.hours, number: againstBefore(one.per_day, one.baseline), tone: '' as const,
+            week: weekLine(one.used, 100, one.per_day, one.until, now(), CASHED_IN),
+        })), [], '', logins);
         said.querySelector('.name')!.classList.toggle('wasted', wasted);
         drawn.push(said);
         return drawn;

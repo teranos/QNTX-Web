@@ -9,7 +9,7 @@
  */
 
 import { describe, test, expect } from 'bun:test';
-import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, wouldHaveLeft, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
+import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, weekLine, againstBefore, wouldHaveLeft, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
 import type { Kept } from './sacred-error-element';
 
 const settled = () => new Promise(resolve => setTimeout(resolve, 20));
@@ -27,7 +27,7 @@ const github = (over: Partial<GitHubUsage['owners'][number]['repos'][number]> = 
         { name: 'free-nl', billed: 0, gross: 469.31, max: null, per_day: 0, until: '2027-01-01T00:00:00Z', repos: [] },
     ],
 });
-const claude = { windows: [{ name: 'All models', used: 9, per_day: 14, until: '2026-12-23T19:00:00Z', hours: hours(1, 2, 1) }] };
+const claude = { windows: [{ name: 'All models', used: 9, per_day: 14, baseline: 10, until: '2026-12-23T19:00:00Z', hours: hours(1, 2, 1) }] };
 const sentry = (over: Partial<SentryUsage['projects'][number]> = {}): SentryUsage => ({
     took: 1259, of: 2000, until: '2027-01-11T00:00:00Z', raised_by: 10, projects: [
         { project: 'app', took: 0, per_day: 100, cap: 100, full: false, paused: false, hours: hours() },
@@ -377,12 +377,13 @@ describe('Jenny: Sentry, and the links', () => {
     });
 });
 
-// "for AI subscription usage, instead of saying 9%, i want to see how fast it's going per last 24h"
-test('Tim: a model says what it used in the last 24 hours, and the week how full it is', () => {
+// "not a simple per day, but compared to previous weeks"
+test('Tim: a model says its last day against the weeks before, and the week how full it is', () => {
     const { body, drawn } = pressed();
     drawn.usage({ github: github(), claude });
     const model = row(body, 'claude All models');
-    expect(reads(model.querySelector('.head .num'))).toBe('14%/24h');
+    expect(reads(model.querySelector('.head .num'))).toBe('+4%');
+    expect([againstBefore(9, 14), againstBefore(9.2, 9), againstBefore(9, undefined)]).toEqual(['-5%', '+0%', '']);
     expect([...model.closest('.source')!.querySelectorAll('.name span')].map(reads)).toEqual(['Week', '', '9/100%', '']);
 });
 
@@ -402,6 +403,21 @@ test('Spike: a week with nothing left says when it runs out, and one read before
     expect(wouldHaveLeft(100, 15, wed, at(21))).toEqual(['back in 2 days', '', false]);
     expect(wouldHaveLeft(10, 8, wed, at(24))).toEqual(['', '', false]);
     expect(wouldHaveLeft(10, 8, '', at(21))).toEqual(['', '', false]);
+});
+
+// "running out of minutes is BAD"
+test('Tim: a repository is red what is used and orange what will be; Claude is purple and blue; Sentry keeps its sparkline', () => {
+    const at = Date.parse('2026-12-21T19:00:00Z'), wed = '2026-12-23T19:00:00Z';
+    expect(weekLine(20, 100, 15, wed, at)).toBe('linear-gradient(90deg,#ff3b30 20.00%,#ff9500 20.00%,#ff9500 50.00%,#34c759 50.00%)');
+    expect(weekLine(3.49, 3, 2, wed, at)).toBe('linear-gradient(90deg,#ff3b30 100.00%,#ff9500 100.00%,#ff9500 100.00%,#34c759 100.00%)');
+    const { body, drawn } = pressed();
+    drawn.usage({ github: github(), claude });
+    drawn.sentry(sentry());
+    const line = (key: string) => row(body, key).querySelector<HTMLElement>('.graph.week')?.style.getPropertyValue('--line') ?? 'none';
+    expect(line('abcd-nl/shed')).toStartWith('linear-gradient(90deg,#ff3b30 15.00%,#ff9500 15.00%');
+    expect(line('claude All models')).toStartWith('linear-gradient(90deg,#af52de 9.00%,#007aff 9.00%');
+    expect(line('sentry node')).toBe('none');
+    expect([...body.querySelectorAll('.graph svg')].map(el => el.closest<HTMLElement>('.row')!.dataset.row)).toEqual(['sentry node', 'sentry app']);
 });
 
 // "having 70% left after reset is quite bad."

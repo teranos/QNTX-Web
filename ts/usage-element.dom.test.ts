@@ -8,8 +8,8 @@
  * 「[Fable 5.2] - Jenny: Complex scenarios — Sentry's errors whole, its levers, and the links that open the element」
  */
 
-import { describe, test, expect } from 'bun:test';
-import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
+import { afterEach, describe, test, expect } from 'bun:test';
+import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, againstBefore, wouldHaveLeft, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
 import type { Kept } from './sacred-error-element';
 
 const settled = () => new Promise(resolve => setTimeout(resolve, 20));
@@ -27,7 +27,7 @@ const github = (over: Partial<GitHubUsage['owners'][number]['repos'][number]> = 
         { name: 'free-nl', billed: 0, gross: 469.31, max: null, per_day: 0, until: '2027-01-01T00:00:00Z', repos: [] },
     ],
 });
-const claude = { windows: [{ name: 'All models', used: 9, per_day: 14, until: '2026-12-23T19:00:00Z', hours: hours(1, 2, 1) }] };
+const claude = { windows: [{ name: 'All models', used: 9, per_day: 14, baseline: 10, until: '2026-12-23T19:00:00Z', hours: hours(1, 2, 1) }] };
 const sentry = (over: Partial<SentryUsage['projects'][number]> = {}): SentryUsage => ({
     took: 1259, of: 2000, until: '2027-01-11T00:00:00Z', raised_by: 10, projects: [
         { project: 'app', took: 0, per_day: 100, cap: 100, full: false, paused: false, hours: hours() },
@@ -37,6 +37,15 @@ const sentry = (over: Partial<SentryUsage['projects'][number]> = {}): SentryUsag
 const kept = (key: string, today: number, project = 'node'): Kept => ({
     key, count: today * 2, today, project, first_seen: '2026-12-16T09:00:00Z', last_seen: '2026-12-17T10:00:00Z',
     error: { id: key, severity: 'error', title: `failed ${key}`, why: `the why of ${key}`, context: { surface: 'the node' }, trace: [`${key} was asked`], source: 'qntx' },
+});
+
+// 「[Opus 5.6] happy-dom follows a focus left in another root off the end of the document.」
+const stood: HTMLElement[] = [];
+afterEach(() => {
+    for (const host of stood.splice(0)) {
+        host.shadowRoot?.querySelectorAll<HTMLElement>('input, button').forEach(el => el.blur());
+        host.remove();
+    }
 });
 
 function pressed(over: Partial<UsagePresses> = {}) {
@@ -49,15 +58,20 @@ function pressed(over: Partial<UsagePresses> = {}) {
         max: async (owner, n) => { done.push(`max ${owner} ${n}`); },
         raise: async (project) => { done.push(`raise ${project}`); },
         say: async (project, said) => { done.push(`say ${project} ${JSON.stringify(said)}`); },
+        logIn: async (namespace) => { done.push(`log in ${namespace}`); return 'https://claude.com/login'; },
+        code: async (namespace, code) => { done.push(`code ${namespace} ${code}`); },
         ...over,
     };
-    const body = document.createElement('div');
-    document.body.appendChild(body);
-    return { body, done, drawn: drawUsage(body, presses, now) };
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    stood.push(host);
+    const drawn = drawUsage(host, presses, now);
+    return { host, body: host.shadowRoot!.querySelector<HTMLElement>('.phone')!, done, drawn };
 }
 const row = (body: HTMLElement, key: string) => [...body.querySelectorAll<HTMLElement>('.row')].find(el => el.dataset.row === key)!;
 const reads = (el: Element | null | undefined) => el?.textContent ?? '';
-const foldOf = (el: HTMLElement) => el.querySelector<HTMLElement>(':scope > .fold')!;
+// 「[Opus 5.6] By its children: inside a shadow root JSDOM finds nothing by :scope.」
+const foldOf = (el: HTMLElement) => Array.from(el.children).find(child => child.classList.contains('fold')) as HTMLElement;
 
 describe('Tim: a repository and its ceiling', () => {
     test('only the one at its ceiling is red; it says what it is billed, of what, and when it is back', () => {
@@ -372,5 +386,140 @@ describe('Jenny: Sentry, and the links', () => {
 
     test('it is for whoever reaches what it reads and presses', () => {
         expect([...needs]).toEqual(['/api/usage', '/api/usage/sentry', '/api/usage/repo', '/api/usage/limit', '/api/sentry/raise', '/api/sentry/project', '/api/errors']);
+    });
+});
+
+// "not a simple per day, but compared to previous weeks"
+test('Tim: a model says its last day against the weeks before, and the week how full it is', () => {
+    const { body, drawn } = pressed();
+    drawn.usage({ github: github(), claude });
+    const model = row(body, 'claude All models');
+    expect(reads(model.querySelector('.head .num'))).toBe('+4%');
+    expect([againstBefore(9, 14), againstBefore(9.2, 9), againstBefore(9, undefined)]).toEqual(['-5%', '+0%', '']);
+    expect([...model.closest('.source')!.querySelectorAll('.name span')].map(reads)).toEqual(['Week', '', '9/100%', '']);
+});
+
+// "it matters most in 3, 2 and 1 day before"
+test('Jenny: what a week would have left is said from three days before it begins again', () => {
+    const wed = '2026-12-23T19:00:00Z', at = (day: number) => Date.parse(`2026-12-${day}T19:00:00Z`);
+    expect(wouldHaveLeft(10, 8, wed, at(19))).toEqual(['', '', false]);
+    expect(wouldHaveLeft(10, 8, wed, at(20))).toEqual(['at current rate', '66% left after reset', true]);
+    expect(wouldHaveLeft(10, 8, wed, at(21))).toEqual(['at current rate', '74% left after reset', true]);
+    expect(wouldHaveLeft(10, 8, wed, at(22))).toEqual(['at current rate', '82% left after reset', true]);
+});
+
+test('Spike: a week with nothing left says when it runs out, and one read before it began again says nothing', () => {
+    const wed = '2026-12-23T19:00:00Z', at = (day: number) => Date.parse(`2026-12-${day}T19:00:00Z`);
+    expect(wouldHaveLeft(70, 15, wed, at(20))).toEqual(['2 days left', '', false]);
+    expect(wouldHaveLeft(70, 15, wed, at(21))).toEqual(['', '', false]);
+    expect(wouldHaveLeft(100, 15, wed, at(21))).toEqual(['back in 2 days', '', false]);
+    expect(wouldHaveLeft(10, 8, wed, at(24))).toEqual(['', '', false]);
+    expect(wouldHaveLeft(10, 8, '', at(21))).toEqual(['', '', false]);
+});
+
+// "running out of minutes is BAD"
+test('Tim: a repository is red what is used and orange what will be; Claude is purple and blue; Sentry keeps its sparkline', () => {
+    const { body, drawn } = pressed();
+    drawn.usage({ github: github(), claude });
+    drawn.sentry(sentry());
+    const line = (key: string) => row(body, key).querySelector<HTMLElement>('.graph.week')?.style.getPropertyValue('--line') ?? 'none';
+    expect(line('abcd-nl/shed')).toStartWith('linear-gradient(90deg,#ff3b30 15.00%,#ff9500 15.00%');
+    expect(line('claude All models')).toStartWith('linear-gradient(90deg,#af52de 9.00%,#007aff 9.00%');
+    expect(line('sentry node')).toBe('none');
+    expect([...body.querySelectorAll('.graph svg')].map(el => el.closest<HTMLElement>('.row')!.dataset.row)).toEqual(['sentry node', 'sentry app']);
+});
+
+// "having 70% left after reset is quite bad."
+test('Tim: more than a day of the week left after reset is red, and 3% is not', () => {
+    const { body, drawn } = pressed();
+    const week = (used: number) => ({ windows: [{ name: 'All models', used, per_day: 10, until: '2026-12-18T10:57:00Z', hours: hours(1, 2, 1) }] });
+    const top = () => [...body.querySelectorAll('.name')].at(-1)!;
+    drawn.usage({ github: github(), claude: week(20) });
+    expect([...top().children].map(reads)).toEqual(['Week', 'at current rate', '20/100%', '70% left after reset']);
+    expect(top().classList.contains('wasted')).toBe(true);
+    drawn.usage({ github: github(), claude: week(87) });
+    expect([...top().children].map(reads)).toEqual(['Week', 'at current rate', '87/100%', '3% left after reset']);
+    expect(top().classList.contains('wasted')).toBe(false);
+});
+
+// "so you can see how your 1y logins are on different namespaces and if action is needed."
+describe('Tim: the namespace logins, under Claude Code', () => {
+    const logins = [
+        { namespace: 'shed', by: 'Spike', mail: 'spike@example.com', ends: '2026-12-14T08:05:00Z', act: true },
+        { namespace: 'garden', by: 'Tim', mail: 'tim@example.com', ends: '2026-12-19T22:16:00Z', act: true },
+        { namespace: 'orchard', by: 'Tim', mail: 'tim@example.com', ends: '2027-11-02T09:30:00Z', act: false },
+    ];
+    const garden = (body: HTMLElement) => row(body, 'login garden');
+    const week = (body: HTMLElement) => row(body, 'claude All models').closest<HTMLElement>('.source')!;
+    const typed = (el: HTMLElement, code: string) => {
+        const input = el.querySelector<HTMLInputElement>('input')!;
+        input.focus();
+        input.value = code;
+        input.dispatchEvent(new Event('input'));
+        return input;
+    };
+
+    test('the bar is there once Claude Code is expanded, and the logins once the bar is pressed', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude: { ...claude, logins } });
+        const bar = body.querySelector<HTMLElement>('.logins > button')!;
+        expect(reads(bar)).toBe('Namespace logins');
+        const around = bar.closest<HTMLElement>('.fold')!, inside = foldOf(bar.parentElement!);
+        expect([around.inert, inside.inert]).toEqual([true, true]);
+        week(body).querySelector<HTMLElement>('button.name')!.click();
+        expect([around.inert, inside.inert]).toEqual([false, true]);
+        bar.click();
+        expect([around.inert, inside.inert, foldOf(garden(body)).inert]).toEqual([false, false, true]);
+        garden(body).querySelector<HTMLElement>('.head')!.click();
+        expect([around.inert, inside.inert, foldOf(garden(body)).inert]).toEqual([false, false, false]);
+    });
+
+    test('each says how it stands and its day, and whose login it is once tapped', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude: { ...claude, logins } });
+        expect([...body.querySelectorAll('.logins .head')].map(el => [el.querySelector('.stamp')!.className, ...[...el.children].map(reads)])).toEqual([
+            ['stamp expired', 'shed', 'Expired since:', '14 Dec'],
+            ['stamp expiring', 'garden', 'Expiring soon:', '19 Dec'],
+            ['stamp valid', 'orchard', 'Valid until:', '2 Nov'],
+        ]);
+        expect([...row(body, 'login shed').querySelectorAll('.who span, .who button')].map(reads)).toEqual(['Spike', 'spike@example.com', 'Log in']);
+    });
+
+    test('Log in says where, and takes the code shown there', async () => {
+        const { body, done, drawn } = pressed();
+        drawn.usage({ github: github(), claude: { ...claude, logins } });
+        garden(body).querySelector<HTMLElement>('.d')!.click();
+        await settled();
+        expect(garden(body).querySelector('a')!.href).toBe('https://claude.com/login');
+        typed(garden(body), ' the-code ');
+        // 「[Opus 5.6] What the node says meanwhile takes nothing typed.」
+        drawn.usage({ github: github(), claude: { ...claude, logins } });
+        const still = garden(body).querySelector('input')!;
+        expect(still.value).toBe(' the-code ');
+        still.dispatchEvent(new Event('blur'));
+        await settled();
+        expect(done).toEqual(['log in garden', 'code garden the-code']);
+        expect(garden(body).querySelector('a')).toBeNull();
+    });
+
+    test('a code refused is said there, and Log in is there again', async () => {
+        const { body, drawn } = pressed({ code: async () => { throw new Error('That code was not accepted'); } });
+        drawn.usage({ github: github(), claude: { ...claude, logins } });
+        garden(body).querySelector<HTMLElement>('.d')!.click();
+        await settled();
+        typed(garden(body), 'wrong').dispatchEvent(new Event('blur'));
+        await settled();
+        expect(reads(garden(body))).toContain('That code was not accepted');
+        expect(garden(body).querySelector('.d')).not.toBeNull();
+    });
+
+    test('with none there is no bar, and what was not read is said', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude: { ...claude, logins: [] } });
+        expect(body.querySelector('.logins')).toBeNull();
+        drawn.usage({ github: github(), claude: { windows: [], logins: [{ namespace: 'garden', act: false, why: 'its store did not open' }] } });
+        expect(reads(garden(body))).toContain('its store did not open');
+        drawn.usage({ github: github(), claude: { windows: [], logins: [], logins_why: 'the namespaces were not listed' } });
+        expect(reads(body)).toContain('the namespaces were not listed');
     });
 });

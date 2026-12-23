@@ -12,12 +12,14 @@ const NEW_YEAR = '2027-01-01T00:00:00Z';
 const none = Array<number>(24).fill(0);
 
 // 「[Fable 5.2] What the approved screen shows, as the node says it.」
+const billedOf = (hours: number[]) => hours.reduce((a, b) => a + b, 0) * .006;
 const grove = {
     repo: 'abcd-nl/grove', name: 'grove', billed: 3.49, each: 3, ceiling: 3, hit: true, paused: false,
     hours: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 37, 213, 0, 88, 132, 60, 0, 0, 0, 0, 0, 4, 84, 190],
+    per_day: 4.848,
     jobs: [{ name: 'build', billed: 1.88, runs: 10, longest: 49 }, { name: 'grove, as a tree a machine is put', billed: 1.6, runs: 6, longest: 61 }],
 };
-const quiet = (name: string, billed: number, hours: number[]) => ({ repo: `abcd-nl/${name}`, name, billed, each: 3, ceiling: 3, hit: false, paused: false, hours, jobs: [] });
+const quiet = (name: string, billed: number, hours: number[]) => ({ repo: `abcd-nl/${name}`, name, billed, each: 3, ceiling: 3, hit: false, paused: false, hours, per_day: billedOf(hours), jobs: [] });
 const billedNothing = (name: string, gross: number) => ({ name, billed: 0, gross, max: null, per_day: 0, until: NEW_YEAR, repos: [] });
 const gitHub = (of: Partial<typeof grove>, perDay: number) => ({
     each: 3, gives: 0.5, until: '2026-12-21T00:00:00Z',
@@ -33,11 +35,16 @@ const gitHub = (of: Partial<typeof grove>, perDay: number) => ({
         billedNothing('orchard', 100), billedNothing('Meadow-Institute', 200),
     ],
 });
-const week = '2026-12-23T19:00:00Z';
+const week = '2026-12-19T19:00:00Z';
 const claude = {
     windows: [
-        { name: 'All models', used: 9, per_day: 14, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1] },
-        { name: 'Fable', used: 9, per_day: 14, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 2] },
+        { name: 'All models', used: 9, per_day: 9, baseline: 5, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1] },
+        { name: 'Fable', used: 9, per_day: 9, baseline: 14, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 2] },
+    ],
+    logins: [
+        { namespace: 'shed', by: 'Spike', mail: 'spike@example.com', ends: '2026-12-14T08:05:00Z', act: true },
+        { namespace: 'garden', by: 'Tim', mail: 'tim@example.com', ends: '2026-12-19T22:16:00Z', act: true },
+        { namespace: 'orchard', by: 'Tim', mail: 'tim@example.com', ends: '2027-11-02T09:30:00Z', act: false },
     ],
 };
 const project = (name: string, hours: number[]) => ({ project: name, took: 5, per_day: 100, cap: 100, full: false, paused: false, hours });
@@ -62,7 +69,7 @@ const approvedOf = new WeakMap<Page, Page>();
 /** 「[Fable 5.2] Every box seen, from the first title on: what it is, what it says, where it stands, and how it is drawn.」 */
 const boxes = (page: Page, where: string) => page.locator(where).evaluate((root) => {
     const first = root.querySelector('h2')!.getBoundingClientRect();
-    const KINDS = ['source', 'name', 'row', 'head', 'graph', 'num', 'limit', 'why', 'one', 'four', 'a', 'd', 'bc', 'value', 'set', 'more'];
+    const KINDS = ['source', 'name', 'row', 'head', 'graph', 'num', 'limit', 'why', 'one', 'four', 'a', 'd', 'bc', 'value', 'set', 'more', 'who', 'stamp', 'expired', 'expiring', 'valid', 'wasted'];
     const STANDS = ['width', 'height', 'inline-size', 'block-size', 'perspective-origin', 'transform-origin', 'grid-template-columns', 'grid-template-rows'];
     const seen: Array<{ is: string; drawn: string[] }> = [];
     const place: number[][] = [];
@@ -105,6 +112,7 @@ Given(/^I am ROOT on the mock, on a (phone|desktop)$/, async ({ page }, screen: 
         paused.add((route.request().postDataJSON() as { project: string }).project);
         return route.fulfill({ json: {} });
     });
+    await page.route('**/api/agents/garden/login', route => route.fulfill({ json: { signed_in: true, url: 'https://claude.com/' } }));
     await page.route('**/api/errors', route => route.fulfill({ json: errors }));
     await page.route('**/api/usage/repo', (route) => {
         const said = route.request().postDataJSON() as { give?: boolean; paused?: boolean; each?: number };
@@ -127,9 +135,9 @@ When('I open Usage, and the approved screen beside it', async ({ page }) => {
     const button = page.locator('[data-element-id="usage-element"]');
     await button.waitFor({ state: 'attached' });
     await button.evaluate(el => (el as HTMLElement).click());
-    await expect(page.locator('.usage .row').first()).toBeVisible();
-    await expect(page.locator('.usage h2')).toHaveCount(3);
-    await expect(page.locator('.usage .source')).toHaveCount(5);
+    await expect(page.locator('.phone .row').first()).toBeVisible();
+    await expect(page.locator('.phone h2')).toHaveCount(3);
+    await expect(page.locator('.phone .source')).toHaveCount(5);
     const approved = await page.context().newPage();
     // 「[Fable 5.2] Its screen is as wide as Usage is: 393 and the 16 the page keeps at each side.」
     await approved.setViewportSize({ width: 425, height: 900 });
@@ -145,11 +153,11 @@ When('I open Usage, and the approved screen beside it', async ({ page }) => {
     }, [outer, inner]);
     const asApproved = await inset(approved, '.screen', '.source');
     expect(asApproved).toEqual([11, 11]);
-    expect(await inset(page, '.content-area:has(> .usage-host)', '.usage .source')).toEqual(asApproved);
+    expect(await inset(page, '[data-element-id="usage-element"] .content-area', '.phone .source')).toEqual(asApproved);
 });
 
 async function pressBoth(page: Page, what: string, nth = 0): Promise<void> {
-    for (const [on, where] of [[page, '.usage'], [approvedOf.get(page)!, '#usage']] as const) {
+    for (const [on, where] of [[page, '.phone'], [approvedOf.get(page)!, '#usage']] as const) {
         await on.locator(`${where} ${what}`).nth(nth).click();
     }
 }
@@ -159,7 +167,7 @@ When('I press Pause on it', ({ page }) => pressBoth(page, '.row .d'));
 When(/^I press \+\$0\.50 on it$/, ({ page }) => pressBoth(page, '.row .a'));
 When('I press Resume on it', ({ page }) => pressBoth(page, '.row .d'));
 When(/^I say it may have \$(.+) a week$/, async ({ page }, dollars: string) => {
-    for (const [on, where] of [[page, '.usage'], [approvedOf.get(page)!, '#usage']] as const) {
+    for (const [on, where] of [[page, '.phone'], [approvedOf.get(page)!, '#usage']] as const) {
         const own = on.locator(`${where} .row .bc input`).first();
         await own.fill(dollars);
         await own.press('Tab');
@@ -167,7 +175,7 @@ When(/^I say it may have \$(.+) a week$/, async ({ page }, dollars: string) => {
 });
 When(/^I open (\S+)$/, ({ page }, owner: string) => pressBoth(page, `button.name:has-text("${owner}")`));
 When(/^I say (\S+) may have \$(.+) a month$/, async ({ page }, owner: string, dollars: string) => {
-    for (const [on, where] of [[page, '.usage'], [approvedOf.get(page)!, '#usage']] as const) {
+    for (const [on, where] of [[page, '.phone'], [approvedOf.get(page)!, '#usage']] as const) {
         const most = on.locator(`${where} .source:has(button.name:has-text("${owner}")) .set input`).first();
         await most.fill(dollars);
         await most.press('Tab');
@@ -181,23 +189,31 @@ Then(/^its month's max says (.+), as approved$/, async ({ page }, dollars: strin
         await expect(source.locator('.set input').first()).toHaveValue(dollars);
         return [await source.locator('button.name').textContent(), await source.locator('.set').first().locator('span').first().textContent()];
     };
-    expect(await said(page, '.usage')).toEqual(await said(approvedOf.get(page)!, '#usage'));
+    expect(await said(page, '.phone')).toEqual(await said(approvedOf.get(page)!, '#usage'));
 });
 When('I open what is billed nothing', ({ page }) => pressBoth(page, 'button.more'));
 When('I open the Sentry project that errors', ({ page }) => pressBoth(page, '.source:has(.name:has-text("Errors")) button.head'));
 When('I press Pause on the Sentry project', ({ page }) => pressBoth(page, '.source:has(.name:has-text("Errors")) .row:has(.head[aria-expanded=true]) .d'));
+
+When('I expand Claude Code', ({ page }) => pressBoth(page, 'button.name:has-text("Week")'));
+When('I press Namespace logins', ({ page }) => pressBoth(page, '.logins > button.set'));
+When('I tap garden', ({ page }) => pressBoth(page, '.logins button.head:has-text("garden")'));
+When('I press Log in on garden', async ({ page }) => {
+    await pressBoth(page, '.logins .row:has(.head[aria-expanded=true]) .d');
+    await expect(page.locator('.phone .logins a')).toHaveAttribute('href', 'https://claude.com/');
+});
 
 Then('every box is as approved', async ({ page }) => {
     const approved = approvedOf.get(page)!;
     // 「[Fable 5.2] A colour passes over a third of a second; what is compared is what is at rest.」
     let before = '';
     await expect.poll(async () => {
-        const now = JSON.stringify([await boxes(page, '.usage'), await boxes(approved, '#usage')]);
+        const now = JSON.stringify([await boxes(page, '.phone'), await boxes(approved, '#usage')]);
         const rests = now === before;
         before = now;
         return rests;
     }, { intervals: [400], timeout: 30_000 }).toBe(true);
-    const [is, was] = [await boxes(page, '.usage'), await boxes(approved, '#usage')];
+    const [is, was] = [await boxes(page, '.phone'), await boxes(approved, '#usage')];
     expect(is.seen.map(one => one.is)).toEqual(was.seen.map(one => one.is));
     const otherwise = was.seen.flatMap((one, i) => one.drawn.filter(said => !is.seen[i]!.drawn.includes(said))
         .map(said => `${one.is}: ${said} became ${is.seen[i]!.drawn.find(now => now.startsWith(`${said.split(':')[0]}:`)) ?? 'nothing'}`));

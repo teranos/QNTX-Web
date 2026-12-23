@@ -7,9 +7,22 @@ Feature: Usage is the approved screen
   "never draw diagonal stripes over or under text"
   "in rest state the sparkline graph should look diffrent, so they all cohere regardless of being in a stopped or paused state."
   "i want the pause to be there as well, and just like the sentry one, i want to be able to edit the 3.00"
+  "what we want to see, is not a simple per day, but compared to previous weeks"
+  "so no more /d but simply + or - N%"
+  "seeing you will have left before reset, that is the noteworthy event, but it matters most in 3, 2 and 1 day before"
+  "at current rate / 3% left after reset"
+  "having 70% left after reset is quite bad."
+  "i think we need to just replace the sparkline itself with usage as its own."
+  "running out of minutes is BAD"
+  "it's more like you cashed in green, it's not like there is red, but there is blue which is the prediction. and Purple being cashed in."
   "so i have good control over where i allocate spend to, given a week."
   "why cant we make the DX radically simpler"
   "just make teranos/elements claude artifacts as valid ui"
+  "it's also something you would want to see in Usage in claude section, so you can see how your 1y logins are on different namespaces and if action is needed."
+  "Claude Code is one thing. to login to Claude belongs to it."
+  "the namespace logins can be its own bar that only get's revealed after you have expanded the Claude Code section"
+  "that bar can be pressed and then you see all your namespace logins using your login."
+  "garden would need to be tapped itself and expand and show the login option there, and who's login it is."
 
   @slow
   Scenario Outline: every box stands where it was approved, on a <screen>
@@ -38,6 +51,14 @@ Feature: Usage is the approved screen
     When I open the Sentry project that errors
     Then every box is as approved
     When I press Pause on the Sentry project
+    Then every box is as approved
+    When I expand Claude Code
+    Then every box is as approved
+    When I press Namespace logins
+    Then every box is as approved
+    When I tap garden
+    Then every box is as approved
+    When I press Log in on garden
     Then every box is as approved
 
     Examples:

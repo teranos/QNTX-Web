@@ -1,4 +1,0 @@
-/* Usage stands in its window to the edge (toTheEdge in usage-element.ts). What it looks like is its own (ts/usage.css). */
-.usage-host { box-sizing: border-box; width: 393px; height: 836px; max-width: 100%; max-height: 100%; padding-top: 23px; overflow-x: hidden; overflow-y: auto; background: #000; }
-/* Measured before it stands anywhere (@teranos/elements window.ts), it is as wide as it will stand. */
-:not(.content-area) > .usage-host { margin: -8px; }

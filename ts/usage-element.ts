@@ -84,12 +84,13 @@ export interface ClaudeUsage {
 /**
  * "so you can see how your 1y logins are on different namespaces and if action is needed."
  *
- * 「[Opus 5.6] The one-year login of a namespace, as the node says it (QNTX server/year_logins.go yearLogin): no ends」
- * 「[Opus 5.6] where its agent holds none, act where somebody has to log in again.」
+ * 「[Opus 5.6] The one-year login of a namespace, as the node says it (QNTX server/year_logins.go yearLogin): when it」
+ * 「[Opus 5.6] ends, who logged in, and act where somebody has to log in again.」
  */
 export interface ClaudeLogin {
     namespace: string;
     ends?: string;
+    by?: string;
     act: boolean;
     why?: string;
 }
@@ -228,15 +229,6 @@ function spark(hours: number[], most: number): SVGElement {
     return drawn;
 }
 
-/** 「[Opus 5.6] What is left of a login's year as a line, each month marked.」 */
-function yearLeft(left: number): SVGElement {
-    const el = svg('svg', { viewBox: '0 0 100 28', preserveAspectRatio: 'none', role: 'img', 'aria-label': 'What is left of the year' });
-    const x = (of: number) => (0.6 + of * 98.8).toFixed(2);
-    for (let i = 0; i <= 12; i++) el.appendChild(svg('line', { class: 'hr', x1: x(i / 12), x2: x(i / 12), y1: '1', y2: '27' }));
-    if (left > 0) el.appendChild(svg('polyline', { class: 'ln', points: `${x(0)},14.00 ${x(Math.min(1, left))},14.00` }));
-    return el;
-}
-
 function pen(): SVGElement {
     const drawn = svg('svg', { class: 'sk', viewBox: '0 0 18 18', 'aria-hidden': 'true' });
     drawn.appendChild(svg('path', { d: 'M3,15 l1,-4 l8.5,-8.5 l3,3 l-8.5,8.5 z M10.5,4.5 l3,3' }));
@@ -276,8 +268,8 @@ interface Row {
     hours: number[];
     number: string;
     tone: '' | 'hit' | 'held';
-    /** 「[Opus 5.6] What is drawn in place of its hours.」 */
-    draws?: () => SVGElement;
+    /** "placed just like the sparkline is placed, but it's text with its own bg" */
+    stamp?: { className: string; says: string };
     inside?: () => Node[];
 }
 
@@ -288,7 +280,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
     let rows: Kept[] = [];
     const unread = { usage: '', sentry: '', errors: '' };
     // 「[Fable 5.2] One of each is open at a time: a row, a line of what drives it, and a source by its name.」
-    const open = { row: '', why: '', all: '', rest: '', more: false };
+    const open = { row: '', why: '', all: '', rest: '', logins: '', more: false };
     const typing = new Map<string, string>();
     const busy = new Set<string>();
     const refused = new Map<string, string>();
@@ -317,7 +309,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         foldsOf(id).forEach(el => moveFold(el, isOpen));
         pressOf(id).forEach(el => el.setAttribute('aria-expanded', String(isOpen)));
     };
-    const flip = (kind: 'row' | 'why' | 'all', id: string) => {
+    const flip = (kind: 'row' | 'why' | 'all' | 'logins', id: string) => {
         const was = open[kind];
         open[kind] = was === id ? '' : id;
         if (was) turn(was, false);
@@ -408,8 +400,8 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         const isOpen = open.row === row.key && !!row.inside;
         const el = make('div', ['row', row.tone].filter(Boolean).join(' '));
         el.dataset.row = row.key;
-        const graph = make('span', 'graph');
-        graph.append(row.draws ? row.draws() : spark(row.hours, most));
+        const graph = row.stamp ? make('span', `stamp ${row.stamp.className}`, row.stamp.says) : make('span', 'graph');
+        if (!row.stamp) graph.append(spark(row.hours, most));
         const head = button('head', row.inside ? row.key : '', isOpen, () => { if (row.inside) flip('row', row.key); });
         head.append(make('span', row.name.length > NAME_FITS ? 'long' : '', row.name), graph, make('span', 'num', row.number));
         el.appendChild(head);
@@ -421,21 +413,21 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
     };
 
     // "and the one running out first on top"
-    const source = (key: string, says: [string, string, string, string], all: Row[], sets: Node[], said: string): HTMLElement => {
+    const source = (key: string, says: [string, string, string, string], all: Row[], sets: Node[], said: string, last: Node[] = []): HTMLElement => {
         const el = make('section', 'source');
         const widest = Math.max(5, ...all.map(row => row.number.length));
         el.style.setProperty('--num', `${widest}ch`);
         const most = Math.max(0, ...all.flatMap(row => row.hours));
-        const first = all.filter((row, i) => row.tone !== '' || (i < ROWS_FIRST && (!!row.draws || total(row.hours) > 0)));
+        const first = all.filter((row, i) => row.tone !== '' || (i < ROWS_FIRST && total(row.hours) > 0));
         const others = all.filter(row => !first.includes(row));
-        const folds = others.length > 0 || sets.length > 0;
+        const folds = others.length > 0 || sets.length > 0 || last.length > 0;
         const name = button('name', folds ? key : '', open.all === key, () => { if (folds) flip('all', key); });
         says.forEach((one, i) => name.appendChild(make('span', i % 2 ? 'num' : '', one)));
         el.appendChild(name);
         if (said) el.appendChild(line(said));
         if (sets.length) el.appendChild(fold(key, open.all === key, sets));
         el.append(...first.map(row => rowOf(row, most)));
-        if (others.length) el.appendChild(fold(key, open.all === key, others.map(row => rowOf(row, most))));
+        if (others.length || last.length) el.appendChild(fold(key, open.all === key, [...others.map(row => rowOf(row, most)), ...last]));
         return el;
     };
 
@@ -582,37 +574,50 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         return drawn;
     };
 
+    // "that bar can be pressed and then you see all your namespace logins"
+    const loginsBar = (logins: ClaudeLogin[]): Node[] => {
+        if (!logins.length) return [];
+        const el = make('div', 'logins');
+        const bar = button('set', 'logins', open.logins === 'logins', () => flip('logins', 'logins'));
+        bar.append(make('span', '', 'Namespace logins'));
+        el.append(bar, fold('logins', open.logins === 'logins', logins.map(one => rowOf(loginRow(one), 0))));
+        return [el];
+    };
+
+    // "garden would need to be tapped itself and expand and show the login option there, and who's login it is."
     const loginRow = (one: ClaudeLogin): Row => {
         const key = `login ${one.namespace}`;
         const ends = Date.parse(one.ends ?? '');
-        const has = !Number.isNaN(ends);
-        const days = Math.max(0, Math.ceil((ends - now()) / DAY));
+        const stamp = Number.isNaN(ends) ? { className: '', says: '' }
+            : ends <= now() ? { className: 'expired', says: 'Expired since:' }
+            : one.act ? { className: 'expiring', says: 'Expiring soon:' }
+            : { className: 'valid', says: 'Valid until:' };
         return {
-            key, name: one.namespace, hours: [], number: has ? `${days}d` : 'none', tone: one.act ? 'hit' : '',
-            draws: () => yearLeft(has ? (ends - now()) / (365 * DAY) : 0),
+            key, name: one.namespace, hours: [], number: Number.isNaN(ends) ? '' : dayOf(ends), tone: '', stamp,
             inside: () => {
-                const limit = make('div', 'limit');
-                limit.append(make('span', '', has ? `to ${dayOf(ends)}` : 'no login of a year'), make('span', 'num', has ? `${span(days * DAY)} left` : ''));
-                const four = make('div', 'four');
-                four.append(press('bc', 'Log in', `Log ${one.namespace} in to Claude for a year`, key, async () => { began.set(key, await presses.logIn(one.namespace)); }));
+                const inside: Node[] = [];
+                if (one.why) inside.push(line(one.why));
+                if (one.by) inside.push(set('Login of', make('span', 'num', one.by)));
                 const url = began.get(key);
-                return [...(one.why ? [line(one.why)] : []), limit, ...(url ? finishes(key, one.namespace, url) : []), four];
+                if (url) return [...inside, finishes(key, one.namespace, url)];
+                const four = make('div', 'four');
+                four.append(press('bc', 'Log in', `Log ${one.namespace} in to Claude`, key, async () => { began.set(key, await presses.logIn(one.namespace)); }));
+                return [...inside, four];
             },
         };
     };
 
-    // 「[Opus 5.6] A login begun: the way to Claude, and the code shown there handed back.」
-    const finishes = (key: string, namespace: string, url: string): Node[] => {
-        const way = make('a', 'set');
+    // 「[Opus 5.6] A login begun: the way to Claude, and the code shown there handed back. One that failed is begun again.」
+    const finishes = (key: string, namespace: string, url: string): HTMLElement => {
+        const way = make('a', '', 'Log in at Claude');
         way.href = url;
         way.target = '_blank';
         way.rel = 'noopener noreferrer';
-        way.append(make('span', '', 'Log in at Claude'), make('span', 'num', 'open'));
         const input = make('input', '');
         const id = `code ${key}`;
         input.dataset.focus = id;
+        input.placeholder = 'code';
         input.setAttribute('aria-label', 'The code shown there');
-        input.style.width = '20ch';
         input.value = typing.get(id) ?? '';
         input.addEventListener('input', () => typing.set(id, input.value));
         input.addEventListener('keydown', (e) => {
@@ -622,38 +627,34 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         input.addEventListener('blur', () => {
             const code = (typing.get(id) ?? '').trim();
             typing.delete(id);
-            if (code) carry(key, async () => { await presses.code(namespace, code); began.delete(key); });
+            if (code) carry(key, () => presses.code(namespace, code).finally(() => began.delete(key)));
         });
-        const field = make('label', 'value'), held = make('span', '');
-        held.append(input);
-        field.append(held);
-        return [way, set('Code', field)];
-    };
-
-    const ofLogins = (claude: ClaudeUsage): Node[] => {
-        const logins = claude.logins ?? [];
-        const drawn: Node[] = claude.logins_why ? [line(claude.logins_why)] : [];
-        if (!logins.length) return drawn;
-        const held = logins.filter(one => one.ends), due = logins.filter(one => one.act).length;
-        const next = held.length ? `first ends ${dayOf(Date.parse(held[0]!.ends!))}` : '';
-        drawn.push(source('logins', ['Logins', `${held.length} of ${logins.length}`, 'one year each', due ? `${due} to log in` : next], logins.map(loginRow), [], ''));
-        return drawn;
+        const field = make('label', 'value'), el = make('div', 'set');
+        field.append(input);
+        el.append(way, field);
+        return el;
     };
 
     const claudeCode = (): Node[] => {
         const drawn: Node[] = [make('h2', '', 'Claude Code')];
         const claude = read?.claude;
         if (!claude) return drawn;
-        if (claude.why) drawn.push(line(claude.why));
+        for (const said of [claude.why, claude.logins_why]) if (said) drawn.push(line(said));
+        const logins = loginsBar(claude.logins ?? []);
         const week = claude.windows[0];
         if (!week) {
             if (!claude.why) drawn.push(line('Claude Code said nothing of its week in the last two days.'));
-            return [...drawn, ...ofLogins(claude)];
+            if (logins.length) {
+                const el = make('section', 'source');
+                el.append(...logins);
+                drawn.push(el);
+            }
+            return drawn;
         }
         drawn.push(source('claude', [
             'Week', `${Math.round(week.per_day)}% per day`, `${Math.round(week.used)}/100%`, lasts(week.used, 100, week.per_day, week.until, now()),
-        ], claude.windows.map(one => ({ key: `claude ${one.name}`, name: one.name, hours: one.hours, number: `${Math.round(one.used)}%`, tone: '' as const })), [], ''));
-        return [...drawn, ...ofLogins(claude)];
+        ], claude.windows.map(one => ({ key: `claude ${one.name}`, name: one.name, hours: one.hours, number: `${Math.round(one.used)}%`, tone: '' as const })), [], '', logins));
+        return drawn;
     };
 
     // 「[Fable 5.2] Drawn again only when what it shows changed, and not from under a fold that moves or a number typed.」
@@ -673,7 +674,7 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
         drawn = shown;
         const focused = inside?.dataset.focus ?? inside?.dataset.opens;
         const scrolled = scroller.scrollTop;
-        const graphs = () => new Map([...body.querySelectorAll<HTMLElement>('.row')].map(el => [el.dataset.row ?? '', el.querySelector<HTMLElement>('.graph')!]));
+        const graphs = () => new Map([...body.querySelectorAll<HTMLElement>('.graph')].map(el => [el.closest<HTMLElement>('.row')?.dataset.row ?? '', el]));
         const looks = (el: HTMLElement) => [getComputedStyle(el, '::before').backgroundColor, getComputedStyle(el, '::after').opacity] as const;
         const before = new Map([...graphs()].map(([key, el]) => [key, looks(el)]));
         body.replaceChildren(...gitHub(), ...ofSentry(), ...claudeCode());

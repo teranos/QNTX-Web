@@ -11,6 +11,10 @@ Feature: Usage is the approved screen
   "why cant we make the DX radically simpler"
   "just make teranos/elements claude artifacts as valid ui"
   "it's also something you would want to see in Usage in claude section, so you can see how your 1y logins are on different namespaces and if action is needed."
+  "Claude Code is one thing. to login to Claude belongs to it."
+  "the namespace logins can be its own bar that only get's revealed after you have expanded the Claude Code section"
+  "that bar can be pressed and then you see all your namespace logins using your login."
+  "garden would need to be tapped itself and expand and show the login option there, and who's login it is."
 
   @slow
   Scenario Outline: every box stands where it was approved, on a <screen>
@@ -40,11 +44,13 @@ Feature: Usage is the approved screen
     Then every box is as approved
     When I press Pause on the Sentry project
     Then every box is as approved
-    When I open the login that ends in days
+    When I expand Claude Code
     Then every box is as approved
-    When I press Log in on it
+    When I press Namespace logins
     Then every box is as approved
-    When I open every login
+    When I tap garden
+    Then every box is as approved
+    When I press Log in on garden
     Then every box is as approved
 
     Examples:

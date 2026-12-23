@@ -66,8 +66,15 @@ button.more{display:block;width:100%;height:44px;text-align:center;color:#8f8f8f
 .held .graph::after{opacity:1;background:repeating-linear-gradient(135deg,#f5c400 0 8px,#dba600 8px 16px)}
 .limit{display:flex;justify-content:space-between;gap:12px;padding:2px 22px 12px;color:var(--soft)}
 button.set{width:100%}
-a.set{color:inherit;text-decoration:none}
 .set{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 22px}
+.logins{border-top:.5px solid var(--edge)}
+.source > .logins:first-child{border-top:0}
+.logins .head{grid-template-columns:11ch minmax(0,1fr) 11ch}
+.stamp{height:28px;margin:0 -2px;border-radius:3px;font-size:13px;line-height:28px;text-align:center;white-space:nowrap}
+.expired{background:#a5001a;color:#ffe14d}
+.expiring{background:#a85000;color:#fff}
+.valid{background:#0b4a2c;color:#a6f1f5}
+.set a{flex:none;color:inherit}
 </style>
 </head>
 <body>
@@ -93,9 +100,9 @@ a.set{color:inherit;text-decoration:none}
   const claude = { id: "claude", rows: [
     { name: "All models", used: 9, hours: [0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,1,2,1], why: [] },
     { name: "Fable", used: 9, hours: [0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,4,2], why: [] } ] };
-  // The one-year login to Claude of each namespace, the one that ends first on top; pond's agent holds none.
-  const logins = [{ name: "garden", ends: Date.UTC(2026, 11, 19, 22, 16) }, { name: "orchard", ends: Date.UTC(2027, 10, 2, 9, 30) }, { name: "pond" }];
-  let state = { login: "", row: "", why: "", all: "", more: false, paused: [], given: {}, own: {}, each: 3, max: 20, cap: 100, mac: 3, longest: 15 };
+  // Each namespace's login to Claude, whose it is, the one that ends first on top.
+  const logins = [{ name: "shed", by: "Spike", ends: Date.UTC(2026, 11, 14, 8, 5) }, { name: "garden", by: "Tim", ends: Date.UTC(2026, 11, 19, 22, 16) }, { name: "orchard", by: "Tim", ends: Date.UTC(2027, 10, 2, 9, 30) }];
+  let state = { login: "", logins: "", row: "", why: "", all: "", more: false, paused: [], given: {}, own: {}, each: 3, max: 20, cap: 100, mac: 3, longest: 15 };
   const weekly = r => state.own[r.name] ?? state.each;
   const ceiling = r => weekly(r) + (state.given[r.name] || 0);
   const hit = r => "week" in r && r.week >= ceiling(r);
@@ -143,23 +150,20 @@ a.set{color:inherit;text-decoration:none}
   const opened = (r, more, middle, last) => (r.why.length ? `<div class="why">` : "") + r.why.map((w, i) => { const k = r.name + "/" + i;
       return `<button type="button" class="one" data-do="why" data-of="${k}" aria-expanded="${state.why === k}"><span>${esc(w[0])}</span><span class="num">${w[1]}</span></button>${fold(k, state.why === k, `<p class="whole">${esc(w[2])}</p>`)}`; }).join("") + (r.why.length ? "</div>" : "")
     + `<div class="four">${more}${middle}${last}</div>`;
-  const block = (s, title, total, rate, says, each, open, sets) => {
+  const block = (s, title, total, rate, says, each, open, sets, last = "") => {
     const most = Math.max(...s.rows.flatMap(r => r.hours));
     const first = r => stopped(r) || (s.rows.indexOf(r) < 2 && sum(r.hours) > 0);
     const row = r => `<div class="row ${tone(r)}" data-row="${r.name}"><button type="button" class="head" data-do="row" data-of="${r.name}" aria-expanded="${state.row === r.name}"><span>${r.name}</span><span class="graph">${spark(r.hours, most)}</span><span class="num">${off(r) ? "off" : each(r)}</span></button>${open(r) ? fold(r.name, state.row === r.name, open(r)) : ""}</div>`;
     return `<section class="source"><button type="button" class="name" data-do="all" data-of="${s.id}" aria-expanded="${state.all === s.id}"><span>${title}</span><span class="num">${rate}</span><span>${total}</span><span class="num">${says}</span></button>${sets ? fold(s.id, state.all === s.id, sets) : ""}
-      ${s.rows.filter(first).map(row).join("")}${s.rows.some(r => !first(r)) ? fold(s.id, state.all === s.id, s.rows.filter(r => !first(r)).map(row).join("")) : ""}</section>`;
+      ${s.rows.filter(first).map(row).join("")}${s.rows.some(r => !first(r)) || last ? fold(s.id, state.all === s.id, s.rows.filter(r => !first(r)).map(row).join("") + last) : ""}</section>`;
   };
-  const daysLeft = l => Math.max(0, Math.ceil((l.ends - NOW) / DAY)), act = l => l.ends && daysLeft(l) <= 4;
+  const stamp = l => l.ends <= NOW ? ["expired", "Expired since:"] : l.ends - NOW <= 4 * DAY ? ["expiring", "Expiring soon:"] : ["valid", "Valid until:"];
   const on = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  const year = l => { const x = of => (0.6 + of * 98.8).toFixed(2);
-    return `<svg viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label="What is left of the year">${Array.from({ length: 13 }, (_, i) => `<line class="hr" x1="${x(i / 12)}" x2="${x(i / 12)}" y1="1" y2="27"/>`).join("")}${l.ends > NOW ? `<polyline class="ln" points="${x(0)},14.00 ${x(Math.min(1, (l.ends - NOW) / (365 * DAY)))},14.00"/>` : ""}</svg>`; };
-  const loginRow = l => `<div class="row ${act(l) ? "hit" : ""}" data-row="${l.name}"><button type="button" class="head" data-do="row" data-of="${l.name}" aria-expanded="${state.row === l.name}"><span>${l.name}</span><span class="graph">${year(l)}</span><span class="num">${l.ends ? daysLeft(l) + "d" : "none"}</span></button>${fold(l.name, state.row === l.name,
-    `<div class="limit"><span>${l.ends ? "to " + on(l.ends) : "no login of a year"}</span><span class="num">${l.ends ? daysLeft(l) + " days left" : ""}</span></div>` +
-    (state.login === l.name ? `<a class="set" target="_blank" rel="noopener noreferrer" href="https://claude.com/"><span>Log in at Claude</span><span class="num">open</span></a><div class="set"><span>Code</span><label class="value"><span><input id="code" aria-label="The code shown there" value="" style="width:20ch"></span></label></div>` : "") +
-    `<div class="four">${press("Log in", "login", l.name, "bc", "Log " + l.name + " in to Claude for a year")}</div>`)}</div>`;
-  const ofLogins = () => { const held = logins.filter(l => l.ends), due = held.filter(act), first = l => act(l) || logins.indexOf(l) < 2;
-    return `<section class="source"><button type="button" class="name" data-do="all" data-of="logins" aria-expanded="${state.all === "logins"}"><span>Logins</span><span class="num">${held.length} of ${logins.length}</span><span>one year each</span><span class="num">${due.length ? due.length + " to log in" : "first ends " + on(held[0].ends)}</span></button>${logins.filter(first).map(loginRow).join("")}${fold("logins", state.all === "logins", logins.filter(l => !first(l)).map(loginRow).join(""))}</section>`; };
+  const loginRow = l => `<div class="row" data-row="${l.name}"><button type="button" class="head" data-do="row" data-of="${l.name}" aria-expanded="${state.row === l.name}"><span>${l.name}</span><span class="stamp ${stamp(l)[0]}">${stamp(l)[1]}</span><span class="num">${on(l.ends)}</span></button>${fold(l.name, state.row === l.name,
+    `<div class="set"><span>Login of</span><span class="num">${l.by}</span></div>` + (state.login === l.name
+      ? `<div class="set"><a target="_blank" rel="noopener noreferrer" href="https://claude.com/">Log in at Claude</a><label class="value"><input placeholder="code" aria-label="The code shown there"></label></div>`
+      : `<div class="four">${press("Log in", "login", l.name, "bc", "Log " + l.name + " in to Claude")}</div>`))}</div>`;
+  const loginsBar = () => `<div class="logins"><button type="button" class="set" data-do="logins" data-of="logins" aria-expanded="${state.logins === "logins"}"><span>Namespace logins</span></button>${fold("logins", state.logins === "logins", logins.map(loginRow).join(""))}</div>`;
   const root = document.getElementById("usage");
   const draw = () => {
     const day = s => sum(s.rows.filter(r => !stopped(r)).map(r => sum(r.hours)));
@@ -174,7 +178,7 @@ a.set{color:inherit;text-decoration:none}
       block(sentry, "Errors", `${sentry.used}/2000`, `${day(sentry)} per day`, left(sentry.used, 2000, day(sentry), sentry.whole), r => sum(r.hours),
         r => opened(r, press("+10", "ten", r.name, "a", "10 more today"), value("cap", state.cap, EDIT, "/day", "Cap a day", "bc"), pause(r)), "") +
       `<h2>Claude Code</h2>` +
-      block(claude, "Week", "9/100%", "14% per day", "lasts to Wed", r => r.used + "%", () => "", "") + ofLogins();
+      block(claude, "Week", "9/100%", "14% per day", "lasts to Wed", r => r.used + "%", () => "", "", loginsBar());
   };
   root.addEventListener("click", ev => {
     const b = ev.target.closest("[data-do]"); if (!b) return;
@@ -185,7 +189,7 @@ a.set{color:inherit;text-decoration:none}
       if (state[key]) moveFold(id, true);
       root.querySelectorAll(`[data-do="${does}"]`).forEach(x => x.setAttribute("aria-expanded", String(x.dataset.of === state[key])));
     };
-    if (does === "row" || does === "why" || does === "all") return flip(does, of);
+    if (does === "row" || does === "why" || does === "all" || does === "logins") return flip(does, of);
     if (does === "more") { state.more = !state.more; b.textContent = state.more ? "show less" : "show more"; return moveFold("more", state.more); }
     if (does === "pause") state.paused = state.paused.includes(of) ? state.paused.filter(x => x !== of) : [...state.paused, of];
     const was = root.querySelector(`[data-row="${CSS.escape(of)}"]`), from = was && [getComputedStyle(was).backgroundColor, getComputedStyle(was, "::before").opacity];

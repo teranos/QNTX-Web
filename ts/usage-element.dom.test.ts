@@ -378,60 +378,82 @@ describe('Jenny: Sentry, and the links', () => {
 });
 
 // "so you can see how your 1y logins are on different namespaces and if action is needed."
-describe('Tim: the logins of a year to Claude', () => {
+describe('Tim: the namespace logins, under Claude Code', () => {
     const logins = [
-        { namespace: 'garden', ends: '2026-12-19T22:16:00Z', act: true },
-        { namespace: 'orchard', ends: '2027-11-02T09:30:00Z', act: false },
-        { namespace: 'pond', act: false },
+        { namespace: 'shed', by: 'Spike', ends: '2026-12-14T08:05:00Z', act: true },
+        { namespace: 'garden', by: 'Tim', ends: '2026-12-19T22:16:00Z', act: true },
+        { namespace: 'orchard', by: 'Tim', ends: '2027-11-02T09:30:00Z', act: false },
     ];
-    const says = (body: HTMLElement) => reads([...body.querySelectorAll('button.name')].find(el => reads(el).startsWith('Logins')));
+    const garden = (body: HTMLElement) => row(body, 'login garden');
+    const week = (body: HTMLElement) => row(body, 'claude All models').closest<HTMLElement>('.source')!;
+    const typed = (el: HTMLElement, code: string) => {
+        const input = el.querySelector<HTMLInputElement>('input')!;
+        input.focus();
+        input.value = code;
+        input.dispatchEvent(new Event('input'));
+        return input;
+    };
 
-    test('each says how long it has, and only the one that needs somebody is red', () => {
+    test('the bar is there once Claude Code is expanded, and the logins once the bar is pressed', () => {
         const { body, drawn } = pressed();
-        drawn.usage({ github: github({ hit: false, billed: 1 }), claude: { ...claude, logins } });
-        expect(says(body)).toBe('Logins2 of 3one year each1 to log in');
-        expect(['garden', 'orchard', 'pond'].map(one => reads(row(body, `login ${one}`).querySelector('.head .num')))).toEqual(['3d', '320d', 'none']);
-        expect([...body.querySelectorAll<HTMLElement>('.hit')].map(el => el.dataset.row)).toEqual(['login garden']);
+        drawn.usage({ github: github(), claude: { ...claude, logins } });
+        const bar = body.querySelector<HTMLElement>('.logins > button')!;
+        expect(reads(bar)).toBe('Namespace logins');
+        const around = bar.closest<HTMLElement>('.fold')!, inside = foldOf(bar.parentElement!);
+        expect([around.inert, inside.inert]).toEqual([true, true]);
+        week(body).querySelector<HTMLElement>('button.name')!.click();
+        expect([around.inert, inside.inert]).toEqual([false, true]);
+        bar.click();
+        expect([around.inert, inside.inert, foldOf(garden(body)).inert]).toEqual([false, false, true]);
+        garden(body).querySelector<HTMLElement>('.head')!.click();
+        expect([around.inert, inside.inert, foldOf(garden(body)).inert]).toEqual([false, false, false]);
     });
 
-    test('logged in from its row: where to, then the code shown there, and the way is gone', async () => {
+    test('each says how it stands and its day, and whose login it is once tapped', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude: { ...claude, logins } });
+        expect([...body.querySelectorAll('.logins .head')].map(el => [el.querySelector('.stamp')!.className, ...[...el.children].map(reads)])).toEqual([
+            ['stamp expired', 'shed', 'Expired since:', '14 Dec 2026'],
+            ['stamp expiring', 'garden', 'Expiring soon:', '19 Dec 2026'],
+            ['stamp valid', 'orchard', 'Valid until:', '2 Nov 2027'],
+        ]);
+        expect(reads(row(body, 'login shed').querySelector('.fold .set'))).toBe('Login ofSpike');
+    });
+
+    test('Log in says where, and takes the code shown there', async () => {
         const { body, done, drawn } = pressed();
         drawn.usage({ github: github(), claude: { ...claude, logins } });
-        row(body, 'login garden').querySelector<HTMLElement>('.bc')!.click();
+        garden(body).querySelector<HTMLElement>('.bc')!.click();
         await settled();
-        expect(row(body, 'login garden').querySelector<HTMLAnchorElement>('a.set')!.href).toBe('https://claude.com/login');
-        const code = row(body, 'login garden').querySelector<HTMLInputElement>('input')!;
-        code.focus();
-        code.value = ' the-code ';
-        code.dispatchEvent(new Event('input'));
+        expect(garden(body).querySelector('a')!.href).toBe('https://claude.com/login');
+        typed(garden(body), ' the-code ');
         // 「[Opus 5.6] What the node says meanwhile takes nothing typed.」
         drawn.usage({ github: github(), claude: { ...claude, logins } });
-        const still = row(body, 'login garden').querySelector<HTMLInputElement>('input')!;
+        const still = garden(body).querySelector('input')!;
         expect(still.value).toBe(' the-code ');
         still.dispatchEvent(new Event('blur'));
         await settled();
         expect(done).toEqual(['log in garden', 'code garden the-code']);
-        expect(row(body, 'login garden').querySelector('a.set')).toBeNull();
+        expect(garden(body).querySelector('a')).toBeNull();
     });
 
-    test('a code refused is said in its row, and the way to log in stays', async () => {
+    test('a code refused is said there, and Log in is there again', async () => {
         const { body, drawn } = pressed({ code: async () => { throw new Error('That code was not accepted'); } });
         drawn.usage({ github: github(), claude: { ...claude, logins } });
-        row(body, 'login garden').querySelector<HTMLElement>('.bc')!.click();
+        garden(body).querySelector<HTMLElement>('.bc')!.click();
         await settled();
-        const code = row(body, 'login garden').querySelector<HTMLInputElement>('input')!;
-        code.value = 'wrong';
-        code.dispatchEvent(new Event('input'));
-        code.dispatchEvent(new Event('blur'));
+        typed(garden(body), 'wrong').dispatchEvent(new Event('blur'));
         await settled();
-        expect(reads(row(body, 'login garden'))).toContain('That code was not accepted');
-        expect(row(body, 'login garden').querySelector('a.set')).not.toBeNull();
+        expect(reads(garden(body))).toContain('That code was not accepted');
+        expect(garden(body).querySelector('.bc')).not.toBeNull();
     });
 
-    test('they are there where Claude Code said nothing of its week, and where they were not read it is said', () => {
+    test('with none there is no bar, and what was not read is said', () => {
         const { body, drawn } = pressed();
-        drawn.usage({ github: github(), claude: { windows: [], logins } });
-        expect(row(body, 'login garden')).toBeDefined();
+        drawn.usage({ github: github(), claude: { ...claude, logins: [] } });
+        expect(body.querySelector('.logins')).toBeNull();
+        drawn.usage({ github: github(), claude: { windows: [], logins: [{ namespace: 'garden', act: false, why: 'its store did not open' }] } });
+        expect(reads(garden(body))).toContain('its store did not open');
         drawn.usage({ github: github(), claude: { windows: [], logins: [], logins_why: 'the namespaces were not listed' } });
         expect(reads(body)).toContain('the namespaces were not listed');
     });

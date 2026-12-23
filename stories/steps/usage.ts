@@ -40,9 +40,9 @@ const claude = {
         { name: 'Fable', used: 9, per_day: 14, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 2] },
     ],
     logins: [
-        { namespace: 'garden', ends: '2026-12-19T22:16:00Z', act: true },
-        { namespace: 'orchard', ends: '2027-11-02T09:30:00Z', act: false },
-        { namespace: 'pond', act: false },
+        { namespace: 'shed', by: 'Spike', ends: '2026-12-14T08:05:00Z', act: true },
+        { namespace: 'garden', by: 'Tim', ends: '2026-12-19T22:16:00Z', act: true },
+        { namespace: 'orchard', by: 'Tim', ends: '2027-11-02T09:30:00Z', act: false },
     ],
 };
 const project = (name: string, hours: number[]) => ({ project: name, took: 5, per_day: 100, cap: 100, full: false, paused: false, hours });
@@ -67,7 +67,7 @@ const approvedOf = new WeakMap<Page, Page>();
 /** 「[Fable 5.2] Every box seen, from the first title on: what it is, what it says, where it stands, and how it is drawn.」 */
 const boxes = (page: Page, where: string) => page.locator(where).evaluate((root) => {
     const first = root.querySelector('h2')!.getBoundingClientRect();
-    const KINDS = ['source', 'name', 'row', 'head', 'graph', 'num', 'limit', 'why', 'one', 'four', 'a', 'd', 'bc', 'value', 'set', 'more'];
+    const KINDS = ['source', 'name', 'row', 'head', 'graph', 'num', 'limit', 'why', 'one', 'four', 'a', 'd', 'bc', 'value', 'set', 'more', 'stamp', 'expired', 'expiring', 'valid'];
     const STANDS = ['width', 'height', 'inline-size', 'block-size', 'perspective-origin', 'transform-origin', 'grid-template-columns', 'grid-template-rows'];
     const seen: Array<{ is: string; drawn: string[] }> = [];
     const place: number[][] = [];
@@ -135,7 +135,7 @@ When('I open Usage, and the approved screen beside it', async ({ page }) => {
     await button.evaluate(el => (el as HTMLElement).click());
     await expect(page.locator('.usage .row').first()).toBeVisible();
     await expect(page.locator('.usage h2')).toHaveCount(3);
-    await expect(page.locator('.usage .source')).toHaveCount(6);
+    await expect(page.locator('.usage .source')).toHaveCount(5);
     const approved = await page.context().newPage();
     // 「[Fable 5.2] Its screen is as wide as Usage is: 393 and the 16 the page keeps at each side.」
     await approved.setViewportSize({ width: 425, height: 900 });
@@ -193,13 +193,13 @@ When('I open what is billed nothing', ({ page }) => pressBoth(page, 'button.more
 When('I open the Sentry project that errors', ({ page }) => pressBoth(page, '.source:has(.name:has-text("Errors")) button.head'));
 When('I press Pause on the Sentry project', ({ page }) => pressBoth(page, '.source:has(.name:has-text("Errors")) .row:has(.head[aria-expanded=true]) .d'));
 
-const LOGINS = '.source:has(.name:has-text("Logins"))';
-When('I open the login that ends in days', ({ page }) => pressBoth(page, `${LOGINS} button.head`));
-When('I press Log in on it', async ({ page }) => {
-    await pressBoth(page, `${LOGINS} .row:has(.head[aria-expanded=true]) .bc`);
-    await expect(page.locator('.usage a.set')).toHaveAttribute('href', 'https://claude.com/');
+When('I expand Claude Code', ({ page }) => pressBoth(page, 'button.name:has-text("Week")'));
+When('I press Namespace logins', ({ page }) => pressBoth(page, '.logins > button.set'));
+When('I tap garden', ({ page }) => pressBoth(page, '.logins button.head:has-text("garden")'));
+When('I press Log in on garden', async ({ page }) => {
+    await pressBoth(page, '.logins .row:has(.head[aria-expanded=true]) .bc');
+    await expect(page.locator('.usage .logins a')).toHaveAttribute('href', 'https://claude.com/');
 });
-When('I open every login', ({ page }) => pressBoth(page, `${LOGINS} button.name`));
 
 Then('every box is as approved', async ({ page }) => {
     const approved = approvedOf.get(page)!;

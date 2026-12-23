@@ -64,8 +64,10 @@ button.set{width:100%}
 .source > .logins:first-child{border-top:0}
 .stamp{height:26px;padding:0 8px;border-radius:3px;line-height:26px;white-space:nowrap}
 .who{display:grid;grid-template-columns:3fr 1fr;align-items:center;min-height:44px;border-top:.5px solid var(--edge)}
-.who > span{padding:0 10px 0 22px;overflow-wrap:anywhere}
-.who > button{align-self:stretch;border-left:.5px solid var(--edge);text-align:center}
+.who > div{padding:0 10px 0 22px;font-size:12px;overflow-wrap:anywhere}
+.who > div > span{display:block}
+.who > div > span + span{color:var(--soft)}
+.who > button{align-self:stretch;text-align:center}
 .who > button:active{background:#2c2c2c}
 .expired{background:#a5001a;color:#ffe14d}
 .expiring{background:#a85000;color:#fff}

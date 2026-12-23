@@ -40,9 +40,9 @@ const claude = {
         { name: 'Fable', used: 9, per_day: 14, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 2] },
     ],
     logins: [
-        { namespace: 'shed', by: 'spike@example.com', ends: '2026-12-14T08:05:00Z', act: true },
-        { namespace: 'garden', by: 'tim@example.com', ends: '2026-12-19T22:16:00Z', act: true },
-        { namespace: 'orchard', by: 'tim@example.com', ends: '2027-11-02T09:30:00Z', act: false },
+        { namespace: 'shed', by: 'Spike', mail: 'spike@example.com', ends: '2026-12-14T08:05:00Z', act: true },
+        { namespace: 'garden', by: 'Tim', mail: 'tim@example.com', ends: '2026-12-19T22:16:00Z', act: true },
+        { namespace: 'orchard', by: 'Tim', mail: 'tim@example.com', ends: '2027-11-02T09:30:00Z', act: false },
     ],
 };
 const project = (name: string, hours: number[]) => ({ project: name, took: 5, per_day: 100, cap: 100, full: false, paused: false, hours });

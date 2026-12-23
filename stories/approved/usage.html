@@ -73,8 +73,10 @@ button.set{width:100%}
 .source > .logins:first-child{border-top:0}
 .stamp{height:26px;padding:0 8px;border-radius:3px;line-height:26px;white-space:nowrap}
 .who{display:grid;grid-template-columns:3fr 1fr;align-items:center;min-height:44px;border-top:.5px solid var(--edge)}
-.who > span{padding:0 10px 0 22px;overflow-wrap:anywhere}
-.who > button{align-self:stretch;border-left:.5px solid var(--edge);text-align:center}
+.who > div{padding:0 10px 0 22px;font-size:12px;overflow-wrap:anywhere}
+.who > div > span{display:block}
+.who > div > span + span{color:var(--soft)}
+.who > button{align-self:stretch;text-align:center}
 .who > button:active{background:#2c2c2c}
 .expired{background:#a5001a;color:#ffe14d}
 .expiring{background:#a85000;color:#fff}
@@ -106,7 +108,7 @@ button.set{width:100%}
     { name: "All models", used: 9, hours: [0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,1,2,1], why: [] },
     { name: "Fable", used: 9, hours: [0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,4,2], why: [] } ] };
   // Each namespace's login to Claude, whose it is, the one that ends first on top.
-  const logins = [{ name: "shed", by: "spike@example.com", ends: Date.UTC(2026, 11, 14, 8, 5) }, { name: "garden", by: "tim@example.com", ends: Date.UTC(2026, 11, 19, 22, 16) }, { name: "orchard", by: "tim@example.com", ends: Date.UTC(2027, 10, 2, 9, 30) }];
+  const logins = [{ name: "shed", by: "Spike", mail: "spike@example.com", ends: Date.UTC(2026, 11, 14, 8, 5) }, { name: "garden", by: "Tim", mail: "tim@example.com", ends: Date.UTC(2026, 11, 19, 22, 16) }, { name: "orchard", by: "Tim", mail: "tim@example.com", ends: Date.UTC(2027, 10, 2, 9, 30) }];
   let state = { login: "", logins: "", row: "", why: "", all: "", more: false, paused: [], given: {}, own: {}, each: 3, max: 20, cap: 100, mac: 3, longest: 15 };
   const weekly = r => state.own[r.name] ?? state.each;
   const ceiling = r => weekly(r) + (state.given[r.name] || 0);
@@ -165,7 +167,7 @@ button.set{width:100%}
   const stamp = l => l.ends <= NOW ? ["expired", "Expired since:"] : l.ends - NOW <= 4 * DAY ? ["expiring", "Expiring soon:"] : ["valid", "Valid until:"];
   const on = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
   const loginRow = l => `<div class="row" data-row="${l.name}"><button type="button" class="head" data-do="row" data-of="${l.name}" aria-expanded="${state.row === l.name}"><span>${l.name}</span><span class="stamp ${stamp(l)[0]}">${stamp(l)[1]}</span><span class="num">${on(l.ends)}</span></button>${fold(l.name, state.row === l.name,
-    `<div class="who"><span>${l.by}</span>${press("Log in", "login", l.name, "d", "Log " + l.name + " in to Claude")}</div>` + (state.login === l.name
+    `<div class="who"><div><span>${l.by}</span><span>${l.mail}</span></div>${press("Log in", "login", l.name, "d", "Log " + l.name + " in to Claude")}</div>` + (state.login === l.name
       ? `<div class="set"><a target="_blank" rel="noopener noreferrer" href="https://claude.com/">Log in at Claude</a><label class="value"><input placeholder="code" aria-label="The code shown there"></label></div>` : ""))}</div>`;
   const loginsBar = () => `<div class="logins"><button type="button" class="set" data-do="logins" data-of="logins" aria-expanded="${state.logins === "logins"}"><span>Namespace logins</span></button>${fold("logins", state.logins === "logins", logins.map(loginRow).join(""))}</div>`;
   const root = document.getElementById("usage");

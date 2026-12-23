@@ -91,6 +91,7 @@ export interface ClaudeLogin {
     namespace: string;
     ends?: string;
     by?: string;
+    mail?: string;
     act: boolean;
     why?: string;
 }
@@ -598,8 +599,10 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
                 const inside: Node[] = [];
                 if (one.why) inside.push(line(one.why));
                 // "i want the mail address to be in r1, r2, r3 and the button in r4"
-                const who = make('div', 'who');
-                who.append(make('span', '', one.by ?? ''),
+                // "i want to see the name of the user and its email"
+                const who = make('div', 'who'), whose = make('div', '');
+                for (const said of [one.by, one.mail]) if (said) whose.append(make('span', '', said));
+                who.append(whose,
                     press('d', 'Log in', `Log ${one.namespace} in to Claude`, key, async () => { began.set(key, await presses.logIn(one.namespace)); }));
                 inside.push(who);
                 const url = began.get(key);

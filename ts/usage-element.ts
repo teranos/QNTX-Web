@@ -657,8 +657,9 @@ export function drawUsage(body: HTMLElement, presses: UsagePresses, now: () => n
             return drawn;
         }
         drawn.push(source('claude', [
-            'Week', `${Math.round(week.per_day)}% per day`, `${Math.round(week.used)}/100%`, lasts(week.used, 100, week.per_day, week.until, now()),
-        ], claude.windows.map(one => ({ key: `claude ${one.name}`, name: one.name, hours: one.hours, number: `${Math.round(one.used)}%`, tone: '' as const })), [], '', logins));
+            'Week', lasts(week.used, 100, week.per_day, week.until, now()), `${Math.round(week.used)}/100%`, '',
+        // "instead of saying 9%, i want to see how fast it's going per last 24h"
+        ], claude.windows.map(one => ({ key: `claude ${one.name}`, name: one.name, hours: one.hours, number: `${Math.round(one.per_day)}%/24h`, tone: '' as const })), [], '', logins));
         return drawn;
     };
 

@@ -36,8 +36,8 @@ const gitHub = (of: Partial<typeof grove>, perDay: number) => ({
 const week = '2026-12-23T19:00:00Z';
 const claude = {
     windows: [
-        { name: 'All models', used: 9, per_day: 14, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1] },
-        { name: 'Fable', used: 9, per_day: 14, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 2] },
+        { name: 'All models', used: 9, per_day: 9, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1] },
+        { name: 'Fable', used: 9, per_day: 9, until: week, hours: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 2] },
     ],
     logins: [
         { namespace: 'shed', by: 'Spike', mail: 'spike@example.com', ends: '2026-12-14T08:05:00Z', act: true },

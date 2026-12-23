@@ -184,7 +184,7 @@ button.set{width:100%}
       block(sentry, "Errors", `${sentry.used}/2000`, `${day(sentry)} per day`, left(sentry.used, 2000, day(sentry), sentry.whole), r => sum(r.hours),
         r => opened(r, press("+10", "ten", r.name, "a", "10 more today"), value("cap", state.cap, EDIT, "/day", "Cap a day", "bc"), pause(r)), "") +
       `<h2>Claude Code</h2>` +
-      block(claude, "Week", "9/100%", "14% per day", "lasts to Wed", r => r.used + "%", () => "", "", loginsBar());
+      block(claude, "Week", "9/100%", "lasts to Wed", "", r => sum(r.hours) + "%/24h", () => "", "", loginsBar());
   };
   root.addEventListener("click", ev => {
     const b = ev.target.closest("[data-do]"); if (!b) return;

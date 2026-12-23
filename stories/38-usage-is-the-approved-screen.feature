@@ -7,6 +7,7 @@ Feature: Usage is the approved screen
   "never draw diagonal stripes over or under text"
   "in rest state the sparkline graph should look diffrent, so they all cohere regardless of being in a stopped or paused state."
   "i want the pause to be there as well, and just like the sentry one, i want to be able to edit the 3.00"
+  "instead of saying 9%, i want to see how fast it's going per last 24h"
   "so i have good control over where i allocate spend to, given a week."
   "why cant we make the DX radically simpler"
   "just make teranos/elements claude artifacts as valid ui"

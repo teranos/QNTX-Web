@@ -377,6 +377,15 @@ describe('Jenny: Sentry, and the links', () => {
     });
 });
 
+// "for AI subscription usage, instead of saying 9%, i want to see how fast it's going per last 24h"
+test('Tim: a model says what it used in the last 24 hours, and the week how full it is', () => {
+    const { body, drawn } = pressed();
+    drawn.usage({ github: github(), claude });
+    const model = row(body, 'claude All models');
+    expect(reads(model.querySelector('.head .num'))).toBe('14%/24h');
+    expect([...model.closest('.source')!.querySelectorAll('.name span')].map(reads)).toEqual(['Week', 'lasts to Wed', '9/100%', '']);
+});
+
 // "so you can see how your 1y logins are on different namespaces and if action is needed."
 describe('Tim: the namespace logins, under Claude Code', () => {
     const logins = [

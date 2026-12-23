@@ -9,6 +9,7 @@ Feature: Usage is the approved screen
   "i want the pause to be there as well, and just like the sentry one, i want to be able to edit the 3.00"
   "instead of saying 9%, i want to see how fast it's going per last 24h"
   "seeing you will have left before reset, that is the noteworthy event, but it matters most in 3, 2 and 1 day before"
+  "at current rate / 3% left after reset"
   "so i have good control over where i allocate spend to, given a week."
   "why cant we make the DX radically simpler"
   "just make teranos/elements claude artifacts as valid ui"

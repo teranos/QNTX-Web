@@ -389,19 +389,19 @@ test('Tim: a model says what it used in the last 24 hours, and the week how full
 // "it matters most in 3, 2 and 1 day before"
 test('Jenny: what a week would have left is said from three days before it begins again', () => {
     const wed = '2026-12-23T19:00:00Z', at = (day: number) => Date.parse(`2026-12-${day}T19:00:00Z`);
-    expect(wouldHaveLeft(10, 8, wed, at(19))).toBe('');
-    expect(wouldHaveLeft(10, 8, wed, at(20))).toBe('66% left on Wed');
-    expect(wouldHaveLeft(10, 8, wed, at(21))).toBe('74% left on Wed');
-    expect(wouldHaveLeft(10, 8, wed, at(22))).toBe('82% left on Wed');
+    expect(wouldHaveLeft(10, 8, wed, at(19))).toEqual(['', '']);
+    expect(wouldHaveLeft(10, 8, wed, at(20))).toEqual(['at current rate', '66% left after reset']);
+    expect(wouldHaveLeft(10, 8, wed, at(21))).toEqual(['at current rate', '74% left after reset']);
+    expect(wouldHaveLeft(10, 8, wed, at(22))).toEqual(['at current rate', '82% left after reset']);
 });
 
 test('Spike: a week with nothing left says when it runs out, and one read before it began again says nothing', () => {
     const wed = '2026-12-23T19:00:00Z', at = (day: number) => Date.parse(`2026-12-${day}T19:00:00Z`);
-    expect(wouldHaveLeft(70, 15, wed, at(20))).toBe('2 days left');
-    expect(wouldHaveLeft(70, 15, wed, at(21))).toBe('');
-    expect(wouldHaveLeft(100, 15, wed, at(21))).toBe('back in 2 days');
-    expect(wouldHaveLeft(10, 8, wed, at(24))).toBe('');
-    expect(wouldHaveLeft(10, 8, '', at(21))).toBe('');
+    expect(wouldHaveLeft(70, 15, wed, at(20))).toEqual(['2 days left', '']);
+    expect(wouldHaveLeft(70, 15, wed, at(21))).toEqual(['', '']);
+    expect(wouldHaveLeft(100, 15, wed, at(21))).toEqual(['back in 2 days', '']);
+    expect(wouldHaveLeft(10, 8, wed, at(24))).toEqual(['', '']);
+    expect(wouldHaveLeft(10, 8, '', at(21))).toEqual(['', '']);
 });
 
 // "so you can see how your 1y logins are on different namespaces and if action is needed."

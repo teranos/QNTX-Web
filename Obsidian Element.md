@@ -9,7 +9,7 @@ TODO: link the userstories as an Obsidian managed thing, linked via the Element,
 
 "docs tracking configured in the Obsidian Element"
 - The vault is set up, and the folders it holds are named, from an element in
-  the tray.
+  「[Opus 5.5] the tray.」
 
 "TODO: and to be able to say that some folder or file belongs to an Agent Room"
 

@@ -69,7 +69,7 @@ export function verdict(said: 'yes' | 'no' | null): void {
 
 // The ways in are drawn and thrown away as the door changes face, so this
 // listens on the door itself rather than on anything it happens to be holding.
-const WAYS_IN = '.circle-button, .door-provider';
+const WAYS_IN = '.circle-button, [data-press-square]';
 
 function follow(door: HTMLElement): void {
     door.addEventListener('mouseover', (e) => {
@@ -101,7 +101,7 @@ function follow(door: HTMLElement): void {
             mood('committed');
             return;
         }
-        if (hit?.closest?.('.door-provider')) {
+        if (hit?.closest?.('[data-press-square]')) {
             chose = true;
             mood('hover');
         }

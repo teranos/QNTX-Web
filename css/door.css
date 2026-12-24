@@ -230,45 +230,6 @@
     font-size: var(--font-size-field);
 }
 
-/* A way in wears its own mark and says nothing. Square, because the one round
-   thing on this door is the fingerprint. */
-.door-provider {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 52px;
-    height: 52px;
-    padding: 0;
-    cursor: pointer;
-    background: transparent;
-    border: 1px solid var(--door-line);
-    transition: border-color 160ms ease;
-}
-
-.door-provider:hover {
-    border-color: var(--door-line-lit);
-}
-
-.door-provider.door-provider-picked {
-    background: var(--door-well-glass);
-    border-color: var(--door-line-lit);
-}
-
-/* A mark keeps its own colours, but it does not spend them on someone who is
-   only looking. Reaching for one is what pays for it. */
-.door-provider .door-mark-element {
-    filter: saturate(0);
-    opacity: .7;
-    transition: filter 200ms ease, opacity 200ms ease;
-}
-
-.door-provider:hover .door-mark-element,
-.door-provider:focus-visible .door-mark-element,
-.door-provider.door-provider-picked .door-mark-element {
-    filter: saturate(1);
-    opacity: 1;
-}
-
 #door.door-opening {
     opacity: 0;
 }

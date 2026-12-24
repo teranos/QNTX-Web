@@ -12,7 +12,7 @@
 
 import { apiFetch } from './client';
 import { escapeHtml } from './html-utils';
-import { pressFrom } from '@teranos/elements';
+import { AtField, fieldFrom, pressFrom } from '@teranos/elements';
 
 /** One provider account joined to a User. No binding, no token, no secret. */
 export interface PersonAccount {
@@ -126,6 +126,44 @@ export function personUnbecome(who: Person | null): HTMLElement | null {
             window.location.reload();
         },
     }).element;
+}
+
+/** Settles what the person is called, as themselves. The node's refusal is the error. */
+async function settleName(name: string): Promise<void> {
+    const response = await apiFetch('/auth/user/arrive', {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ display_name: name }),
+    });
+    if (!response.ok) {
+        throw new Error(await refusal(response));
+    }
+}
+
+// "my name as my name"
+//
+// 「[Opus 5.6] The setup asks for a name once, and whoever skipped it had nowhere left to say one:」
+// 「[Opus 5.6] ROOT stayed root to everyone. The node takes a name from the person's own session alone,」
+// 「[Opus 5.6] and settles it, so this is offered to that session until there is a name.」
+export function personNaming(
+    who: Person | null,
+    reload: () => Promise<void>,
+    settle: (name: string) => Promise<void> = settleName,
+): HTMLElement | null {
+    if (!who || who.display_name || who.becoming_by || who.via !== 'session') return null;
+    const name = fieldFrom({ id: 'self-display-name', label: 'Your name, set once and for good' });
+    const drawn = document.createElement('div');
+    drawn.append(name.element, pressFrom({
+        id: 'self-name',
+        title: 'This is my name',
+        does: async () => {
+            const said = name.input.value.trim();
+            if (!said) throw new AtField(name.input, 'no name');
+            await settle(said);
+            await reload();
+        },
+    }).element);
+    return drawn;
 }
 
 /** What the node said when it would not answer. Its words, never softened. */

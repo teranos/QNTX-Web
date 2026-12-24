@@ -1,5 +1,5 @@
-// The small parts the standing elements are built from. A table cell is not
-// one of them: @teranos/elements draws that (tableCell), and one copy is enough.
+// 「[Sonnet 5.5] The small parts the standing elements are built from. A table cell is not」
+// 「[Sonnet 5.5] one of them: @teranos/elements draws that (tableCell), and one copy is enough.」
 
 import { describe, test, expect } from 'bun:test';
 import * as parts from './element-parts';

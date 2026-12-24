@@ -10,7 +10,7 @@
 // the Actions runner. Asked on open and after each press; nothing polls.
 
 import type { Element } from '@teranos/elements';
-import { createTable, pressFrom, switchFrom, tray } from '@teranos/elements';
+import { createTable, pressFrom, switchFrom, tableCell, tray } from '@teranos/elements';
 import { openElement } from './sidebar.ts';
 import { askTheNode } from './audience';
 import { fetchProviders, renderCeremony } from './ceremony';
@@ -20,7 +20,7 @@ import { refusal } from './self-person';
 import { log, SEG } from './logger';
 import { stacked } from './table-cell';
 import { renderSparklines, windowOf } from './components/sparkline';
-import { row, section, cell, said } from './element-parts';
+import { row, section, said } from './element-parts';
 
 /** GitHub's core rate limit for one namespace's token. */
 export interface GitHubRate {
@@ -274,7 +274,7 @@ export function renderNamespaces(container: HTMLElement, namespaces: GitHubNames
     // "TABLES BEING MAX 4 col": the namespace carries where its token came
     // from, and the login who minted it.
     const table = createTable('github-namespaces', ['Namespace', 'Login', 'Auth', 'Rate'], namespaces.map(ns => {
-        const rate = cell(ns.rate ? `${ns.rate.remaining} / ${ns.rate.limit}` : '—');
+        const rate = tableCell(ns.rate ? `${ns.rate.remaining} / ${ns.rate.limit}` : '—');
         if (ns.rate) rate.title = `resets ${fmt(ns.rate.reset)} UTC`;
         return {
             cells: [
@@ -319,10 +319,10 @@ function takenTable(taken: TakenBuild[]): HTMLElement {
     // "TABLES BEING MAX 4 col": the plugin carries the archive it came in.
     const table = createTable('github-taken', ['When', 'Plugin', 'Digest', 'Changed'], taken.map(t => ({
         cells: [
-            cell(fmt(t.at), 'element-time'),
+            tableCell(fmt(t.at), 'element-time'),
             stacked(t.plugin, t.archive),
-            cell(t.digest),
-            cell(t.changed ? 'yes' : t.older ? 'no, older than installed' : 'no'),
+            tableCell(t.digest),
+            tableCell(t.changed ? 'yes' : t.older ? 'no, older than installed' : 'no'),
         ] as const,
     })));
     return table;

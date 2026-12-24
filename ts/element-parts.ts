@@ -46,13 +46,6 @@ export function section(title: string): HTMLDivElement {
     return div;
 }
 
-export function cell(text: string, className = ''): HTMLTableCellElement {
-    const td = document.createElement('td');
-    td.className = className;
-    td.textContent = text;
-    return td;
-}
-
 /** A line of what the element is doing or has been told. */
 export function said(text: string): HTMLDivElement {
     const div = document.createElement('div');

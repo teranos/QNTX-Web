@@ -8,7 +8,7 @@
 // holds them; pressing a name opens that User, where the switch on them is.
 
 import type { Element } from '@teranos/elements';
-import { createTable, type TableRow, pressFrom } from '@teranos/elements';
+import { createTable, tableCell, type TableRow, pressFrom } from '@teranos/elements';
 import { openElement } from './sidebar.ts';
 import { apiJson } from './client/http';
 import { log, SEG } from './logger';
@@ -16,7 +16,7 @@ import { person } from './self-person';
 import { stacked } from './table-cell';
 import { openUserElement } from './user-element';
 import { openInvitationCancel, openUserInviteElement, type InvitationRecord } from './user-invite-element';
-import { cell, errorBox } from './element-parts';
+import { errorBox } from './element-parts';
 
 /** One User, as the record holds them. Nothing here is a secret: a key is a
  *  DID and an account is what a provider calls it. */
@@ -113,7 +113,7 @@ export function renderList(container: HTMLElement, users: UserRecord[], invitati
         name.style.cursor = 'pointer';
         name.addEventListener('click', () => { openUserElement(u); });
         rows.push({
-            cells: [name, stacked(u.level, u.namespace || '—'), cell(fmt(u.created_at), 'element-time'), statusPill(u)],
+            cells: [name, stacked(u.level, u.namespace || '—'), tableCell(fmt(u.created_at), 'element-time'), statusPill(u)],
         });
     }
     const table = createTable('users', HEADS, rows);
@@ -132,7 +132,7 @@ function invitationRow(inv: InvitationRecord): TableRow<typeof HEADS> {
     pill.className = 'element-pill element-pill-invited';
     pill.textContent = 'invited';
     status.appendChild(pill);
-    return { cells: [name, stacked('invited', inv.namespace), cell(fmt(inv.created_at), 'element-time'), status] };
+    return { cells: [name, stacked('invited', inv.namespace), tableCell(fmt(inv.created_at), 'element-time'), status] };
 }
 
 /** The invitations ROOT sent. A node that will not list them still lists its

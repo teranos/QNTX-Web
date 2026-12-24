@@ -9,12 +9,12 @@
 // and every mail sent or refused. Nothing here sends.
 
 import type { Element } from '@teranos/elements';
-import { createTable, tray, pressFrom } from '@teranos/elements';
+import { createTable, tableCell, tray, pressFrom } from '@teranos/elements';
 import { openElement } from './sidebar.ts';
 import { apiJson } from './client/http';
 import { log, SEG } from './logger';
 import { stacked } from './table-cell';
-import { row, section, cell, said } from './element-parts';
+import { row, section, said } from './element-parts';
 
 /** One mail the node sent or tried to, as /api/mail gives it. */
 export interface MailRow {
@@ -172,15 +172,15 @@ export function renderTemplates(container: HTMLElement, t: MailTemplates): void 
     }
 
     const table = createTable('mail-templates', ['Plugin', 'Name', 'Set', 'Subject'], t.templates.map(kept => {
-        const name = cell(kept.name);
+        const name = tableCell(kept.name);
         name.title = kept.id;
         const parts = document.createElement('td');
         parts.appendChild(templateParts(kept));
         return {
             cells: [
-                cell(kept.version ? `${kept.plugin} v${kept.version}` : kept.plugin),
+                tableCell(kept.version ? `${kept.plugin} v${kept.version}` : kept.plugin),
                 name,
-                cell(fmt(kept.at), 'element-time'),
+                tableCell(fmt(kept.at), 'element-time'),
                 parts,
             ] as const,
         };
@@ -227,7 +227,7 @@ export function renderSent(container: HTMLElement, mails: MailRow[]): void {
     // "TABLES BEING MAX 4 col": who it went to carries the User it was for,
     // and the subject carries the plugin and template that wrote it.
     const table = createTable('mail-sent', ['When', 'To', 'Mail', 'Outcome'], mails.map(m => {
-        const when = cell(fmt(m.at), 'element-time');
+        const when = tableCell(fmt(m.at), 'element-time');
         // The attestation is the mail's record, and its id is on the row.
         when.title = m.id;
         return {

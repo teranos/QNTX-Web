@@ -4,7 +4,7 @@
  */
 
 import { test, expect } from 'bun:test';
-import { personSection, personUnbecome, type Person } from './self-person';
+import { personNaming, personSection, personUnbecome, type Person } from './self-person';
 
 function tim(over: Partial<Person> = {}): Person {
     return {
@@ -95,4 +95,37 @@ test('ROOT being a User says so, and offers the way back', () => {
     expect(personSection(being, '')).toContain('ROOT (US-USER-ROOT0001) is being this User');
     expect(personUnbecome(being)?.textContent).toContain('Back to ROOT');
     expect(personUnbecome(tim())).toBeNull();
+});
+
+/** Presses the button of what personNaming drew, and waits for what it does. */
+async function press(drawn: HTMLElement): Promise<void> {
+    drawn.querySelector('button')!.click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+}
+
+// "my name as my name"
+//
+// 「[Opus 5.6] Tim skipped the page that asked, and the node has called him root since.」
+test('a person the node has no name for says it, once', async () => {
+    const said: string[] = [];
+    let asked = 0;
+    const drawn = personNaming(tim({ display_name: '', name: 'root' }), async () => { asked++; }, async name => { said.push(name); })!;
+    expect(drawn.textContent).toContain('for good');
+
+    await press(drawn);
+    expect(said).toEqual([]);
+
+    drawn.querySelector('input')!.value = '  Tim de Facile ';
+    await press(drawn);
+    expect(said).toEqual(['Tim de Facile']);
+    expect(asked).toBe(1);
+});
+
+// 「[Opus 5.6] A name is settled once, and nobody settles another's by being them.」
+test('a person who is named, or being somebody else, is offered no name', () => {
+    const reload = async () => {};
+    expect(personNaming(tim(), reload)).toBeNull();
+    expect(personNaming(null, reload)).toBeNull();
+    expect(personNaming(tim({ display_name: '', becoming_by: 'US-USER-ROOT0001' }), reload)).toBeNull();
+    expect(personNaming(tim({ display_name: '', via: 'token' }), reload)).toBeNull();
 });

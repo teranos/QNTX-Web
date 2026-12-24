@@ -14,7 +14,7 @@ import { apiFetch } from './client';
 import { I } from './sym';
 import { escapeHtml } from './html-utils';
 import { log, SEG } from './logger.ts';
-import { person, personSection, personSwitch, personUnbecome, type Person } from './self-person.ts';
+import { person, personNaming, personSection, personSwitch, personUnbecome, type Person } from './self-person.ts';
 import { pressFrom } from '@teranos/elements';
 import { hasElement } from './sidebar.ts';
 import { openTokensElement, ELEMENT_ID as TOKENS_ID } from './tokens-element.ts';
@@ -120,6 +120,9 @@ function renderI(): void {
         if (!hasElement(way.id)) continue;
         actions.appendChild(pressFrom({ id: `i-way-${way.label}`, title: way.label, does: async () => way.open() }).element);
     }
+
+    const naming = personNaming(iPerson, loadPerson);
+    if (naming) actions.prepend(naming);
 
     // ROOT being somebody gets back to itself here (ADR-031).
     const back = personUnbecome(iPerson);

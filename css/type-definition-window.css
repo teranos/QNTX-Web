@@ -299,28 +299,6 @@
     gap: 12px;
 }
 
-.field-option {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--gap);
-    cursor: pointer;
-}
-
-.field-option input[type="checkbox"] {
-    margin-top: 2px;
-    cursor: pointer;
-}
-
-.field-option span {
-    display: block;
-}
-
-.field-option span:first-of-type {
-    font-size: var(--font-size-md);
-    font-weight: 500;
-    color: var(--text-primary);
-}
-
 .field-option-desc {
     font-size: var(--font-size-sm);
     color: var(--text-secondary);

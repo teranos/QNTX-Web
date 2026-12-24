@@ -24,6 +24,7 @@ import { handleError } from './error-handler.ts';
 import { pressPlace, placePresses } from './components/press-places';
 import { tooltip } from './components/tooltip.ts';
 import { refusal } from './self-person.ts';
+import { checkboxFrom } from '@teranos/elements';
 import type { Element, Press } from '@teranos/elements';
 
 interface PluginInfo {
@@ -412,7 +413,7 @@ function attachEventDelegation(): void {
                 configState.editingFields.add(fieldName);
                 render();
                 setTimeout(() => {
-                    const input = contentElement?.querySelector<HTMLInputElement>(`.plugin-config-value-new[data-field="${fieldName}"]`);
+                    const input = contentElement?.querySelector<HTMLInputElement>(`input[data-field="${fieldName}"]`);
                     input?.focus();
                 }, 0);
             }
@@ -482,12 +483,14 @@ function attachEventDelegation(): void {
     // Config input change handlers
     contentElement.addEventListener('input', (e: Event) => {
         const target = e.target as HTMLInputElement;
-        if (target.classList.contains('plugin-config-value-new')) {
+        const isTick = target.type === 'checkbox';
+        if (isTick || target.classList.contains('plugin-config-value-new')) {
             const fieldName = target.dataset.field;
             if (fieldName && configState) {
-                configState.newConfig[fieldName] = target.value;
+                const value = isTick ? String(target.checked) : target.value;
+                configState.newConfig[fieldName] = value;
                 configState.needsConfirmation = false;
-                validateField(fieldName, target.value);
+                validateField(fieldName, value);
                 updateSaveButtonState();
             }
         }
@@ -543,7 +546,20 @@ function addConfigKey(): void {
     Array.from(inputs).find(input => input.dataset.field === key)?.focus();
 }
 
+/** A yes or no being edited is elements' checkbox, put where the row left room for it. */
+function putTicks(container: HTMLElement): void {
+    for (const room of Array.from(container.querySelectorAll<HTMLElement>('[data-config-tick]'))) {
+        const fieldName = room.dataset.configTick!;
+        const schema = configState?.schema[fieldName];
+        const value = configState?.newConfig[fieldName] || schema?.default_value;
+        const box = checkboxFrom({ id: `plugin-config-${fieldName}`, label: schema?.description || fieldName, value: value === 'true' });
+        box.input.dataset.field = fieldName;
+        room.replaceWith(box.element);
+    }
+}
+
 function hydratePluginButtons(container: HTMLElement): void {
+    putTicks(container);
     const presses: Record<string, Press> = {};
     const at = (press: Press) => { presses[press.id] = press; };
 
@@ -1013,14 +1029,14 @@ function renderConfigForm(): string {
         if (isEditing) {
             valueCellContent = `
                 <div class="plugin-config-edit-container">
-                    <input type="${getInputType(schema?.type ?? 'string')}"
+                    ${schema?.type === 'boolean' ? `<span data-config-tick="${escapeHtml(fieldName)}"></span>` : `<input type="${getInputType(schema?.type ?? 'string')}"
                            value="${escapeHtml(newValue)}"
                            data-field="${escapeHtml(fieldName)}"
                            class="plugin-config-value-new plugin-mono"
                            ${schema?.min_value ? `min="${escapeHtml(schema.min_value)}"` : ''}
                            ${schema?.max_value ? `max="${escapeHtml(schema.max_value)}"` : ''}
                            ${schema?.pattern ? `pattern="${escapeHtml(schema.pattern)}"` : ''}
-                           ${schema?.required ? 'required' : ''}>
+                           ${schema?.required ? 'required' : ''}>`}
                     <button class="plugin-config-field-cancel has-tooltip" data-field="${escapeHtml(fieldName)}" data-tooltip="Cancel">&#10005;</button>
                 </div>
             `;
@@ -1104,7 +1120,6 @@ export function configChanged(state: Pick<ConfigFormState, 'currentConfig' | 'ne
 function getInputType(schemaType: string): string {
     switch (schemaType) {
         case 'number': return 'number';
-        case 'boolean': return 'checkbox';
         default: return 'text';
     }
 }

@@ -240,6 +240,29 @@ describe('Jenny: configured while it does not run, then enabled', () => {
         expect(put?.body).toEqual({ config: { token_name: 'garden-bot', region: '' } });
     });
 
+    test('a yes or no is a checkbox, saying what a tick says yes to, and the tick is what is saved', async () => {
+        held = [{ name: 'garden', version: '', description: '', healthy: false, state: 'disabled', pausable: false, repo: REPO, enabled: false }];
+        const schema = { watering: { type: 'boolean', description: 'Water the garden at night', default_value: 'false', required: false } };
+        node({
+            'GET /api/plugins/garden/config': () => new Response(JSON.stringify({ plugin: 'garden', config: { watering: 'false' }, schema, repo: REPO, enabled: false }), { status: 200 }),
+        });
+        const content = await openPanel();
+        content.querySelector<HTMLElement>('.plugin-card[data-plugin="garden"] .plugin-name')!.click();
+        await flush();
+        press(content, '.plugin-config-value-display[data-field="watering"]');
+
+        const box = content.querySelector<HTMLInputElement>('[data-checkbox="plugin-config-watering"] input')!;
+        expect(box.checked).toBe(false);
+        expect(box.labels![0].textContent).toBe('Water the garden at night');
+        box.click();
+        press(content, '.plugin-config-save-btn');
+        press(content, '.plugin-config-save-btn');
+        await flush();
+
+        const put = asked.find(a => a.method === 'PUT' && a.path === '/api/plugins/garden/config');
+        expect(put?.body).toEqual({ config: { watering: 'true' } });
+    });
+
     test('enabled and running, it can be disabled', async () => {
         held = [{ name: 'garden', version: '', description: '', healthy: false, state: 'disabled', pausable: false, repo: REPO, enabled: false }];
         node({

@@ -84,7 +84,7 @@ describe('Tim, as ROOT, invites a friend', () => {
         press('google');
         press('github');
 
-        container.querySelector<HTMLInputElement>('input[name="same-google"]')!.click();
+        container.querySelector<HTMLInputElement>('[data-checkbox="same-google"] input')!.click();
         expect(field('account-google').value).toBe('ada@gmail.com');
         type('account-github', 'adalovelace');
 

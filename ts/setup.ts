@@ -13,7 +13,7 @@
 import { apiFetch } from './client';
 import { peerPubkeyHex, whenReady as layeWhenReady, login as layeLogin, did as layeDID, collectedBinding, acceptBinding, type HalfAdmission } from './laye';
 import { doorHost, showDoor, stepThrough, hazard, engageDoor, pressable, say, step, stumbled } from './door';
-import { providerMark } from './provider-marks';
+import { providerMark } from 'square-button';
 import { renderArrival } from './arrival';
 import { standOnADevice, abandonDoor } from './signin';
 import { log, SEG } from './logger';

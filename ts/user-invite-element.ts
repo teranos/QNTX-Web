@@ -20,7 +20,7 @@ import type { Element } from '@teranos/elements';
 import { tray, pressFrom } from '@teranos/elements';
 import { apiJson } from './client/http';
 import { fetchProviders, type ProviderDescription } from './ceremony';
-import { providerMark } from './provider-marks';
+import { providerMark } from 'square-button';
 import { log, SEG } from './logger';
 import { styled, labelled } from './element-parts';
 

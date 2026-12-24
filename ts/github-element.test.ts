@@ -298,7 +298,7 @@ describe('Tim: ROOT signs the node\'s GitHub in again', () => {
         renderNode(container, status({ auth_ok: false, auth_error: refusedBy }), reload);
         await flush();
         expect(container.querySelector('.element-error')?.textContent).toBe(refusedBy);
-        const offered = [...container.querySelectorAll('.github-sign-in .door-provider')];
+        const offered = [...container.querySelectorAll('.github-sign-in [data-press-square]')];
         expect(offered.length).toBe(1);
     });
 

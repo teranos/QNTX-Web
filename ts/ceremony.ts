@@ -6,9 +6,9 @@
 
 import { apiFetch } from './client';
 import { backendPath } from './client/url';
-import { createButton, type Button } from './components/button';
+import { createButton } from './components/button';
 import { unpick } from './door';
-import { providerMark } from './provider-marks';
+import { squareButton } from 'square-button';
 import { peerPubkeyHex, acceptBinding, collectedBinding, whenReady as layeWhenReady } from './laye';
 import type { SignedBinding } from './laye';
 import { log, SEG } from './logger';
@@ -119,7 +119,7 @@ export function renderCeremony(
         // on the first provider's fields presents a decision that was never
         // made as one that was.
         let chosen: ProviderDescription | null = null;
-        const tabs: Button[] = [];
+        const tabs: ReturnType<typeof squareButton>[] = [];
 
         // A provider that asks for nothing has nothing to submit. Pressing it
         // is the whole commitment, and Continue would be a second press on an
@@ -129,20 +129,17 @@ export function renderCeremony(
         }
 
         for (const provider of providers) {
-            const mark = providerMark(provider.id);
-            const tab = createButton({
-                label: provider.label,
-                onClick: async () => {
-                    chosen = provider;
-                    paint();
-                    if (asksNothing(provider)) await spend();
-                },
-                variant: 'ghost',
-                className: 'door-provider',
-                mark,
-                // A provider nobody has drawn a mark for still has to be
-                // pressable, so it falls back to wearing its name.
-                markOnly: Boolean(mark),
+            const tab = squareButton(provider, async () => {
+                chosen = provider;
+                paint();
+                if (!asksNothing(provider)) return;
+                try {
+                    await spend();
+                } catch (error: unknown) {
+                    // 「[Opus 5.6] What the button says beside it, the logger carries.」
+                    log.error(SEG.UI, `[Ceremony] ${provider.label}:`, error);
+                    throw error;
+                }
             });
             tabs.push(tab);
             choice.append(tab.element);
@@ -210,7 +207,7 @@ export function renderCeremony(
 
         function fill() {
             for (let i = 0; i < tabs.length; i++) {
-                tabs[i].element.classList.toggle('door-provider-picked', providers[i].id === chosen?.id);
+                tabs[i].pick(providers[i].id === chosen?.id);
             }
             fields.replaceChildren();
             hostField = identifierField = secretField = null;

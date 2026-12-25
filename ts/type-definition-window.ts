@@ -377,7 +377,7 @@ function attachEditListeners(container: HTMLElement): void {
         if (e.key === 'Enter') addField();
     });
 
-    // What the field is, ticked or not
+    // 「[Opus 5.6] What the field is, ticked or not」
     const ticked = (id: FieldOption, does: (fieldName: string, enabled: boolean) => void) => {
         const input = boxesOf.get(container)![id].input;
         input.addEventListener('change', () => { if (selectedField) does(selectedField, input.checked); });

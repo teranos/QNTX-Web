@@ -9,8 +9,8 @@ import { apiFetch } from './client';
 import { assertOk, jsonBody } from './http-utils';
 import { log, SEG } from './logger.ts';
 import { escapeHtml } from './html-utils.js';
-import { tray } from '@teranos/elements';
-import type { Element } from '@teranos/elements';
+import { checkboxFrom, tray } from '@teranos/elements';
+import type { CheckboxHandle, Element } from '@teranos/elements';
 
 const ELEMENT_ID = 'type-definition';
 
@@ -120,6 +120,17 @@ let currentType: TypeDefinition | null = null;
 let fields: Map<string, FieldInfo> = new Map();
 let selectedField: string | null = null;
 
+/** What a field can be, each a checkbox. */
+const FIELD_OPTIONS = [
+    { id: 'searchable', label: 'Searchable', means: 'Enable text search on this field' },
+    { id: 'array', label: 'Array Field', means: 'Display as interactive tag badges' },
+    { id: 'start', label: 'Start', means: 'Where each attestation starts, for <code>over</code>' },
+    { id: 'end', label: 'End', means: 'Where each attestation ends, for <code>over</code>' },
+] as const;
+type FieldOption = typeof FIELD_OPTIONS[number]['id'];
+/** Each edit UI's own checkboxes, drawn anew with it. */
+const boxesOf = new WeakMap<HTMLElement, Record<FieldOption, CheckboxHandle>>();
+
 function resetState(): void {
     currentType = null;
     fields.clear();
@@ -209,7 +220,8 @@ function populateFieldsFromType(type: TypeDefinition): void {
 
 // ── Edit mode content ────────────────────────────────────────────────
 
-function renderEditContent(): HTMLElement {
+/** Exported for tests: the edit form of the type that is open. */
+export function renderEditContent(): HTMLElement {
     const container = document.createElement('div');
     container.className = 'element-content type-definition-content';
     buildEditUI(container);
@@ -274,31 +286,22 @@ function buildEditUI(container: HTMLElement): void {
     const controlsSection = document.createElement('div');
     controlsSection.className = 'field-controls';
     controlsSection.style.display = 'none';
-    controlsSection.innerHTML = `
-        <h4>Field Configuration</h4>
-        <div class="field-control-options">
-            <label class="field-option">
-                <input type="checkbox" id="rich-string-toggle">
-                <span>Searchable</span>
-                <span class="field-option-desc">Enable text search on this field</span>
-            </label>
-            <label class="field-option">
-                <input type="checkbox" id="array-toggle">
-                <span>Array Field</span>
-                <span class="field-option-desc">Display as interactive tag badges</span>
-            </label>
-            <label class="field-option">
-                <input type="checkbox" id="start-field-toggle">
-                <span>Start</span>
-                <span class="field-option-desc">Where each attestation starts, for <code>over</code></span>
-            </label>
-            <label class="field-option">
-                <input type="checkbox" id="end-field-toggle">
-                <span>End</span>
-                <span class="field-option-desc">Where each attestation ends, for <code>over</code></span>
-            </label>
-        </div>
-    `;
+    controlsSection.innerHTML = '<h4>Field Configuration</h4>';
+    const optionList = document.createElement('div');
+    optionList.className = 'field-control-options';
+    const boxes = {} as Record<FieldOption, CheckboxHandle>;
+    boxesOf.set(container, boxes);
+    for (const { id, label, means } of FIELD_OPTIONS) {
+        const box = checkboxFrom({ id, label });
+        boxes[id] = box;
+        const desc = document.createElement('div');
+        desc.className = 'field-option-desc';
+        desc.innerHTML = means;
+        const option = document.createElement('div');
+        option.append(box.element, desc);
+        optionList.appendChild(option);
+    }
+    controlsSection.appendChild(optionList);
     container.appendChild(controlsSection);
 
     // Save button section
@@ -374,23 +377,15 @@ function attachEditListeners(container: HTMLElement): void {
         if (e.key === 'Enter') addField();
     });
 
-    // Toggle controls
-    const richToggle = container.querySelector('#rich-string-toggle') as HTMLInputElement;
-    const arrayToggle = container.querySelector('#array-toggle') as HTMLInputElement;
-
-    richToggle?.addEventListener('change', () => {
-        if (selectedField) toggleFieldOption(selectedField, 'rich_string_fields', richToggle.checked, container);
-    });
-    arrayToggle?.addEventListener('change', () => {
-        if (selectedField) toggleFieldOption(selectedField, 'array_fields', arrayToggle.checked, container);
-    });
-
-    for (const [id, end] of [['#start-field-toggle', 'start_field'], ['#end-field-toggle', 'end_field']] as const) {
-        const toggle = container.querySelector(id) as HTMLInputElement;
-        toggle?.addEventListener('change', () => {
-            if (selectedField) toggleEnd(selectedField, end, toggle.checked, container);
-        });
-    }
+    // 「[Opus 5.6] What the field is, ticked or not」
+    const ticked = (id: FieldOption, does: (fieldName: string, enabled: boolean) => void) => {
+        const input = boxesOf.get(container)![id].input;
+        input.addEventListener('change', () => { if (selectedField) does(selectedField, input.checked); });
+    };
+    ticked('searchable', (name, on) => toggleFieldOption(name, 'rich_string_fields', on, container));
+    ticked('array', (name, on) => toggleFieldOption(name, 'array_fields', on, container));
+    ticked('start', (name, on) => toggleEnd(name, 'start_field', on, container));
+    ticked('end', (name, on) => toggleEnd(name, 'end_field', on, container));
 
     // Save button
     const saveBtn = container.querySelector('#save-type-btn') as HTMLButtonElement;
@@ -423,14 +418,11 @@ function selectFieldUI(fieldName: string, container: HTMLElement): void {
     const controls = container.querySelector('.field-controls') as HTMLElement;
     if (controls) {
         controls.style.display = 'block';
-        const richToggle = container.querySelector('#rich-string-toggle') as HTMLInputElement;
-        const arrayToggle = container.querySelector('#array-toggle') as HTMLInputElement;
-        if (richToggle) richToggle.checked = field.isRichString;
-        if (arrayToggle) arrayToggle.checked = field.isArray;
-        const startToggle = container.querySelector('#start-field-toggle') as HTMLInputElement;
-        const endToggle = container.querySelector('#end-field-toggle') as HTMLInputElement;
-        if (startToggle) startToggle.checked = currentType?.start_field === fieldName;
-        if (endToggle) endToggle.checked = currentType?.end_field === fieldName;
+        const boxes = boxesOf.get(container)!;
+        boxes.searchable.set(field.isRichString);
+        boxes.array.set(field.isArray);
+        boxes.start.set(currentType?.start_field === fieldName);
+        boxes.end.set(currentType?.end_field === fieldName);
     }
 }
 

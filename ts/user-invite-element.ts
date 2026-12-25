@@ -17,7 +17,7 @@
 // "or the username"
 
 import type { Element } from '@teranos/elements';
-import { tray, pressFrom } from '@teranos/elements';
+import { checkboxFrom, tray, pressFrom } from '@teranos/elements';
 import { apiJson } from './client/http';
 import { fetchProviders, type ProviderDescription } from './ceremony';
 import { providerMark } from 'square-button';
@@ -98,16 +98,8 @@ interface AccountRow {
 
 function accountRow(p: ProviderDescription, email: HTMLInputElement): AccountRow {
     const input = textField(`account-${p.id}`, 'text', 'their address or username there');
-    const same = document.createElement('input');
-    same.type = 'checkbox';
-    same.name = `same-${p.id}`;
-    const sameRow = document.createElement('label');
-    sameRow.style.display = 'flex';
-    sameRow.style.gap = '6px';
-    sameRow.style.alignItems = 'center';
-    const sameText = document.createElement('span');
-    sameText.textContent = 'the invitation mail';
-    sameRow.append(same, sameText);
+    const sameBox = checkboxFrom({ id: `same-${p.id}`, label: 'the invitation mail' });
+    const same = sameBox.input;
     same.addEventListener('change', () => {
         if (same.checked) input.value = email.value.trim();
         input.disabled = same.checked;
@@ -118,7 +110,7 @@ function accountRow(p: ProviderDescription, email: HTMLInputElement): AccountRow
     // A div: the field and the checkbox are two controls, and in one label
     // pressing the checkbox's text would land in the field.
     const element = labelled(`${p.label} account`, input, 'div');
-    element.appendChild(sameRow);
+    element.appendChild(sameBox.element);
     return { provider: p, element, input, same };
 }
 

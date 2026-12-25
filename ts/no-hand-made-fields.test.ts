@@ -34,4 +34,18 @@ describe('Spike: a field is made by fieldFrom', () => {
         }
         expect(found.sort()).toEqual(STILL_BY_HAND);
     });
+
+    // "QNTX is making checkboxes by hand and we are creating a checkbox in Elements. QNTX is using Elements."
+    test('and a checkbox by checkboxFrom, everywhere', async () => {
+        const root = join(import.meta.dir, '..');
+        const found: string[] = [];
+        for (const glob of ['ts/**/*.ts', 'index.html']) {
+            for await (const path of new Glob(glob).scan(root)) {
+                if (path.endsWith('.test.ts') || path.startsWith('ts/generated/')) continue;
+                const text = await Bun.file(join(root, path)).text();
+                if (/type\s*=\s*['"]checkbox['"]|return 'checkbox'/.test(text)) found.push(path);
+            }
+        }
+        expect(found).toEqual([]);
+    });
 });

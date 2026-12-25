@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach } from 'vitest';
-import { endsOf, getFieldInfo, openTypeDefinition } from './type-definition-window';
+import { endsOf, getFieldInfo, openTypeDefinition, renderEditContent } from './type-definition-window';
 
 describe('TypeDefinitionWindow', () => {
     beforeEach(() => {
@@ -67,5 +67,38 @@ describe('TypeDefinitionWindow', () => {
         expect(endsOf(type)).toEqual({});
         expect(() => endsOf({ ...type, start_field: 'from' })).toThrow('both or neither');
         expect(() => endsOf({ ...type, end_field: 'until' })).toThrow('both or neither');
+    });
+
+    test('a field pressed shows what it is as checkboxes, and a tick makes it so', () => {
+        openTypeDefinition('garden', {
+            name: 'garden', label: 'Garden', color: '#2ecc71',
+            rich_string_fields: ['notes'], array_fields: ['beds'], start_field: 'planted', end_field: 'picked',
+        });
+        const container = renderEditContent();
+        document.body.appendChild(container);
+        const box = (id: string) => container.querySelector<HTMLInputElement>(`[data-checkbox="${id}"] input`)!;
+        const ticks = () => ['searchable', 'array', 'start', 'end'].map((id) => box(id).checked);
+        const drawn = (id: string) => box(id).style.getPropertyValue('background-image').includes('url(');
+
+        container.querySelector<HTMLElement>('.field-item[data-field="notes"]')!.click();
+        expect(ticks()).toEqual([true, false, false, false]);
+        expect(drawn('searchable')).toBe(true);
+        expect(box('searchable').labels![0].textContent).toBe('Searchable');
+
+        container.querySelector<HTMLElement>('.field-item[data-field="planted"]')!.click();
+        expect(ticks()).toEqual([false, false, true, false]);
+        expect(drawn('searchable')).toBe(false);
+
+        box('array').click();
+        expect(getFieldInfo('planted')?.isArray).toBe(true);
+        container.remove();
+    });
+
+    test('drawn twice, each ticks its own', () => {
+        openTypeDefinition('garden', { name: 'garden', label: 'Garden', color: '#2ecc71', rich_string_fields: ['notes'], array_fields: [] });
+        const first = renderEditContent();
+        renderEditContent();
+        first.querySelector<HTMLElement>('.field-item[data-field="notes"]')!.click();
+        expect(first.querySelector<HTMLInputElement>('[data-checkbox="searchable"] input')!.checked).toBe(true);
     });
 });

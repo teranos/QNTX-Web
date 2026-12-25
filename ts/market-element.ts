@@ -11,7 +11,7 @@
 // event; a stand writes only under staand:*, so nothing here sets a predicate.
 
 import type { Element } from '@teranos/elements';
-import { buttonFrom, pressFrom, tray } from '@teranos/elements';
+import { buttonFrom, pressFrom, tray, dividerFrom } from '@teranos/elements';
 import { openElement, restLevelInSidebar, levelRow } from './sidebar.ts';
 import { apiJson } from './client/http';
 import { backendUrl } from './client/url';
@@ -232,7 +232,6 @@ export function renderStandList(container: HTMLElement, stands: StaandInfo[], on
         row.style.alignItems = 'baseline';
         row.style.gap = '8px';
         row.style.padding = '8px ' + EDGE;
-        row.style.borderBottom = '1px solid ' + LINE;
         row.style.cursor = 'pointer';
 
         const left = document.createElement('span');
@@ -254,6 +253,7 @@ export function renderStandList(container: HTMLElement, stands: StaandInfo[], on
         row.appendChild(left);
         row.appendChild(health);
         row.addEventListener('click', () => onOpen(s));
+        if (container.childElementCount > 0) container.appendChild(dividerFrom());
         container.appendChild(row);
     }
 }
@@ -386,16 +386,17 @@ export function renderStandDetail(
     // Delete: set apart at the foot, above a rule, so it is not among the
     // reading controls (ADR-035).
     const foot = document.createElement('div');
-    foot.style.marginTop = '16px';
     foot.style.paddingTop = '10px';
-    foot.style.borderTop = '1px solid ' + LINE;
     foot.style.display = 'flex';
     foot.style.justifyContent = 'flex-end';
     const del = pressFrom({ id: 'market-delete', title: 'Delete', again: 'the stand is deleted', irrevocable: true, does: async () => {
         await onDelete();
     } });
     foot.appendChild(del.element);
-    container.appendChild(foot);
+    const over = document.createElement('div');
+    over.style.paddingTop = '16px';
+    over.appendChild(dividerFrom());
+    container.append(over, foot);
 }
 
 /** Exported for tests: the create form. The address builds live as one URL —

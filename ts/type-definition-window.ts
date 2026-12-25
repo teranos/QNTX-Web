@@ -9,7 +9,7 @@ import { apiFetch } from './client';
 import { assertOk, jsonBody } from './http-utils';
 import { log, SEG } from './logger.ts';
 import { escapeHtml } from './html-utils.js';
-import { checkboxFrom, tray } from '@teranos/elements';
+import { checkboxFrom, tray, dividerFrom } from '@teranos/elements';
 import type { CheckboxHandle, Element } from '@teranos/elements';
 
 const ELEMENT_ID = 'type-definition';
@@ -309,7 +309,6 @@ function buildEditUI(container: HTMLElement): void {
     saveSection.className = 'save-section';
     saveSection.style.cssText = `
         padding: 12px;
-        border-top: 1px solid var(--panel-border-color);
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -318,7 +317,7 @@ function buildEditUI(container: HTMLElement): void {
         <button class="btn btn-primary" id="save-type-btn">Attest Type Definition</button>
         <div class="save-status" id="save-status" style=" color: var(--text-secondary);"></div>
     `;
-    container.appendChild(saveSection);
+    container.append(dividerFrom(), saveSection);
 
     attachEditListeners(container);
 }

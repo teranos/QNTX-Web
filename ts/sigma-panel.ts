@@ -4,7 +4,7 @@ import { Sigma, Watcher } from './sym';
 import { spawnSigmaAsWindow } from './components/element/sigma-element';
 import { getWatchersByPredicate, refresh as refreshWatcherPredicates, onWatcherPredicatesChanged, eyeStyle } from './watcher-predicates';
 import type { Element } from '@teranos/elements';
-import { createTable, renderSparkline, tableCell } from '@teranos/elements';
+import { createTable, renderSparkline, tableCell, dividerFrom } from '@teranos/elements';
 import { windowOf, seriesOf, labelsOf, seenOver, lastOf, formatIn } from './components/sparkline';
 import type { Attestation } from './generated/proto/plugin/grpc/protocol/atsstore';
 
@@ -87,16 +87,16 @@ function renderPanel(): void {
     const oldest = d.oldest ? formatAge(d.oldest) : '';
     const newest = d.newest ? formatAge(d.newest) : '';
 
-    html += `<div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 6px 0; border-bottom: 1px solid #3c3836;">
+    html += `<div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 6px 0;">
         <span style="color: #a89984;">Sigmas: <span style="color: #ebdbb2; font-weight: 600;">${sigmaCount}</span></span>
         <span style="color: #a89984;">Observations: <span style="color: #ebdbb2; font-weight: 600;">${preserved}</span></span>
         ${oldest ? `<span style="color: #a89984;">Span: <span style="color: #ebdbb2;">${oldest} — ${newest}</span></span>` : ''}
-    </div>`;
+    </div>${dividerFrom().outerHTML}`;
 
     // Predicate breakdown — horizontal compact
     if (d.predicates && d.predicates.length > 0) {
         const predColors = ['#fe8019', '#fabd2f', '#b8bb26', '#83a598', '#d3869b', '#8ec07c', '#fb4934', '#d65d0e'];
-        html += '<div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0; border-bottom: 1px solid #3c3836;">';
+        html += '<div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0;">';
         // Each predicate over time and when last observed, not how many: one
         // window for them all, so a day sits at the same place on each line.
         // The histograms are keyed with every distill: layer stripped.
@@ -124,7 +124,7 @@ function renderPanel(): void {
                 <span style="color: #7c6f64; font-variant-numeric: tabular-nums;">${at === -Infinity ? '' : formatIn(at, w.unit)}</span>
             </span>`;
         }
-        html += '</div>';
+        html += '</div>' + dividerFrom().outerHTML;
     }
 
     // Top sigmas — table layout with timeline

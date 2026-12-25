@@ -10,7 +10,7 @@
  */
 
 import type { Element } from '@teranos/elements';
-import { wireExpandToWindow, canvasPlaced, preventDrag, createSymbolSpan, settleSymbolSpan, renderSparkline } from '@teranos/elements';
+import { wireExpandToWindow, canvasPlaced, preventDrag, createSymbolSpan, settleSymbolSpan, renderSparkline, dividerFrom } from '@teranos/elements';
 import type { Attestation } from '../../generated/proto/plugin/grpc/protocol/atsstore';
 import { Triplet, AX } from '../../sym';
 import { renderTriple } from './attestation-triple';
@@ -329,9 +329,8 @@ function buildTripletContent(attestations: Attestation[]): HTMLElement {
         const attrs = parseAttributes(att);
         if (attrs) {
             const attrDiv = renderAttestationAttrs(attrs);
-            attrDiv.style.borderTop = '1px solid var(--border)';
             attrDiv.style.paddingTop = '6px';
-            detail.appendChild(attrDiv);
+            detail.append(dividerFrom(), attrDiv);
         }
     }, { mute: TRIPLET_DIM });
 

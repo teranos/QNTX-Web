@@ -62,6 +62,13 @@ describe('Stands element', () => {
         expect(opened!.slug).toBe('boutique');
     });
 
+    // "Why can't the divider be a divider?"
+    test('a divider stands between two stands, and none after the last', () => {
+        renderStandList(container, [aStand(), aStand({ slug: 'garden' }), aStand({ slug: 'harbour' })], noop);
+        expect([...container.children].map((el) => (el as HTMLElement).dataset.divider ?? el.className))
+            .toEqual(['stand-row', 'horizontal', 'stand-row', 'horizontal', 'stand-row']);
+    });
+
     test('an empty list says so', () => {
         renderStandList(container, [], noop);
         expect(container.textContent).toContain('No stands yet');

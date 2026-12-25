@@ -13,7 +13,7 @@ import { isStructureItem, buildStructureViewer } from './bioviz/structure-render
 import { buildAlphaFoldViewer } from './bioviz/alphafold-viewer';
 import { isPdbData, buildPdbViewer } from './bioviz/pdb-viewer';
 import { isGenbankData, buildGenbankViewer } from './bioviz/genbank-renderer';
-import { preventDrag } from '@teranos/elements';
+import { preventDrag, dividerFrom } from '@teranos/elements';
 
 // Muted azure palette — shared with attestation-element.ts
 export const AZURE = '#8a969b';
@@ -315,14 +315,17 @@ export function renderItem(item: unknown): HTMLElement {
             container.appendChild(buildArrayPager(item));
         } else if (hasObjects) {
             // Small arrays of objects: render inline with separators
-            for (const elem of item) {
+            item.forEach((elem, i) => {
+                if (i > 0) {
+                    const line = dividerFrom();
+                    line.style.setProperty('--elements-frame', AZURE_BORDER);
+                    container.appendChild(line);
+                }
                 const itemEl = document.createElement('div');
-                itemEl.style.borderBottom = `1px solid ${AZURE_BORDER}`;
-                itemEl.style.paddingBottom = '4px';
-                itemEl.style.marginBottom = '4px';
+                itemEl.style.padding = i > 0 ? '4px 0' : '0 0 4px';
                 itemEl.appendChild(renderItem(elem));
                 container.appendChild(itemEl);
-            }
+            });
         } else {
             // Scalar arrays: compact list
             for (const elem of item) {

@@ -4,6 +4,7 @@
  * Supports local results (commands, subcanvas navigation) alongside server search results
  */
 
+import { dividerFrom } from '@teranos/elements';
 import { createNewType } from './type-definition-window.ts';
 import { escapeHtml } from './html-utils.ts';
 import type { RichSearchMatch, RichSearchResultsMessage } from './generated/proto/plugin/grpc/protocol/server.ts';
@@ -149,6 +150,7 @@ export class SearchView {
         if (this.localResults.length > 0 && this.serverResults.length > 0) {
             const divider = document.createElement('div');
             divider.className = 'search-section-divider';
+            divider.appendChild(dividerFrom());
             this.resultsElement.appendChild(divider);
         }
 

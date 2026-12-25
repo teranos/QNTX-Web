@@ -4,6 +4,7 @@
  * Lightweight notifications for non-critical errors and status updates
  */
 
+import { dividerFrom } from '@teranos/elements';
 import type { BuildInfo } from '../types/core';
 import { formatRelativeTime } from './html-utils';
 
@@ -112,10 +113,7 @@ export function showToast(message: string, options: ToastOptions = {}): void {
     if (details && details.length > 0) {
         const detailsContainer = document.createElement('div');
         detailsContainer.className = 'toast-details';
-        detailsContainer.style.display = 'none';
-        detailsContainer.style.marginTop = '6px';
         detailsContainer.style.paddingTop = '6px';
-        detailsContainer.style.borderTop = '1px solid rgba(255,255,255,0.1)';
         detailsContainer.style.fontFamily = 'var(--font-mono)';
         detailsContainer.style.color = 'var(--text-secondary, #999)';
         detailsContainer.style.maxHeight = '120px';
@@ -129,6 +127,12 @@ export function showToast(message: string, options: ToastOptions = {}): void {
             detailsContainer.appendChild(line);
         }
 
+        // 「[Opus 5.6] The line stands still over the details, which scroll.」
+        const fold = document.createElement('div');
+        fold.style.display = 'none';
+        fold.style.paddingTop = '6px';
+        fold.append(dividerFrom(), detailsContainer);
+
         const toggleBtn = document.createElement('button');
         toggleBtn.className = 'toast-details-toggle';
         toggleBtn.textContent = 'Show details';
@@ -140,13 +144,13 @@ export function showToast(message: string, options: ToastOptions = {}): void {
 
         toggleBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            const isHidden = detailsContainer.style.display === 'none';
-            detailsContainer.style.display = isHidden ? 'block' : 'none';
+            const isHidden = fold.style.display === 'none';
+            fold.style.display = isHidden ? 'block' : 'none';
             toggleBtn.textContent = isHidden ? 'Hide details' : 'Show details';
         });
 
         toast.appendChild(toggleBtn);
-        toast.appendChild(detailsContainer);
+        toast.appendChild(fold);
     }
 
     // Add close button

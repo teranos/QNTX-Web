@@ -16,6 +16,7 @@ import { AgyAgents } from "./agy";
 import { CodexAgents } from "./codex";
 import { Rooms } from "./rooms";
 import { TheCollected, Collections } from "./collected";
+import { UsageHere } from "./usage";
 
 const here = import.meta.dir;
 const web = join(here, "..");
@@ -331,6 +332,8 @@ function anthropicAm() {
     };
 }
 
+const usageHere = new UsageHere();
+
 /** The limit ROOT set on the mock's node. */
 let googleLimit = 0;
 /** The day's limit ROOT set on the mock's node. */
@@ -437,7 +440,8 @@ async function answer(req: Request, url: URL): Promise<Response> {
         ?? await collections.answer(method, path, req)
         ?? await filesAnswer(method, path, req)
         ?? await keysAnswer(level, method, path, req)
-        ?? await anthropicAnswer(method, path, req);
+        ?? await anthropicAnswer(method, path, req)
+        ?? await usageHere.answer(method, path, req);
     if (said) return said;
 
     if (method !== "GET" && method !== "HEAD") {

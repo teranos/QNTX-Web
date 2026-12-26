@@ -6,7 +6,7 @@
 // door is not thrown away — it is how you walked in, and it is how you walk back
 // out.
 
-import { apiFetch } from './client';
+import { nodeDID } from './client/node';
 import { log, SEG } from './logger';
 import { startField, type Field, type Mood } from './door-field';
 import { createButton } from './components/button';
@@ -157,17 +157,13 @@ function faceOf(did: string): {
 
 /** Puts the node's own identity on the door: its DID, and a colour from it. */
 async function wearNodeFace(door: HTMLElement): Promise<void> {
-    let did = '';
+    let did: string;
     try {
-        const response = await apiFetch('/.well-known/did.json');
-        if (!response.ok) return;
-        const doc = await response.json() as { id?: string };
-        did = typeof doc.id === 'string' ? doc.id : '';
+        did = await nodeDID();
     } catch (error: unknown) {
         log.warn(SEG.UI, '[Door] the node did not say who it is:', error);
         return;
     }
-    if (!did) return;
 
     const face = faceOf(did);
     const band = document.createElement('div');

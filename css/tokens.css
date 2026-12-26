@@ -227,7 +227,9 @@
     --elements-phone-valid: #0b4a2c;
     --elements-phone-on-valid: #a6f1f5;
     --elements-phone-hit: #b02f04;
+    --elements-phone-hit-stripe: #8a2402;
     --elements-phone-held: #f5c400;
+    --elements-phone-held-stripe: #dba600;
 
     /* Status Colors: Ghostty's palette */
     --color-success: var(--term-green);

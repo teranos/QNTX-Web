@@ -9,7 +9,7 @@
  */
 
 import { afterEach, describe, test, expect } from 'bun:test';
-import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, againstBefore, wouldHaveLeft, type GitHubUsage, type SentryUsage, type UsagePresses } from './usage-element';
+import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, againstBefore, wouldHaveLeft, type GitHubUsage, type Rate, type SentryUsage, type UsagePresses } from './usage-element';
 import type { Kept } from './sacred-error-element';
 
 const settled = () => new Promise(resolve => setTimeout(resolve, 20));
@@ -57,6 +57,7 @@ function pressed(over: Partial<UsagePresses> = {}) {
         each: async (n) => { done.push(`each ${n}`); },
         max: async (owner, n) => { done.push(`max ${owner} ${n}`); },
         cloud: async (name, n) => { done.push(`${name} ${n}`); },
+        rate: async (name, project, per, n) => { done.push(`${name} ${project || 'account'} ${per} ${n}`); },
         net: async (project, said) => { done.push(`net ${project} ${JSON.stringify(said)}`); },
         raise: async (project) => { done.push(`raise ${project}`); },
         say: async (project, said) => { done.push(`say ${project} ${JSON.stringify(said)}`); },
@@ -587,6 +588,125 @@ describe('Tim: a month at Google', () => {
         drawn.usage({ github: github(), claude, clouds: { Azure: { ...google, name: 'z', cost: 0, projects: [] }, Google: google, AWS: aws } });
         expect([...body.querySelectorAll('h2')].map(reads).slice(-3)).toEqual(['AWS', 'Google', 'Azure']);
         expect(reads(body)).toContain('$39.16/$50.00');
+    });
+});
+
+// "max rate: X day | Y week | Z month"
+describe('Tim: the max rate of a project', () => {
+    const rate = (over: Partial<Rate> = {}): Rate => ({ of: { day: 1, week: 0, month: 20 }, took: { day: 0.5, week: 2, month: 10 }, last: 'month', ...over });
+    const google = (over: Partial<Rate> = {}) => ({ name: 'Orchard', cost: 10, limit: 20, per_day: 0, until: '2027-01-01T00:00:00Z', currency: 'USD', rate: rate(), projects: [
+        { name: 'garden-1', cost: 10, limit: 20, per_day: 0, rate: rate(over) }, { name: 'shed-1', cost: 0, limit: 0, per_day: 0, rate: rate() },
+    ] });
+    const drawnOf = (over: Partial<UsagePresses> = {}, of: Partial<Rate> = {}) => {
+        const all = pressed(over);
+        all.drawn.usage({ github: github(), claude, clouds: { Google: google(of) } });
+        return { ...all, project: () => row(all.body, 'cloud Google garden-1') };
+    };
+    const four = (el: HTMLElement) => el.querySelector<HTMLElement>('.rate')!;
+    const says = (el: HTMLElement) => [...four(el).querySelectorAll('.says')].map(reads);
+    const tap = (el: HTMLElement, label: string) => [...four(el).querySelectorAll('button')].find(one => one.getAttribute('aria-label')!.startsWith(label))!.click();
+    const line = (el: HTMLElement) => el.querySelector<HTMLElement>('.week')!.style.getPropertyValue('--line');
+    const quiet = () => new Promise(resolve => setTimeout(resolve, 1100));
+
+    test('a day, a week and a month stand beside each other, each its own, and no field is there', () => {
+        const { project } = drawnOf();
+        expect(reads(four(project()).firstElementChild)).toBe('max rate:');
+        expect(says(project())).toEqual(['$1 day', '$\u2013 week', '$20 month']);
+        expect(four(project()).querySelector('input')).toBeNull();
+        expect(four(project()).dataset.open).toBe('');
+    });
+
+    // "when you tap either of them the other get displaced."
+    test('tapped it opens and the others give way; its middle and max rate: close it', () => {
+        const { project } = drawnOf();
+        for (const out of ['Max a day', 'Max rate of']) {
+            tap(project(), 'Max a day');
+            expect(four(project()).dataset.open).toBe('day');
+            expect([...four(project()).querySelectorAll<HTMLElement>('.per')].map(one => one.inert)).toEqual([false, true, true]);
+            tap(project(), out);
+            expect(four(project()).dataset.open).toBe('');
+        }
+    });
+
+    // "the - or + press affects with a 1s debounce, so two quick + + applies once"
+    test('two quick presses are said to the node once', async () => {
+        const { done, project } = drawnOf();
+        tap(project(), 'Max a week');
+        tap(project(), '$1 more a week');
+        tap(project(), '$1 more a week');
+        expect(says(project())[1]).toBe('$2 week');
+        expect(done).toEqual([]);
+        await quiet();
+        expect(done).toEqual(['Google garden-1 week 2']);
+        expect(says(project())[1]).toBe('$2 week');
+    });
+
+    test('the usage line is of the one last pressed, and moves with each press', () => {
+        const { project } = drawnOf();
+        expect(line(project())).toContain('50.00%');
+        tap(project(), 'Max a day');
+        tap(project(), '$1 more a day');
+        expect(line(project())).toContain('25.00%');
+        tap(project(), '$1 less a day');
+        expect(line(project())).toContain('50.00%');
+    });
+
+    test('who is billed has its own, and so has one billed nothing', async () => {
+        const { body, done, drawn } = pressed();
+        drawn.usage({ github: github(), claude, clouds: { Google: google(), Azure: { ...google(), name: 'z', cost: 0, projects: [] } } });
+        const of = (name: string) => [...body.querySelectorAll<HTMLElement>('.source')].find(el => reads(el.querySelector('span')) === name)!;
+        tap(of('Orchard'), 'Max a month');
+        tap(of('Orchard'), '$1 more a month');
+        tap(of('z'), 'Max a month');
+        tap(of('z'), '$1 less a month');
+        await quiet();
+        expect(done).toEqual(['Google account month 21', 'Azure account month 19']);
+        expect([of('Orchard'), of('z')].map(one => one.querySelectorAll('input').length)).toEqual([0, 0]);
+    });
+});
+
+describe('Spike: the max rate of a project', () => {
+    const rate: Rate = { of: { day: 0, week: 0, month: 20 }, took: { day: 0, week: 0, month: 10 }, last: 'month' };
+    const google = (cost: number) => ({ name: 'Orchard', cost, limit: 20, per_day: 0, until: '2027-01-01T00:00:00Z', currency: 'USD',
+        projects: [{ name: 'garden-1', cost, limit: 20, per_day: 0, rate: structuredClone(rate) }] });
+    const project = (body: HTMLElement) => row(body, 'cloud Google garden-1');
+    const press = (body: HTMLElement, label: string) => project(body).querySelector<HTMLElement>(`[aria-label^="${label}"]`)!.click();
+    const month = (body: HTMLElement) => reads(project(body).querySelectorAll('.says')[2]);
+
+    test('on the first of a month, with nothing billed yet, each project is still there', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude, clouds: { Google: google(0) } });
+        expect(project(body).querySelectorAll('.says').length).toBe(3);
+    });
+
+    test('it does not go below none', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude, clouds: { Google: google(10) } });
+        press(body, '$1 less a day');
+        expect(reads(project(body).querySelector('.says'))).toBe('$\u2013 day');
+    });
+
+    test('what the node says meanwhile takes neither the press nor what is open', async () => {
+        const { body, done, drawn } = pressed();
+        drawn.usage({ github: github(), claude, clouds: { Google: google(10) } });
+        press(body, 'Max a month');
+        press(body, '$1 more a month');
+        drawn.usage({ github: github(), claude, clouds: { Google: google(11) } });
+        expect(month(body)).toBe('$21 month');
+        expect(project(body).querySelector<HTMLElement>('.rate')!.dataset.open).toBe('month');
+        press(body, '$1 more a month');
+        await new Promise(resolve => setTimeout(resolve, 1100));
+        expect(done).toEqual(['Google garden-1 month 22']);
+    });
+
+    test('refused it goes back to what stands, and why is said there', async () => {
+        const { body, drawn } = pressed({ rate: async () => { throw new Error('the node keeps no max there'); } });
+        drawn.usage({ github: github(), claude, clouds: { Google: google(10) } });
+        press(body, 'Max a month');
+        press(body, '$1 more a month');
+        await new Promise(resolve => setTimeout(resolve, 1100));
+        expect(month(body)).toBe('$20 month');
+        expect(reads(project(body))).toContain('the node keeps no max there');
     });
 });
 

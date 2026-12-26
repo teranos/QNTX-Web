@@ -11,7 +11,7 @@
 // "so i have good control over where i allocate spend to, given a week."
 
 import type { Element } from '@teranos/elements';
-import { phoneFrom, type Phone, type PhoneRow, type PhoneStamp } from '@teranos/elements/phone';
+import { phoneFrom, usageLine, type Phone, type PhoneRow, type PhoneStamp } from '@teranos/elements/phone';
 import type { SacredError } from 'sacred-error';
 import { openElement } from './sidebar.ts';
 import { apiJson } from './client/http';
@@ -107,6 +107,17 @@ export interface NetWay { today: number; hours: number[] }
  */
 export interface NetUsage { in: NetWay; out: NetWay & { cap: number; per_day: number; full: boolean }; raised_by: number; why?: string }
 
+const PERS = ['day', 'week', 'month'] as const;
+export type Per = typeof PERS[number];
+
+/**
+ * "max rate: X day | Y week | Z month"
+ *
+ * 「[Opus 5.6] The most a project may cost a day, a week and a month, three limits of their own, 0 for none; what each took」
+ * 「[Opus 5.6] so far; and which was pressed last.」
+ */
+export interface Rate { of: Record<Per, number>; took: Record<Per, number>; last: Per }
+
 /** "what is google costing me per month, and the limit i set on it." */
 export interface CloudUsage {
     /** 「[Opus 5.6] Who is billed, by its name there.」 */
@@ -118,7 +129,9 @@ export interface CloudUsage {
     currency: string;
     /** 「[Opus 5.6] Each project or account there whose cost is known, against its own limit.」 */
     /** 「[Opus 5.6] cost_unknown is one whose cost is reported nowhere, there for its net.」 */
-    projects: { name: string; cost: number; limit: number; per_day: number; cost_unknown?: boolean; net?: NetUsage }[];
+    projects: { name: string; cost: number; limit: number; per_day: number; cost_unknown?: boolean; net?: NetUsage; rate?: Rate }[];
+    /** 「[Opus 5.6] That of who is billed. A node that says none is asked its max a month as before.」 */
+    rate?: Rate;
     why?: string;
 }
 
@@ -149,6 +162,8 @@ export interface UsagePresses {
     max(owner: string, dollars: number): Promise<void>;
     /** 「[Opus 5.6] ROOT's limit of a month at a cloud, in the currency it bills in.」 */
     cloud(name: CloudName, amount: number): Promise<void>;
+    /** 「[Opus 5.6] The most a project at a cloud may cost, in dollars; no project is who is billed there.」 */
+    rate(cloud: CloudName, project: string, per: Per, amount: number): Promise<void>;
     /** "and be able to increase what i think is ok daily to be increased" */
     net(project: string, said: { more: true } | { per_day: number }): Promise<void>;
     raise(project: string): Promise<void>;
@@ -249,6 +264,34 @@ const loginOf = (namespace: string) => `/api/agents/${encodeURIComponent(namespa
 
 /** 「[Opus 5.6] When something begins again, as a line is drawn by it: Unix seconds.」 */
 const seconds = (at: string) => Date.parse(at) / 1000;
+
+/** 「[Opus 5.6] When this day, week or month is over, in Unix seconds: a week begins on Monday.」 */
+function endOf(per: Per, now: number): number {
+    const at = new Date(now), [year, month, day] = [at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()];
+    return (per === 'day' ? Date.UTC(year, month, day + 1) : per === 'week' ? Date.UTC(year, month, day + 7 - (at.getUTCDay() + 6) % 7) : Date.UTC(year, month + 1, 1)) / 1000;
+}
+
+// 「[Opus 5.6] A quiet second after the last press, and it is said to the node.」
+const QUIET_MS = 1000;
+
+// "when you tap either of them the other get displaced."
+// 「[Opus 5.6] Four quarters; the one opened takes three, a third of them each for less, itself, and more.」
+const RATE_LOOK = `
+.rate{font-size:var(--text-xs);overflow:hidden;grid-template-columns:1fr 1fr 1fr 1fr;transition:grid-template-columns .32s cubic-bezier(.3,.7,.2,1)}
+.rate[data-open=day]{grid-template-columns:1fr 3fr 0fr 0fr}
+.rate[data-open=week]{grid-template-columns:1fr 0fr 3fr 0fr}
+.rate[data-open=month]{grid-template-columns:1fr 0fr 0fr 3fr}
+.rate button{height:100%;display:flex;align-items:center;justify-content:center;white-space:pre;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.rate > button{color:var(--soft)}
+.rate > .per{overflow:hidden;min-width:0;justify-content:stretch;color:var(--soft);border-left:.5px solid var(--edge)}
+.rate > .per.last{color:var(--ink)}
+.rate > .per[inert]{border-left:0}
+.per .says{flex:1 1 auto;min-width:0}
+.per .step{flex:none;width:0;opacity:0;overflow:hidden;font-size:var(--text-field);transition:width .32s cubic-bezier(.3,.7,.2,1),opacity .2s}
+.per.opened .step{width:calc(100% / 3);opacity:1}
+.per.opened .says{font-size:var(--text-md)}
+@media (prefers-reduced-motion:reduce){.rate,.per .step{transition:none}}
+`;
 
 /** Exported for tests: what is used, drawn into a phone (@teranos/elements/phone). */
 export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => number = Date.now): UsageDrawn {
@@ -353,18 +396,103 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
         ];
     };
 
+    /** 「[Opus 5.6] What was done at each max rate and the node does not say yet: the one open, the one last pressed, what was pressed.」 */
+    interface Pressed { open?: Per; last?: Per; to: Partial<Record<Per, number>>; quiet: Partial<Record<Per, ReturnType<typeof setTimeout>>>; why: string }
+    const pressedAt = new Map<string, Pressed>();
+    const rateKey = (cloud: CloudName, project: string) => `${cloud} ${project}`;
+    const pressedOf = (key: string): Pressed => {
+        const at = pressedAt.get(key) ?? { to: {}, quiet: {}, why: '' };
+        pressedAt.set(key, at);
+        return at;
+    };
+    const rateLine = (key: string, rate: Rate, perDay: number) => {
+        const { last: per = rate.last, to } = pressedOf(key);
+        return { took: rate.took[per], of: to[per] ?? rate.of[per], perDay, until: endOf(per, now()) };
+    };
+
+    const maxRate = (cloud: CloudName, project: string, name: string, rate: Rate, perDay: number): Node[] => {
+        const key = rateKey(cloud, project), at = pressedOf(key);
+        const el = document.createElement('div');
+        el.className = 'four rate';
+        const button = (className: string, label: string, does: () => void) => {
+            const one = document.createElement('button');
+            one.type = 'button'; one.className = className; one.dataset.focus = `rate ${key} ${label}`;
+            one.setAttribute('aria-label', label);
+            one.addEventListener('click', does);
+            return one;
+        };
+        const amount = (per: Per) => at.to[per] ?? rate.of[per];
+        const reads = (per: Per) => {
+            const n = amount(per);
+            return `$${n === 0 ? '\u2013' : Number.isInteger(n) ? n : n.toFixed(2)} ${per}`;
+        };
+        const apply = async (per: Per) => {
+            const to = at.to[per];
+            if (to === undefined) return;
+            try {
+                if (to !== rate.of[per]) await presses.rate(cloud, project, per, to);
+                // 「[Opus 5.6] It stands so from here on: what the node says next says the same.」
+                const stands = project ? read?.clouds?.[cloud]?.projects.find(one => one.name === project)?.rate : read?.clouds?.[cloud]?.rate;
+                if (stands) { stands.of[per] = to; stands.last = per; }
+            } catch (err) {
+                log.warn(SEG.UI, `[Usage] the max a ${per} of ${name} was not set`, err);
+                at.why = err instanceof Error ? err.message : String(err);
+            }
+            // 「[Opus 5.6] Pressed again meanwhile, that press is still to be said.」
+            if (at.to[per] === to) delete at.to[per];
+            phone.draw();
+        };
+        // "the - or + press affects with a 1s debounce, so two quick + + applies once"
+        const step = (per: Per, by: 1 | -1) => {
+            at.to[per] = Math.max(0, Math.round((amount(per) + by) * 100) / 100);
+            at.last = per;
+            at.why = '';
+            clearTimeout(at.quiet[per]);
+            at.quiet[per] = setTimeout(() => void apply(per), QUIET_MS);
+            tell();
+        };
+        const out = button('', `Max rate of ${name}`, () => { delete at.open; tell(); });
+        out.textContent = 'max rate:';
+        const parts = PERS.map((per) => {
+            const part = document.createElement('div');
+            const less = button('step', `$1 less a ${per} for ${name}`, () => step(per, -1)), more = button('step', `$1 more a ${per} for ${name}`, () => step(per, 1));
+            less.textContent = '\u2212';
+            more.textContent = '+';
+            const says = button('says', `Max a ${per}`, () => { if (at.open === per) delete at.open; else at.open = at.last = per; tell(); });
+            part.append(less, says, more);
+            return { per, part, less, says, more };
+        });
+        const tell = () => {
+            el.dataset.open = at.open ?? '';
+            for (const { per, part, less, says, more } of parts) {
+                const opened = at.open === per;
+                part.className = `per${opened ? ' opened' : ''}${per === (at.last ?? rate.last) ? ' last' : ''}`;
+                part.inert = at.open !== undefined && !opened;
+                less.inert = more.inert = !opened;
+                says.textContent = reads(per);
+                says.setAttribute('aria-label', `Max a ${per} of ${name}, ${reads(per)}`);
+            }
+            // "so changing the value should show you the usage line update as you adjust it."
+            const line = el.closest('.row')?.querySelector<HTMLElement>('.head .week');
+            line?.style.setProperty('--line', usageLine(rateLine(key, rate, perDay), 'spent', now() / 1000));
+        };
+        el.append(out, ...parts.map(one => one.part));
+        tell();
+        return at.why ? [el, phone.said(at.why)] : [el];
+    };
+
     // "what you have now doesnt cohere with how we do it for GitHub"
     // 「[Opus 5.6] Who is billed there as an organization is: a card once it is billed, one line until then.」
-    const atCloud = (phone: Phone, cloud: CloudName, { name, cost, limit, per_day, until, currency, projects, why }: CloudUsage): Node[] => {
+    const atCloud = (phone: Phone, cloud: CloudName, { name, cost, limit, per_day, until, currency, projects, why, rate }: CloudUsage): Node[] => {
         const key = `cloud ${cloud}`;
         const says = (n: number) => money(n, currency);
         const drawn: Node[] = [phone.heading(cloud)];
         if (why) drawn.push(phone.said(why));
         if (!currency) return drawn;
-        const sets = phone.asks({
+        const sets = rate ? maxRate(cloud, '', name, rate, per_day) : phone.asks({
             key: `max ${key}`, says: `Max a month, ${says(0).slice(0, 1)}`, stands: limit.toFixed(2), label: `Max a month at ${cloud}`, does: n => presses.cloud(cloud, n),
         });
-        if (!(cost > 0) && !projects.some(one => one.net)) return [...drawn, phone.short({ key, name, number: why ? '' : says(cost), inside: sets })];
+        if (!(cost > 0) && !projects.some(one => one.net || one.rate)) return [...drawn, phone.short({ key, name, number: why ? '' : says(cost), inside: sets })];
         drawn.push(phone.source({
             key,
             // 「[Opus 5.6] A month Google has not reported yet has no amount, here as on one line.」
@@ -372,10 +500,16 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
             sets,
             // "the usage line, the red/orange/green one, that is an easy fit no ?"
             rows: projects.map((one): PhoneRow => ({
-                key: `${key} ${one.name}`, name: one.name, number: one.cost_unknown ? '' : says(one.cost), quiet: one.cost === 0 && !one.net,
-                shows: one.cost_unknown ? { stamp: '', tone: '' } : { line: { took: one.cost, of: one.limit, perDay: one.per_day, until: seconds(until) }, means: 'spent' },
+                key: `${key} ${one.name}`, name: one.name, number: one.cost_unknown ? '' : says(one.cost), quiet: one.cost === 0 && !one.net && !one.rate,
+                shows: one.rate ? { line: rateLine(rateKey(cloud, one.name), one.rate, one.per_day), means: 'spent' } : one.cost_unknown ? { stamp: '', tone: '' } : { line: { took: one.cost, of: one.limit, perDay: one.per_day, until: seconds(until) }, means: 'spent' },
                 // "when i tap qntx-506807"
-                ...(one.net ? { inside: phone => [...(one.net!.why ? [phone.said(one.net!.why)] : []), ...phone.rows(netRows(one.name, one.net!))] } : {}),
+                ...(one.rate || one.net ? {
+                    inside: phone => [
+                        ...(one.rate ? maxRate(cloud, one.name, one.name, one.rate, one.per_day) : []),
+                        ...(one.net?.why ? [phone.said(one.net.why)] : []),
+                        ...(one.net ? phone.rows(netRows(one.name, one.net)) : []),
+                    ],
+                } : {}),
             })),
         }));
         return drawn;
@@ -493,9 +627,12 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
 
     const phone = phoneFrom(host, {
         draws: it => [...gitHub(it), ...ofSentry(it), ...claudeCode(it), ...clouds(it)],
-        stands: () => [read, sentry, rows.map(row => [row.key, row.today, row.count]), unread, [...began], Math.floor(now() / HOUR)],
+        stands: () => [read, sentry, rows.map(row => [row.key, row.today, row.count]), unread, [...began], [...pressedAt].map(([key, { why }]) => [key, why]), Math.floor(now() / HOUR)],
         now,
     });
+    const look = document.createElement('style');
+    look.textContent = RATE_LOOK;
+    host.shadowRoot!.appendChild(look);
     phone.draw();
     return {
         usage: (said) => { read = said; unread.usage = ''; phone.draw(); },
@@ -606,6 +743,7 @@ export function createUsageElement(): Element {
                     turns.pressed('usage');
                     ask();
                 },
+                rate: async (cloud, project, per, amount) => { await post('/api/usage/rate', { cloud, project, per, amount }); turns.pressed('usage'); ask(); },
                 net: async (project, said) => { await post('/api/usage/net', { project, ...said }); turns.pressed('usage'); ask(); },
                 raise: project => onSentry('/api/sentry/raise', { project }),
                 say: (project, said) => onSentry('/api/sentry/project', { project, ...said }),

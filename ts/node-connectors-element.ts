@@ -5,6 +5,7 @@
 import type { Element } from '@teranos/elements';
 import { fieldFrom, flowFrom, pressFrom, tray, type FlowHandle, type FlowStep } from '@teranos/elements';
 import { apiJson } from './client/http';
+import { nodeDID } from './client/node';
 import { log, SEG } from './logger';
 import type { AgyAm } from './agents-element';
 import { ANTHROPIC, GOOGLE, OBSIDIAN, markOf } from './brand-marks';
@@ -586,12 +587,12 @@ async function nodeIdentity(): Promise<NodeIdentity> {
     const [card, discovery, did, listed] = await Promise.all([
         apiJson<{ card: { name?: string } }>('/am/node'),
         apiJson<{ issuer: string }>('/.well-known/openid-configuration'),
-        apiJson<{ id: string }>('/.well-known/did.json'),
+        nodeDID(),
         apiJson<{ namespaces: { name: string }[] }>('/api/namespaces'),
     ]);
     const name = card.card?.name;
     if (!name) throw new Error('the node card names no node');
-    return { name, issuer: discovery.issuer, did: did.id, namespaces: (listed.namespaces ?? []).map((n) => n.name) };
+    return { name, issuer: discovery.issuer, did, namespaces: (listed.namespaces ?? []).map((n) => n.name) };
 }
 
 export function createNodeConnectorsElement(): Element {

@@ -13,6 +13,7 @@
 
 import { apiFetch } from './client';
 import { apiJson } from './client/http';
+import { nodeDID, NODE_SAYS_ITS_KEY_AT } from './client/node';
 import { AM } from './sym';
 import { escapeHtml } from './html-utils';
 import { log, SEG } from './logger.ts';
@@ -56,21 +57,15 @@ export function updateAmCapabilities(data: SystemCapabilitiesMessage): void {
     if (amElement) renderAm();
 }
 
-// The node's did:key, served publicly at /.well-known/did.json. It is the
-// anchor ADR-010 says everything else references, so ≡ states it rather than
-// leaving the node anonymous to its own operator.
+// 「[Fable 5.2] The node's did:key. It is the anchor ADR-010 says everything else」
+// 「[Fable 5.2] references, so ≡ states it rather than leaving the node anonymous to its」
+// 「[Fable 5.2] own operator.」
 async function loadNodeDID(): Promise<void> {
     try {
-        const response = await apiFetch('/.well-known/did.json');
-        if (!response.ok) {
-            log.warn(SEG.SELF, `[am] DID document unavailable: ${response.status} ${response.statusText}`);
-            return;
-        }
-        const doc = await response.json();
-        amNodeDID = typeof doc?.id === 'string' ? doc.id : null;
+        amNodeDID = await nodeDID();
         if (amElement) renderAm();
     } catch (error: unknown) {
-        log.warn(SEG.SELF, `[am] DID document fetch failed: ${error instanceof Error ? error.message : String(error)}`);
+        log.warn(SEG.SELF, `[am] the node did not say its key: ${error instanceof Error ? error.message : String(error)}`);
     }
 }
 
@@ -286,7 +281,7 @@ async function loadRootsClient(): Promise<void> {
 }
 
 // Who this is for: whoever reaches these (audience.ts).
-export const needs = ['/.well-known/did.json'] as const;
+export const needs = [NODE_SAYS_ITS_KEY_AT] as const;
 
 /** ≡ in the tray: a window, the same form as ⍟. */
 export function createAmElement() {

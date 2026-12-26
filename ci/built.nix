@@ -13,26 +13,11 @@ let
   release = "\${{ github.event_name == 'pull_request' && format('built-pull-{0}', github.event.pull_request.number) || 'built-main' }}";
   commit = "\${{ github.event.pull_request.head.sha || github.sha }}";
   ours = "(github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)";
-in
-{
-  name = "Built";
 
-  concurrency = {
-    group = "built-\${{ github.event.pull_request.number || github.ref_name }}";
-    cancel-in-progress = false;
-  };
-
-  on = {
-    push.branches = [ "main" ];
-    pull_request.types = [ "opened" "synchronize" "reopened" "closed" ];
-  };
-
-  permissions.contents = "write";
-
-  jobs.tree = {
-    name = "QNTX-Web, as a tree a machine is put";
+  treeOf = { arch, runner, bun, name, heads }: {
+    inherit name;
     "if" = "github.event.action != 'closed' && ${ours}";
-    runs-on = "ubuntu-latest";
+    runs-on = runner;
     env = {
       COMMIT = commit;
       RELEASE = release;
@@ -60,11 +45,11 @@ in
           mkdir tree
           # 「[Opus 5.5] baseline: T's i5-2500S has no AVX2, and bun-linux-x64's qntx-web died there」
           # 「[Opus 5.5] at its first instruction of it (SIGILL, 2026-12-13).」
-          bun build --compile --target=bun-linux-x64-baseline dev-server.ts --outfile tree/qntx-web
+          bun build --compile --target=${bun} dev-server.ts --outfile tree/qntx-web
           cp -R dist tree/dist
           printf '%s\n' "$COMMIT" > tree/commit
-          tar -czf "QNTX-Web-x86_64-linux-$COMMIT.tar.gz" -C tree .
-          ls -l "QNTX-Web-x86_64-linux-$COMMIT.tar.gz"
+          tar -czf "QNTX-Web-${arch}-linux-$COMMIT.tar.gz" -C tree .
+          ls -l "QNTX-Web-${arch}-linux-$COMMIT.tar.gz"
         '';
       }
 
@@ -74,7 +59,7 @@ in
         name = "It serves the page from the tree, opened where nothing was built";
         run = ''
           mkdir opened
-          tar -xzf "QNTX-Web-x86_64-linux-$COMMIT.tar.gz" -C opened
+          tar -xzf "QNTX-Web-${arch}-linux-$COMMIT.tar.gz" -C opened
           test "$(cat opened/commit)" = "$COMMIT"
           docker run --rm -v "$PWD/opened":/web:ro -w /web \
             -e QNTX_WEB_BUILT=1 -e FRONTEND_PORT=8820 -e QNTX_BACKEND=http://127.0.0.1:8770 -e HOME=/tmp \
@@ -102,16 +87,50 @@ in
         run = ''
           if ! gh release view "$RELEASE" > /dev/null 2>&1; then
             gh release create "$RELEASE" --prerelease --target "$COMMIT" --title "$RELEASE" \
-              --notes "QNTX-Web for x86_64 Linux as a tree for each commit, and head naming the newest: what mycelia puts on a machine that serves this page."
+              --notes "QNTX-Web for x86_64 and arm64 Linux as a tree for each commit, and head naming the newest: what mycelia puts on a machine that serves this page." || gh release view "$RELEASE" > /dev/null
           fi
-          gh release upload "$RELEASE" "QNTX-Web-x86_64-linux-$COMMIT.tar.gz" --clobber
+          gh release upload "$RELEASE" "QNTX-Web-${arch}-linux-$COMMIT.tar.gz" --clobber
+        '' + (if heads then ''
           printf '%s\n' "$COMMIT" > head
           gh release upload "$RELEASE" head --clobber
-          gh release view "$RELEASE" --json assets --jq '.assets | map(select(.name != "head")) | sort_by(.createdAt) | reverse | .[6:] | .[].name' |
+          gh release view "$RELEASE" --json assets --jq '.assets | map(select(.name != "head")) | sort_by(.createdAt) | reverse | .[12:] | .[].name' |
             while read -r old; do gh release delete-asset "$RELEASE" "$old" --yes; done
-        '';
+        '' else "");
       }
     ];
+  };
+in
+{
+  name = "Built";
+
+  concurrency = {
+    group = "built-\${{ github.event.pull_request.number || github.ref_name }}";
+    cancel-in-progress = false;
+  };
+
+  on = {
+    push.branches = [ "main" ];
+    pull_request.types = [ "opened" "synchronize" "reopened" "closed" ];
+  };
+
+  permissions.contents = "write";
+
+  jobs.tree = treeOf {
+    name = "QNTX-Web, as a tree a machine is put";
+    arch = "x86_64";
+    runner = "ubuntu-latest";
+    bun = "bun-linux-x64-baseline";
+    heads = true;
+  };
+
+  # 「[Opus 5.6] An arm64 machine's tree, built and opened on one. head waits for the x86_64 tree alone: an arm64」
+  # 「[Opus 5.6] machine that asks before its own is there keeps what stands, and asks again.」
+  jobs.tree-arm = treeOf {
+    name = "QNTX-Web, as a tree an arm64 machine is put";
+    arch = "aarch64";
+    runner = "ubuntu-24.04-arm";
+    bun = "bun-linux-arm64";
+    heads = false;
   };
 
   # 「[Opus 5.5] A pull request that closed: its release goes, so a machine that followed it」

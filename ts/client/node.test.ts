@@ -1,6 +1,5 @@
 /**
  * "why is Node Connectors special compared to the rest, why does it deserver boutique code, why is it allowed to break"
- * "the solution is probably less not more"
  */
 
 import { describe, test, expect, mock, beforeEach, afterEach } from 'bun:test';

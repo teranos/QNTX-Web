@@ -1,8 +1,9 @@
+// "I really am not backing off from this direction"
+// "If i cant get into Node connectors, why would i be allowed to login and logout and manage users and change cost limits and so on"
 // "why is Node Connectors special compared to the rest, why does it deserver boutique code, why is it allowed to break"
-// "the solution is probably less not more"
-// 「[Fable 5.2] Who the node is, the page asks here and nowhere else. The door, am and Node Connectors each asked」
-// 「[Fable 5.2] /.well-known/did.json themselves, and stayed behind when laye, in front of the node, began to answer」
-// 「[Fable 5.2] that address with its own key (Ground-Institute/laye crates/laye-front/src/itself.rs).」
+// 「[Fable 5.2] The direction is laye in front of the node: laye answers /.well-known/did.json with its own key」
+// 「[Fable 5.2] (Ground-Institute/laye crates/laye-front/src/itself.rs). The door, am and Node Connectors each asked that」
+// 「[Fable 5.2] address themselves, and stayed behind. Who the node is, the page asks here and nowhere else.」
 
 import { apiJson } from './http';
 

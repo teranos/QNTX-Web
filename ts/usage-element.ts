@@ -28,6 +28,7 @@ const SENTRY_DAY_LINK = 'qntx://sentry-day';
 const USAGE_LINK = 'qntx://usage';
 
 // 「[Fable 5.2] How many errors a project shows, the most fired today first, and how many its "show more" does.」
+const MB = 1_000_000;
 const ERRORS_FIRST = 5;
 const ERRORS_SHOWN = 25;
 
@@ -95,6 +96,17 @@ export interface ClaudeLogin {
 // "to me it seems like we can have the exact same thing for Azure and AWS"
 export type CloudName = 'AWS' | 'Azure' | 'Google';
 
+/** 「[Opus 5.6] One way over the net, in bytes: since the UTC day began, and in each of the last hours.」 */
+export interface NetWay { today: number; hours: number[] }
+
+/**
+ * "i expect to see two more rows, Net In, Net Out"
+ *
+ * 「[Opus 5.6] What goes over the net of a project (QNTX server/usage/net.go Net). Out has what is OK a day: cap, and per_day」
+ * 「[Opus 5.6] with what today was raised by. In has no limit.」
+ */
+export interface NetUsage { in: NetWay; out: NetWay & { cap: number; per_day: number; full: boolean }; raised_by: number; why?: string }
+
 /** "what is google costing me per month, and the limit i set on it." */
 export interface CloudUsage {
     /** 「[Opus 5.6] Who is billed, by its name there.」 */
@@ -105,7 +117,8 @@ export interface CloudUsage {
     until: string;
     currency: string;
     /** 「[Opus 5.6] Each project or account there whose cost is known, against its own limit.」 */
-    projects: { name: string; cost: number; limit: number; per_day: number }[];
+    /** 「[Opus 5.6] cost_unknown is one whose cost is reported nowhere, there for its net.」 */
+    projects: { name: string; cost: number; limit: number; per_day: number; cost_unknown?: boolean; net?: NetUsage }[];
     why?: string;
 }
 
@@ -136,6 +149,8 @@ export interface UsagePresses {
     max(owner: string, dollars: number): Promise<void>;
     /** 「[Opus 5.6] ROOT's limit of a month at a cloud, in the currency it bills in.」 */
     cloud(name: CloudName, amount: number): Promise<void>;
+    /** "and be able to increase what i think is ok daily to be increased" */
+    net(project: string, said: { more: true } | { per_day: number }): Promise<void>;
     raise(project: string): Promise<void>;
     say(project: string, said: { paused?: boolean; per_day?: number }): Promise<void>;
     /** 「[Opus 5.6] Begins the login of a namespace to Claude, and gives where to log in.」 */
@@ -312,6 +327,30 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
         return drawn;
     };
 
+    // 「[Opus 5.6] In is only said. Out is red once it hit what is OK a day, and is raised there.」
+    const netRows = (project: string, { in: into, out, raised_by, why }: NetUsage): PhoneRow[] => {
+        const mb = (bytes: number) => Math.round(bytes / MB).toLocaleString('en');
+        const way = (name: string, { today, hours }: NetWay): Omit<PhoneRow, 'inside'> =>
+            ({ key: `net ${project} ${name}`, name, shows: { hours }, number: why && today === 0 ? '' : `${mb(today)} MB` });
+        const goesOut = way('Net Out', out), { key } = goesOut, raised = out.per_day - out.cap;
+        return [
+            { ...way('Net In', into), inside: phone => [phone.limit(`${mb(into.today)} MB`, 'today')] },
+            {
+                ...goesOut, tone: out.full ? 'hit' : '',
+                inside: phone => [
+                    phone.limit(`${mb(out.today)}/${mb(out.per_day)} MB`, 'today'),
+                    phone.levers({
+                        more: { key, says: `+${mb(raised_by)} MB`, label: `${mb(raised_by)} MB more today for Net Out of ${project}`, does: () => presses.net(project, { more: true }) },
+                        own: {
+                            key, stands: String(Math.round(out.cap / MB)), after: raised > 0 ? ` +${mb(raised)} MB/day` : ' MB/day', label: `Net Out of ${project}, MB a day`,
+                            does: n => presses.net(project, { per_day: Math.round(n * MB) }),
+                        },
+                    }),
+                ],
+            },
+        ];
+    };
+
     // "what you have now doesnt cohere with how we do it for GitHub"
     // 「[Opus 5.6] Who is billed there as an organization is: a card once it is billed, one line until then.」
     const atCloud = (phone: Phone, cloud: CloudName, { name, cost, limit, per_day, until, currency, projects, why }: CloudUsage): Node[] => {
@@ -323,15 +362,17 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
         const sets = phone.asks({
             key: `max ${key}`, says: `Max a month, ${says(0).slice(0, 1)}`, stands: limit.toFixed(2), label: `Max a month at ${cloud}`, does: n => presses.cloud(cloud, n),
         });
-        if (!(cost > 0)) return [...drawn, phone.short({ key, name, number: why ? '' : says(cost), inside: sets })];
+        if (!(cost > 0) && !projects.some(one => one.net)) return [...drawn, phone.short({ key, name, number: why ? '' : says(cost), inside: sets })];
         drawn.push(phone.source({
             key,
             says: [name, `${says(per_day)} per day`, limit ? `${says(cost)}/${says(limit)}` : says(cost), limit ? lasts(cost, limit, per_day, until, now()) : ''],
             sets,
             // "the usage line, the red/orange/green one, that is an easy fit no ?"
-            rows: projects.map(one => ({
-                key: `${key} ${one.name}`, name: one.name, number: says(one.cost), quiet: one.cost === 0,
-                shows: { line: { took: one.cost, of: one.limit, perDay: one.per_day, until: seconds(until) }, means: 'spent' },
+            rows: projects.map((one): PhoneRow => ({
+                key: `${key} ${one.name}`, name: one.name, number: one.cost_unknown ? '' : says(one.cost), quiet: one.cost === 0 && !one.net,
+                shows: one.cost_unknown ? { stamp: '', tone: '' } : { line: { took: one.cost, of: one.limit, perDay: one.per_day, until: seconds(until) }, means: 'spent' },
+                // "when i tap qntx-506807"
+                ...(one.net ? { inside: phone => [...(one.net!.why ? [phone.said(one.net!.why)] : []), ...phone.rows(netRows(one.name, one.net!))] } : {}),
             })),
         }));
         return drawn;
@@ -503,7 +544,7 @@ function followNode(body: HTMLElement, drawn: UsageDrawn, turns: ReturnType<type
 }
 
 // 「[Fable 5.2] Who this is for: whoever reaches these (audience.ts).」
-export const needs = ['/api/usage', '/api/usage/sentry', '/api/usage/repo', '/api/usage/limit', '/api/google/limit', '/api/sentry/raise', '/api/sentry/project', '/api/errors'] as const;
+export const needs = ['/api/usage', '/api/usage/sentry', '/api/usage/repo', '/api/usage/limit', '/api/usage/net', '/api/google/limit', '/api/sentry/raise', '/api/sentry/project', '/api/errors'] as const;
 
 /** 「[Fable 5.2] A link that opens this element, and the repository it names, if one.」 */
 export interface UsageLink { repo?: string }
@@ -562,6 +603,7 @@ export function createUsageElement(): Element {
                     turns.pressed('usage');
                     ask();
                 },
+                net: async (project, said) => { await post('/api/usage/net', { project, ...said }); turns.pressed('usage'); ask(); },
                 raise: project => onSentry('/api/sentry/raise', { project }),
                 say: (project, said) => onSentry('/api/sentry/project', { project, ...said }),
                 logIn: async (namespace) => {

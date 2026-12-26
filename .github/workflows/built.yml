@@ -55,7 +55,46 @@
         },
         {
           "name": "On the release a machine asks",
-          "run": "if ! gh release view \"$RELEASE\" > /dev/null 2>&1; then\n  gh release create \"$RELEASE\" --prerelease --target \"$COMMIT\" --title \"$RELEASE\" \\\n    --notes \"QNTX-Web for x86_64 Linux as a tree for each commit, and head naming the newest: what mycelia puts on a machine that serves this page.\"\nfi\ngh release upload \"$RELEASE\" \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\" --clobber\nprintf '%s\\n' \"$COMMIT\" > head\ngh release upload \"$RELEASE\" head --clobber\ngh release view \"$RELEASE\" --json assets --jq '.assets | map(select(.name != \"head\")) | sort_by(.createdAt) | reverse | .[6:] | .[].name' |\n  while read -r old; do gh release delete-asset \"$RELEASE\" \"$old\" --yes; done\n"
+          "run": "if ! gh release view \"$RELEASE\" > /dev/null 2>&1; then\n  gh release create \"$RELEASE\" --prerelease --target \"$COMMIT\" --title \"$RELEASE\" \\\n    --notes \"QNTX-Web for x86_64 and arm64 Linux as a tree for each commit, and head naming the newest: what mycelia puts on a machine that serves this page.\" || gh release view \"$RELEASE\" > /dev/null\nfi\ngh release upload \"$RELEASE\" \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\" --clobber\nprintf '%s\\n' \"$COMMIT\" > head\ngh release upload \"$RELEASE\" head --clobber\ngh release view \"$RELEASE\" --json assets --jq '.assets | map(select(.name != \"head\")) | sort_by(.createdAt) | reverse | .[12:] | .[].name' |\n  while read -r old; do gh release delete-asset \"$RELEASE\" \"$old\" --yes; done\n"
+        }
+      ]
+    },
+    "tree-arm": {
+      "env": {
+        "COMMIT": "${{ github.event.pull_request.head.sha || github.sha }}",
+        "GH_REPO": "${{ github.repository }}",
+        "GH_TOKEN": "${{ github.token }}",
+        "RELEASE": "${{ github.event_name == 'pull_request' && format('built-pull-{0}', github.event.pull_request.number) || 'built-main' }}"
+      },
+      "if": "github.event.action != 'closed' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)",
+      "name": "QNTX-Web, as a tree an arm64 machine is put",
+      "runs-on": "ubuntu-24.04-arm",
+      "steps": [
+        {
+          "name": "Checkout repository",
+          "uses": "actions/checkout@v5",
+          "with": {
+            "ref": "${{ github.event.pull_request.head.sha || github.sha }}"
+          }
+        },
+        {
+          "name": "Set up Bun",
+          "uses": "oven-sh/setup-bun@v2",
+          "with": {
+            "bun-version": "1.3.9"
+          }
+        },
+        {
+          "name": "The tree",
+          "run": "bun install --frozen-lockfile\nbun run build\nmkdir tree\n# 「[Opus 5.5] baseline: T's i5-2500S has no AVX2, and bun-linux-x64's qntx-web died there」\n# 「[Opus 5.5] at its first instruction of it (SIGILL, 2026-12-13).」\nbun build --compile --target=bun-linux-arm64 dev-server.ts --outfile tree/qntx-web\ncp -R dist tree/dist\nprintf '%s\\n' \"$COMMIT\" > tree/commit\ntar -czf \"QNTX-Web-aarch64-linux-$COMMIT.tar.gz\" -C tree .\nls -l \"QNTX-Web-aarch64-linux-$COMMIT.tar.gz\"\n"
+        },
+        {
+          "name": "It serves the page from the tree, opened where nothing was built",
+          "run": "mkdir opened\ntar -xzf \"QNTX-Web-aarch64-linux-$COMMIT.tar.gz\" -C opened\ntest \"$(cat opened/commit)\" = \"$COMMIT\"\ndocker run --rm -v \"$PWD/opened\":/web:ro -w /web \\\n  -e QNTX_WEB_BUILT=1 -e FRONTEND_PORT=8820 -e QNTX_BACKEND=http://127.0.0.1:8770 -e HOME=/tmp \\\n  debian:trixie-slim bash -c '\n    test ! -e /nix\n    if command -v bun; then exit 1; fi\n    /web/qntx-web > /tmp/web.log 2>&1 &\n    for i in $(seq 1 30); do\n      exec 3<>/dev/tcp/127.0.0.1/8820 2>/dev/null && break\n      sleep 1\n    done\n    printf \"GET / HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3\n    page=$(cat <&3)\n    cat /tmp/web.log\n    case \"$page\" in\n      *\"200 OK\"*\"__DEV__\"*) echo \"qntx-web serves the page from the tree\" ;;\n      *) echo \"$page\" | head -20; exit 1 ;;\n    esac\n  '\n"
+        },
+        {
+          "name": "On the release a machine asks",
+          "run": "if ! gh release view \"$RELEASE\" > /dev/null 2>&1; then\n  gh release create \"$RELEASE\" --prerelease --target \"$COMMIT\" --title \"$RELEASE\" \\\n    --notes \"QNTX-Web for x86_64 and arm64 Linux as a tree for each commit, and head naming the newest: what mycelia puts on a machine that serves this page.\" || gh release view \"$RELEASE\" > /dev/null\nfi\ngh release upload \"$RELEASE\" \"QNTX-Web-aarch64-linux-$COMMIT.tar.gz\" --clobber\n"
         }
       ]
     }

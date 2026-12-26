@@ -164,7 +164,7 @@ button.set{width:100%}
   const left = (used, max, perDay, whole) => {
     if (used >= max) return `back in ${Math.floor((whole - NOW) / DAY)} days`;
     const days = perDay > 0 ? (max - used) / perDay : Infinity;
-    return NOW + days * DAY < whole ? `${Math.floor(days)} days left` : "lasts to " + (new Date(whole).getUTCDate()) + " Jan";
+    return NOW + days * DAY < whole ? `${Math.floor(days)} days left` : ""; // "if it lasts, its not news, if it would not last, that would be mentionworty"
   };
   const pause = r => press(state.paused.includes(r.name) ? "Resume" : "Pause", "pause", r.name, "d", (state.paused.includes(r.name) ? "Resume " : "Pause ") + r.name);
   const opened = (r, more, middle, last) => (r.why.length ? `<div class="why">` : "") + r.why.map((w, i) => { const k = r.name + "/" + i;

@@ -57,9 +57,9 @@ export function updateAmCapabilities(data: SystemCapabilitiesMessage): void {
     if (amElement) renderAm();
 }
 
-// The node's did:key. It is the anchor ADR-010 says everything else
-// references, so ≡ states it rather than leaving the node anonymous to its
-// own operator.
+// 「[Fable 5.2] The node's did:key. It is the anchor ADR-010 says everything else」
+// 「[Fable 5.2] references, so ≡ states it rather than leaving the node anonymous to its」
+// 「[Fable 5.2] own operator.」
 async function loadNodeDID(): Promise<void> {
     try {
         amNodeDID = await nodeDID();

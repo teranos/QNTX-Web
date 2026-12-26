@@ -608,6 +608,14 @@ describe('Tim: the max rate of a project', () => {
     const line = (el: HTMLElement) => el.querySelector<HTMLElement>('.week')!.style.getPropertyValue('--line');
     const quiet = () => new Promise(resolve => setTimeout(resolve, 1100));
 
+    // "i want to beable to expand projecyt becaseu that is the abstraction we are dealing with now."
+    test('every project stands, however many, spent on or not', () => {
+        const { body, drawn } = pressed();
+        const projects = ['a', 'b', 'c', 'd'].map(name => ({ name, cost: name === 'd' ? 10 : 0, limit: 0, per_day: 0 }));
+        drawn.usage({ github: github(), claude, clouds: { Google: { ...google(), projects } } });
+        expect(projects.filter(one => row(body, `cloud Google ${one.name}`).closest('.fold')).map(one => one.name)).toEqual([]);
+    });
+
     test('a day, a week and a month stand beside each other, each its own, and no field is there', () => {
         const { project } = drawnOf();
         expect(reads(four(project()).firstElementChild)).toBe('max rate:');

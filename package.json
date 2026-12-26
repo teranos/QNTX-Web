@@ -78,5 +78,8 @@
     "sacred-error": "github:teranos/sacred-error#48ee526",
     "smol-toml": "1.6.0",
     "square-button": "github:teranos/square-button#c9fe4ec"
+  },
+  "patchedDependencies": {
+    "@jsr/teranos__elements@1.53.0": "patches/@jsr%2Fteranos__elements@1.53.0.patch"
   }
 }

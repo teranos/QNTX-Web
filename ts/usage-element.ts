@@ -499,8 +499,9 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
             says: why && !(cost > 0) ? [name, '', '', ''] : [name, `${says(per_day)} per day`, limit ? `${says(cost)}/${says(limit)}` : says(cost), limit ? lasts(cost, limit, per_day, until, now()) : ''],
             sets,
             // "the usage line, the red/orange/green one, that is an easy fit no ?"
+            first: projects.length,
             rows: projects.map((one): PhoneRow => ({
-                key: `${key} ${one.name}`, name: one.name, number: one.cost_unknown ? '' : says(one.cost), quiet: one.cost === 0 && !one.net && !one.rate,
+                key: `${key} ${one.name}`, name: one.name, number: one.cost_unknown ? '' : says(one.cost),
                 shows: one.rate ? { line: rateLine(rateKey(cloud, one.name), one.rate, one.per_day), means: 'spent' } : one.cost_unknown ? { stamp: '', tone: '' } : { line: { took: one.cost, of: one.limit, perDay: one.per_day, until: seconds(until) }, means: 'spent' },
                 // "when i tap qntx-506807"
                 ...(one.rate || one.net ? {

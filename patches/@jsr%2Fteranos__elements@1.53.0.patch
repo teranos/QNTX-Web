@@ -1,0 +1,32 @@
+diff --git a/_dist/phone/phone.d.ts b/_dist/phone/phone.d.ts
+index 7b2ff33d0dbf4462eea3b86cb000f655b80b6c8b..e1fc391c87b1ad0aa1dc46054b5195541ffeb2f6 100644
+--- a/_dist/phone/phone.d.ts
++++ b/_dist/phone/phone.d.ts
+@@ -25,6 +25,8 @@ export interface PhoneSource {
+   /** 「[Opus 5.6] What went wrong with it, under its name.」 */ said?: string;
+   /** 「[Opus 5.6] What can be set of it, behind its name.」 */ sets?: Node[];
+   /** 「[Opus 5.6] The first two, and every one hit or held, stand; the others are behind its name.」 */ rows: PhoneRow[];
++    /** 「[Opus 5.6] How many stand, two unless it says.」 */
++    first?: number;
+   /** 「[Opus 5.6] What stands under the others, behind its name.」 */ last?: Node[];
+ }
+ /** 「[Opus 5.6] A press the host carries out, for the row or the setting its key names: what it throws is said there.」 */ export interface PhonePress {
+diff --git a/phone/phone.js b/phone/phone.js
+index b94dcf4e2ecc382440a10ebe0d55b5560103e043..fcfe1b6daefd3b10c0e04a4506f3d81c7b891cb9 100644
+--- a/phone/phone.js
++++ b/phone/phone.js
+@@ -450,12 +450,12 @@ function toTheEdge(host) {
+     },
+     heading: (says)=>make('h2', '', says),
+     said,
+-    source: ({ key, says, alarm = false, said: why = '', sets = [], rows, last = [] })=>{
++    source: ({ key, says, alarm = false, said: why = '', sets = [], rows, first: standing = ROWS_FIRST, last = [] })=>{
+       const el = make('section', 'source');
+       el.style.setProperty('--num', `${Math.max(5, ...rows.map((row)=>row.number.length))}ch`);
+       const most = mostOf(rows);
+       const isQuiet = (row)=>row.quiet ?? ('hours' in row.shows && total(row.shows.hours) === 0);
+-      const first = rows.filter((row, i)=>!!row.tone || i < ROWS_FIRST && !isQuiet(row));
++      const first = rows.filter((row, i)=>!!row.tone || i < standing && !isQuiet(row));
+       const others = rows.filter((row)=>!first.includes(row));
+       const folds = others.length > 0 || sets.length > 0 || last.length > 0;
+       const name = folds ? opener('name', 'all', key) : button('name', '', false, ()=>{});

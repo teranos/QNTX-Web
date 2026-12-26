@@ -1,6 +1,7 @@
 /**
  * 「[Fable 5.2] Usage element — what GitHub bills each repository against its ceiling a week, what Sentry took, and」
  * 「[Fable 5.2] what Claude Code says of its week. The three are never added together.」
+ * 「[Opus 5.6] Nor is what a cloud costs a month.」
  */
 
 // "did i mention like a ceiling per repo that is there by default? like 3.00 per week ?"
@@ -91,9 +92,27 @@ export interface ClaudeLogin {
     why?: string;
 }
 
+// "to me it seems like we can have the exact same thing for Azure and AWS"
+export type CloudName = 'AWS' | 'Azure' | 'Google';
+
+/** "what is google costing me per month, and the limit i set on it." */
+export interface CloudUsage {
+    /** 「[Opus 5.6] Who is billed, by its name there.」 */
+    name: string;
+    cost: number;
+    limit: number;
+    per_day: number;
+    until: string;
+    currency: string;
+    /** 「[Opus 5.6] Each project or account there whose cost is known, against its own limit.」 */
+    projects: { name: string; cost: number; limit: number; per_day: number }[];
+    why?: string;
+}
+
 export interface UsageRead {
     github: GitHubUsage;
     claude: ClaudeUsage;
+    clouds?: Partial<Record<CloudName, CloudUsage>>;
 }
 
 /** 「[Fable 5.2] What Sentry took, as GET /api/usage/sentry says it.」 */
@@ -115,6 +134,8 @@ export interface UsagePresses {
     each(dollars: number): Promise<void>;
     /** 「[Opus 5.5] GitHub's own budget of an organization's Actions a month, in whole dollars.」 */
     max(owner: string, dollars: number): Promise<void>;
+    /** 「[Opus 5.6] ROOT's limit of a month at a cloud, in the currency it bills in.」 */
+    cloud(name: CloudName, amount: number): Promise<void>;
     raise(project: string): Promise<void>;
     say(project: string, said: { paused?: boolean; per_day?: number }): Promise<void>;
     /** 「[Opus 5.6] Begins the login of a namespace to Claude, and gives where to log in.」 */
@@ -164,6 +185,7 @@ export function firingOf(project: string, rows: Kept[]): Kept[] {
 }
 
 const dollars = (n: number) => `$${n.toFixed(2)}`;
+const money = (n: number, currency: string) => n.toLocaleString('en-GB', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' });
 const total = (hours: number[]) => hours.reduce((a, b) => a + b, 0);
 
 // "Could be tomorrow, tonight, in two weeks"
@@ -178,11 +200,8 @@ export function lasts(used: number, most: number, perDay: number, until: string,
     if (Number.isNaN(whole)) return '';
     if (used >= most) return `back in ${span(whole - now)}`;
     const left = perDay > 0 ? (most - used) / perDay * DAY : Infinity;
-    if (now + left < whole) return `${span(left)} left`;
-    const on = new Date(whole);
-    return `lasts to ${whole - now <= 7 * DAY
-        ? on.toLocaleDateString('en-GB', { weekday: 'short' })
-        : on.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
+    // "if it lasts, its not news, if it would not last, that would be mentionworty"
+    return now + left < whole ? `${span(left)} left` : '';
 }
 
 // "seeing you will have left before reset, that is the noteworthy event, but it matters most in 3, 2 and 1 day before,
@@ -293,6 +312,39 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
         return drawn;
     };
 
+    // "what you have now doesnt cohere with how we do it for GitHub"
+    // 「[Opus 5.6] Who is billed there as an organization is: a card once it is billed, one line until then.」
+    const atCloud = (phone: Phone, cloud: CloudName, { name, cost, limit, per_day, until, currency, projects, why }: CloudUsage): Node[] => {
+        const key = `cloud ${cloud}`;
+        const says = (n: number) => money(n, currency);
+        const drawn: Node[] = [phone.heading(cloud)];
+        if (why) drawn.push(phone.said(why));
+        if (!currency) return drawn;
+        const sets = phone.asks({
+            key: `max ${key}`, says: `Max a month, ${says(0).slice(0, 1)}`, stands: limit.toFixed(2), label: `Max a month at ${cloud}`, does: n => presses.cloud(cloud, n),
+        });
+        if (!(cost > 0)) return [...drawn, phone.short({ key, name, number: why ? '' : says(cost), inside: sets })];
+        drawn.push(phone.source({
+            key,
+            says: [name, `${says(per_day)} per day`, limit ? `${says(cost)}/${says(limit)}` : says(cost), limit ? lasts(cost, limit, per_day, until, now()) : ''],
+            sets,
+            // "the usage line, the red/orange/green one, that is an easy fit no ?"
+            rows: projects.map(one => ({
+                key: `${key} ${one.name}`, name: one.name, number: says(one.cost), quiet: one.cost === 0,
+                shows: { line: { took: one.cost, of: one.limit, perDay: one.per_day, until: seconds(until) }, means: 'spent' },
+            })),
+        }));
+        return drawn;
+    };
+
+    // "and the one running out first on top"
+    const clouds = (phone: Phone): Node[] => {
+        const share = ({ cost, limit }: CloudUsage) => limit > 0 ? cost / limit : 0;
+        return (Object.entries(read?.clouds ?? {}) as [CloudName, CloudUsage][])
+            .sort(([a, one], [b, other]) => share(other) - share(one) || a.localeCompare(b))
+            .flatMap(([name, one]) => atCloud(phone, name, one));
+    };
+
     const projectRow = (one: SentryUsage['projects'][number], raisedBy: number): PhoneRow => {
         const key = `sentry ${one.project}`;
         return {
@@ -396,7 +448,7 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
     };
 
     const phone = phoneFrom(host, {
-        draws: it => [...gitHub(it), ...ofSentry(it), ...claudeCode(it)],
+        draws: it => [...gitHub(it), ...ofSentry(it), ...claudeCode(it), ...clouds(it)],
         stands: () => [read, sentry, rows.map(row => [row.key, row.today, row.count]), unread, [...began], Math.floor(now() / HOUR)],
         now,
     });
@@ -451,7 +503,7 @@ function followNode(body: HTMLElement, drawn: UsageDrawn, turns: ReturnType<type
 }
 
 // 「[Fable 5.2] Who this is for: whoever reaches these (audience.ts).」
-export const needs = ['/api/usage', '/api/usage/sentry', '/api/usage/repo', '/api/usage/limit', '/api/sentry/raise', '/api/sentry/project', '/api/errors'] as const;
+export const needs = ['/api/usage', '/api/usage/sentry', '/api/usage/repo', '/api/usage/limit', '/api/google/limit', '/api/sentry/raise', '/api/sentry/project', '/api/errors'] as const;
 
 /** 「[Fable 5.2] A link that opens this element, and the repository it names, if one.」 */
 export interface UsageLink { repo?: string }
@@ -486,7 +538,7 @@ export function createUsageElement(): Element {
             let ask = () => {};
             const post = <T>(path: string, said: unknown) =>
                 apiJson<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(said) });
-            let claude: ClaudeUsage = { windows: [] };
+            let others: Omit<UsageRead, 'github'> = { claude: { windows: [] } };
             const turns = asksInTurn();
             let last = 0;
             // 「[Fable 5.2] A press on GitHub is answered with how it stands now, so it is drawn without asking again;」
@@ -495,7 +547,7 @@ export function createUsageElement(): Element {
                 const mine = ++last;
                 const github = await post<GitHubUsage>(path, said);
                 turns.pressed('usage');
-                if (mine === last) drawn.usage({ github, claude }); else ask();
+                if (mine === last) drawn.usage({ github, ...others }); else ask();
             };
             const onSentry = async (path: string, said: unknown) => { await post(path, said); turns.pressed('sentry'); ask(); };
             const drawn = drawUsage(host, {
@@ -504,6 +556,12 @@ export function createUsageElement(): Element {
                 own: (repo, each) => gitHub('/api/usage/repo', { repo, each }),
                 each: each => gitHub('/api/usage/limit', { each }),
                 max: (owner, max) => gitHub('/api/usage/limit', { owner, max }),
+                cloud: async (name, amount) => {
+                    if (name !== 'Google') throw new Error(`the node does not set a limit at ${name} yet`);
+                    await post('/api/google/limit', { amount: String(amount), per: 'period' });
+                    turns.pressed('usage');
+                    ask();
+                },
                 raise: project => onSentry('/api/sentry/raise', { project }),
                 say: (project, said) => onSentry('/api/sentry/project', { project, ...said }),
                 logIn: async (namespace) => {
@@ -513,7 +571,7 @@ export function createUsageElement(): Element {
                 },
                 code: async (namespace, code) => { await post(loginOf(namespace), { code }); turns.pressed('usage'); ask(); },
             });
-            ask = followNode(host, { ...drawn, usage: (said) => { claude = said.claude; drawn.usage(said); } }, turns);
+            ask = followNode(host, { ...drawn, usage: ({ github, ...said }) => { others = said; drawn.usage({ github, ...said }); } }, turns);
             standing = drawn;
             if (linked) { drawn.open(linked); linked = null; }
             return host;

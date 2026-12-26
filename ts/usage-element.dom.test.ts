@@ -56,6 +56,7 @@ function pressed(over: Partial<UsagePresses> = {}) {
         own: async (repo, n) => { done.push(`own ${repo} ${n}`); },
         each: async (n) => { done.push(`each ${n}`); },
         max: async (owner, n) => { done.push(`max ${owner} ${n}`); },
+        cloud: async (name, n) => { done.push(`${name} ${n}`); },
         raise: async (project) => { done.push(`raise ${project}`); },
         say: async (project, said) => { done.push(`say ${project} ${JSON.stringify(said)}`); },
         logIn: async (namespace) => { done.push(`log in ${namespace}`); return 'https://claude.com/login'; },
@@ -154,7 +155,7 @@ describe('Tim: a repository and its ceiling', () => {
         const garden = row(body, 'abcd-nl/garden');
         expect([...garden.querySelectorAll('.one')].map(one => [...one.children].map(reads))).toEqual([['build', '$1.88'], ['check', '$0.01']]);
         expect([...garden.querySelectorAll('.whole')].map(reads)).toEqual(['10 jobs, up to 49 minutes each', '1 job, 2 minutes']);
-        expect([...body.querySelectorAll('.name')][0]!.textContent).toBe('abcd-nl$0.04 per day$3.98/$20.00lasts to 1 Jan');
+        expect([...body.querySelectorAll('.name')][0]!.textContent).toBe('abcd-nl$0.04 per day$3.98/$20.00');
         expect([...body.querySelectorAll('h2')].map(reads)).toEqual(['GitHub', 'Sentry', 'Claude Code']);
     });
 
@@ -279,12 +280,13 @@ describe('Spike: what did not go as pressed', () => {
         expect(row(body, 'abcd-nl/garden')).toBeDefined();
     });
 
-    test('how long it lasts: days, hours when it is less than a day, and the day it is whole again', () => {
+    // "if it lasts, its not news, if it would not last, that would be mentionworty"
+    test('what will not last says how long, in days or hours; what lasts says nothing', () => {
         expect(lasts(20, 20, 1, '2026-12-21T00:00:00Z', now())).toBe('back in 3 days');
         expect(lasts(20, 20, 1, '2026-12-17T15:57:00Z', now())).toBe('back in 5 hours');
         expect(lasts(10, 20, 5, '2027-01-11T00:00:00Z', now())).toBe('2 days left');
         expect(lasts(19, 20, 1, '2027-01-11T00:00:00Z', now())).toBe('1 day left');
-        expect(lasts(1, 20, 0, '2027-01-11T00:00:00Z', now())).toBe('lasts to 11 Jan');
+        expect(lasts(1, 20, 0, '2027-01-11T00:00:00Z', now())).toBe('');
     });
 });
 
@@ -385,7 +387,7 @@ describe('Jenny: Sentry, and the links', () => {
     });
 
     test('it is for whoever reaches what it reads and presses', () => {
-        expect([...needs]).toEqual(['/api/usage', '/api/usage/sentry', '/api/usage/repo', '/api/usage/limit', '/api/sentry/raise', '/api/sentry/project', '/api/errors']);
+        expect([...needs]).toEqual(['/api/usage', '/api/usage/sentry', '/api/usage/repo', '/api/usage/limit', '/api/google/limit', '/api/sentry/raise', '/api/sentry/project', '/api/errors']);
     });
 });
 
@@ -522,5 +524,67 @@ describe('Tim: the namespace logins, under Claude Code', () => {
         expect(reads(garden(body))).toContain('its store did not open');
         drawn.usage({ github: github(), claude: { windows: [], logins: [], logins_why: 'the namespaces were not listed' } });
         expect(reads(body)).toContain('the namespaces were not listed');
+    });
+});
+
+// "what is google costing me per month, and the limit i set on it."
+// "what you have now doesnt cohere with how we do it for GitHub"
+describe('Tim: a month at Google', () => {
+    const google = { name: 'SBVH', cost: 0.01, limit: 20, per_day: 0, until: '2027-01-01T08:00:00Z', currency: 'EUR', projects: [{ name: 'qntx-1', cost: 0.01, limit: 20, per_day: 0 }] };
+    const card = (body: HTMLElement) => [...body.querySelectorAll<HTMLElement>('.source')].find(el => reads(el.querySelector('span')) === 'SBVH');
+
+    test('is said as an organization at GitHub is, and stands last', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude, clouds: { Google: google } });
+        expect([...body.querySelectorAll('h2')].map(reads)).toEqual(['GitHub', 'Sentry', 'Claude Code', 'Google']);
+        expect([...card(body)!.querySelectorAll('.name span')].map(reads)).toEqual(['SBVH', '€0.00 per day', '€0.01/€20.00', '']);
+        expect(reads(row(body, 'cloud Google qntx-1').querySelector('.num'))).toBe('€0.01');
+        expect(row(body, 'cloud Google qntx-1').querySelector<HTMLElement>('.week')!.style.getPropertyValue('--line')).toContain('--elements-usage-took');
+        drawn.usage({ github: github(), claude, clouds: { Google: { ...google, cost: 12, per_day: 2 } } });
+        expect(reads(card(body)!.querySelectorAll('.name span')[3])).toBe('4 days left');
+    });
+
+    test('its limit is changed behind its name', async () => {
+        const { body, done, drawn } = pressed();
+        drawn.usage({ github: github(), claude, clouds: { Google: google } });
+        const fold = foldOf(card(body)!);
+        expect(fold.inert).toBe(true);
+        card(body)!.querySelector<HTMLElement>('.name')!.click();
+        expect(fold.inert).toBe(false);
+        const input = fold.querySelector('input')!;
+        expect(input.value).toBe('20.00');
+        input.focus();
+        input.value = '25';
+        input.dispatchEvent(new Event('input'));
+        input.blur();
+        await settled();
+        expect(done).toEqual(['Google 25']);
+    });
+
+    test('billed nothing it is one line, and not reported it says so and names no cost', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude, clouds: { Google: { ...google, cost: 0 } } });
+        expect(reads(card(body)!.querySelector('.num'))).toBe('€0.00');
+        drawn.usage({ github: github(), claude, clouds: { Google: { ...google, cost: 0, why: 'Google has not reported what this month costs yet' } } });
+        expect(reads(card(body)!.querySelector('.num'))).toBe('');
+        expect(reads(body)).toContain('has not reported');
+    });
+
+    test('a node whose costs are not connected, or that does not say them yet, shows nothing of it', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude, clouds: {} });
+        expect(reads(body)).not.toContain('Google');
+        drawn.usage({ github: github(), claude });
+        expect(reads(body)).not.toContain('Google');
+    });
+
+    // "to me it seems like we can have the exact same thing for Azure and AWS"
+    // "and the one running out first on top"
+    test('is said of each cloud, the one running out first on top', () => {
+        const { body, drawn } = pressed();
+        const aws = { name: 'sbvh', cost: 39.16, limit: 50, per_day: 1.12, until: '2027-01-01T00:00:00Z', currency: 'USD', projects: [{ name: '1', cost: 39.16, limit: 50, per_day: 1.12 }] };
+        drawn.usage({ github: github(), claude, clouds: { Azure: { ...google, name: 'z', cost: 0, projects: [] }, Google: google, AWS: aws } });
+        expect([...body.querySelectorAll('h2')].map(reads).slice(-3)).toEqual(['AWS', 'Google', 'Azure']);
+        expect(reads(body)).toContain('$39.16/$50.00');
     });
 });

@@ -57,6 +57,7 @@ function pressed(over: Partial<UsagePresses> = {}) {
         each: async (n) => { done.push(`each ${n}`); },
         max: async (owner, n) => { done.push(`max ${owner} ${n}`); },
         cloud: async (name, n) => { done.push(`${name} ${n}`); },
+        net: async (project, said) => { done.push(`net ${project} ${JSON.stringify(said)}`); },
         raise: async (project) => { done.push(`raise ${project}`); },
         say: async (project, said) => { done.push(`say ${project} ${JSON.stringify(said)}`); },
         logIn: async (namespace) => { done.push(`log in ${namespace}`); return 'https://claude.com/login'; },
@@ -387,7 +388,7 @@ describe('Jenny: Sentry, and the links', () => {
     });
 
     test('it is for whoever reaches what it reads and presses', () => {
-        expect([...needs]).toEqual(['/api/usage', '/api/usage/sentry', '/api/usage/repo', '/api/usage/limit', '/api/google/limit', '/api/sentry/raise', '/api/sentry/project', '/api/errors']);
+        expect([...needs]).toEqual(['/api/usage', '/api/usage/sentry', '/api/usage/repo', '/api/usage/limit', '/api/usage/net', '/api/google/limit', '/api/sentry/raise', '/api/sentry/project', '/api/errors']);
     });
 });
 
@@ -586,5 +587,82 @@ describe('Tim: a month at Google', () => {
         drawn.usage({ github: github(), claude, clouds: { Azure: { ...google, name: 'z', cost: 0, projects: [] }, Google: google, AWS: aws } });
         expect([...body.querySelectorAll('h2')].map(reads).slice(-3)).toEqual(['AWS', 'Google', 'Azure']);
         expect(reads(body)).toContain('$39.16/$50.00');
+    });
+});
+
+// "i want that but for Net, Net Egress in this case,"
+describe('Tim: what goes over the net of a project', () => {
+    const MB = 1_000_000;
+    const hours = [...Array(23).fill(0), 5 * MB];
+    const net = { in: { today: 190 * MB, hours }, out: { today: 11 * MB, hours, cap: 32 * MB, per_day: 32 * MB, full: false }, raised_by: 10 * MB };
+    const google = (over: object = {}, cost = 0.01) => ({ name: 'SBVH', cost, limit: 20, per_day: 0, until: '2027-01-01T08:00:00Z', currency: 'EUR', projects: [
+        { name: 'qntx-1', cost, limit: 20, per_day: 0 }, { name: 'garden-1', cost: 0, limit: 0, per_day: 0, cost_unknown: true, net: { ...net, ...over } },
+    ] });
+    const draw = (over: object = {}, cost?: number, does = {}) => {
+        const all = pressed(does);
+        all.drawn.usage({ github: github(), claude, clouds: { Google: google(over, cost) } });
+        const { body } = all;
+        return { ...all, project: () => row(body, 'cloud Google garden-1'), into: () => row(body, 'net garden-1 Net In'), out: () => row(body, 'net garden-1 Net Out') };
+    };
+    const head = (el: HTMLElement) => el.querySelector<HTMLElement>('.head')!;
+
+    test('a tap on the project shows Net In and Net Out, and no cost nobody reported', () => {
+        const { project, into, out } = draw();
+        expect(reads(head(project()).querySelector('.num'))).toBe('');
+        expect(head(project()).querySelector('.week')).toBeNull();
+        expect(foldOf(project()).inert).toBe(true);
+        head(project()).click();
+        expect(foldOf(project()).inert).toBe(false);
+        expect([into(), out()].map(el => [...head(el).children].map(reads))).toEqual([['Net In', '', '190 MB'], ['Net Out', '', '11 MB']]);
+        head(into()).click();
+        expect([foldOf(project()).inert, foldOf(into()).inert]).toEqual([false, false]);
+        expect([...into().querySelectorAll('.limit span')].map(reads)).toEqual(['190 MB', 'today']);
+    });
+
+    // "and i never said anything about limiting ingress"
+    test('Net In has nothing to set and is never red, whatever came in', () => {
+        const { into } = draw({ in: { today: 9_000_000 * MB, hours } });
+        expect(into().classList.contains('hit')).toBe(false);
+        expect(into().querySelectorAll('input, .four').length).toBe(0);
+    });
+
+    test('Net Out is raised for today, and what is OK a day is said anew', async () => {
+        const { out, done } = draw();
+        expect([...out().querySelectorAll('.limit span')].map(reads)).toEqual(['11/32 MB', 'today']);
+        expect(reads(out().querySelector('.a'))).toBe('+10 MB');
+        expect(out().querySelector('.d')).toBeNull();
+        out().querySelector<HTMLElement>('.a')!.click();
+        await settled();
+        const input = out().querySelector('input')!;
+        expect(input.value).toBe('32');
+        input.focus();
+        input.value = '40';
+        input.dispatchEvent(new Event('input'));
+        input.blur();
+        await settled();
+        expect(done).toEqual(['net garden-1 {"more":true}', 'net garden-1 {"per_day":40000000}']);
+    });
+
+    test('hit, Net Out is red; raised, it says by how much', () => {
+        expect(draw({ out: { ...net.out, today: 32 * MB, full: true } }).out().classList.contains('hit')).toBe(true);
+        const { out } = draw({ out: { ...net.out, today: 33 * MB, per_day: 42 * MB } });
+        expect(out().classList.contains('hit')).toBe(false);
+        expect(reads(out().querySelector('.value'))).toContain('+10 MB/day');
+        expect(reads(out().querySelector('.limit'))).toContain('33/42 MB');
+    });
+
+    test('a month that cost nothing yet still shows the net, and what Google refused is said there', () => {
+        const { project, into } = draw({ in: { today: 0, hours: [] }, why: 'Google did not let the node in' }, 0);
+        expect(reads(project())).toContain('Google did not let the node in');
+        expect(reads(head(into()).querySelector('.num'))).toBe('');
+        expect([...into().querySelectorAll('.limit span')].map(reads)).toEqual(['', 'today']);
+    });
+
+    test('a month Google has not reported yet is no amount, with the net under it', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude, clouds: { Google: { ...google({}, 0), why: 'Google has not reported what this month costs yet' } } });
+        const card = row(body, 'cloud Google garden-1').closest<HTMLElement>('.source')!;
+        expect([...card.querySelectorAll('.name span')].map(reads)).toEqual(['SBVH', '', '', '']);
+        expect(reads(row(body, 'net garden-1 Net In'))).toContain('190 MB');
     });
 });

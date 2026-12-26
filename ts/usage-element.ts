@@ -492,7 +492,7 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
         const sets = rate ? maxRate(cloud, '', name, rate, per_day) : phone.asks({
             key: `max ${key}`, says: `Max a month, ${says(0).slice(0, 1)}`, stands: limit.toFixed(2), label: `Max a month at ${cloud}`, does: n => presses.cloud(cloud, n),
         });
-        if (!(cost > 0) && !projects.some(one => one.net)) return [...drawn, phone.short({ key, name, number: why ? '' : says(cost), inside: sets })];
+        if (!(cost > 0) && !projects.some(one => one.net || one.rate)) return [...drawn, phone.short({ key, name, number: why ? '' : says(cost), inside: sets })];
         drawn.push(phone.source({
             key,
             // 「[Opus 5.6] A month Google has not reported yet has no amount, here as on one line.」

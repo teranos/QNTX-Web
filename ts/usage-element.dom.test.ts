@@ -673,6 +673,12 @@ describe('Spike: the max rate of a project', () => {
     const press = (body: HTMLElement, label: string) => project(body).querySelector<HTMLElement>(`[aria-label^="${label}"]`)!.click();
     const month = (body: HTMLElement) => reads(project(body).querySelectorAll('.says')[2]);
 
+    test('on the first of a month, with nothing billed yet, each project is still there', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude, clouds: { Google: google(0) } });
+        expect(project(body).querySelectorAll('.says').length).toBe(3);
+    });
+
     test('it does not go below none', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude, clouds: { Google: google(10) } });

@@ -330,15 +330,17 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
     // 「[Opus 5.6] In is only said. Out is red once it hit what is OK a day, and is raised there.」
     const netRows = (project: string, { in: into, out, raised_by, why }: NetUsage): PhoneRow[] => {
         const mb = (bytes: number) => Math.round(bytes / MB).toLocaleString('en');
-        const way = (name: string, { today, hours }: NetWay): Omit<PhoneRow, 'inside'> =>
-            ({ key: `net ${project} ${name}`, name, shows: { hours }, number: why && today === 0 ? '' : `${mb(today)} MB` });
+        // 「[Opus 5.6] What was not read is said as no amount, never as none.」
+        const took = ({ today }: NetWay) => why && today === 0 ? '' : mb(today);
+        const way = (name: string, one: NetWay): Omit<PhoneRow, 'inside'> =>
+            ({ key: `net ${project} ${name}`, name, shows: { hours: one.hours }, number: took(one) && `${took(one)} MB` });
         const goesOut = way('Net Out', out), { key } = goesOut, raised = out.per_day - out.cap;
         return [
-            { ...way('Net In', into), inside: phone => [phone.limit(`${mb(into.today)} MB`, 'today')] },
+            { ...way('Net In', into), inside: phone => [phone.limit(took(into) && `${took(into)} MB`, 'today')] },
             {
                 ...goesOut, tone: out.full ? 'hit' : '',
                 inside: phone => [
-                    phone.limit(`${mb(out.today)}/${mb(out.per_day)} MB`, 'today'),
+                    phone.limit(`${took(out)}/${mb(out.per_day)} MB`, 'today'),
                     phone.levers({
                         more: { key, says: `+${mb(raised_by)} MB`, label: `${mb(raised_by)} MB more today for Net Out of ${project}`, does: () => presses.net(project, { more: true }) },
                         own: {
@@ -365,7 +367,8 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
         if (!(cost > 0) && !projects.some(one => one.net)) return [...drawn, phone.short({ key, name, number: why ? '' : says(cost), inside: sets })];
         drawn.push(phone.source({
             key,
-            says: [name, `${says(per_day)} per day`, limit ? `${says(cost)}/${says(limit)}` : says(cost), limit ? lasts(cost, limit, per_day, until, now()) : ''],
+            // 「[Opus 5.6] A month Google has not reported yet has no amount, here as on one line.」
+            says: why && !(cost > 0) ? [name, '', '', ''] : [name, `${says(per_day)} per day`, limit ? `${says(cost)}/${says(limit)}` : says(cost), limit ? lasts(cost, limit, per_day, until, now()) : ''],
             sets,
             // "the usage line, the red/orange/green one, that is an easy fit no ?"
             rows: projects.map((one): PhoneRow => ({

@@ -655,5 +655,14 @@ describe('Tim: what goes over the net of a project', () => {
         const { project, into } = draw({ in: { today: 0, hours: [] }, why: 'Google did not let the node in' }, 0);
         expect(reads(project())).toContain('Google did not let the node in');
         expect(reads(head(into()).querySelector('.num'))).toBe('');
+        expect([...into().querySelectorAll('.limit span')].map(reads)).toEqual(['', 'today']);
+    });
+
+    test('a month Google has not reported yet is no amount, with the net under it', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude, clouds: { Google: { ...google({}, 0), why: 'Google has not reported what this month costs yet' } } });
+        const card = row(body, 'cloud Google garden-1').closest<HTMLElement>('.source')!;
+        expect([...card.querySelectorAll('.name span')].map(reads)).toEqual(['SBVH', '', '', '']);
+        expect(reads(row(body, 'net garden-1 Net In'))).toContain('190 MB');
     });
 });

@@ -9,6 +9,7 @@
  * right edge and took their tails with them.
  */
 
+import { dividerFrom } from '@teranos/elements';
 import { readout, shortAll } from './span';
 import type { Element } from '@teranos/elements';
 import { renderPager } from './components/pager.ts';
@@ -230,9 +231,10 @@ export function renderStandActivity(container: HTMLElement, s: StaandInfo, now: 
     heading.textContent = 'Walks';
     heading.style.color = MUTE;
     heading.style.padding = '0 0 4px';
-    heading.style.borderBottom = '1px solid ' + LINE;
-    heading.style.marginBottom = '8px';
-    walks.appendChild(heading);
+    const under = document.createElement('div');
+    under.style.paddingBottom = '8px';
+    under.appendChild(dividerFrom());
+    walks.append(heading, under);
 
     if (taken.length === 0) {
         const none = document.createElement('div');
@@ -290,9 +292,10 @@ export function renderCampaigns(container: HTMLElement, s: StaandInfo, read: Cam
     heading.textContent = 'UTM';
     heading.style.color = MUTE;
     heading.style.padding = '0 0 4px';
-    heading.style.borderBottom = '1px solid ' + LINE;
-    heading.style.marginBottom = '8px';
-    section.appendChild(heading);
+    const under = document.createElement('div');
+    under.style.paddingBottom = '8px';
+    under.appendChild(dividerFrom());
+    section.append(heading, under);
 
     const rings = document.createElement('div');
     rings.style.display = 'flex';

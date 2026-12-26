@@ -12,14 +12,13 @@
  */
 
 import type { Element } from '@teranos/elements';
-import { tray } from '@teranos/elements';
+import { tray, dividerFrom } from '@teranos/elements';
 import { renderSparklines, windowOf, type Seen } from './components/sparkline.ts';
 import type { StaandInfo } from './market-element.ts';
 
 const FONT = 'var(--font-mono)';
 const EDGE = '12px';
 const MUTE = 'var(--text-on-dark-tertiary)';
-const LINE = 'var(--border-on-dark)';
 
 /** One element per page of one stand, so its id says which page it is about. */
 export function pageElementId(market: string, slug: string, page: string): string {
@@ -117,11 +116,12 @@ export function renderPageStats(container: HTMLElement, s: StaandInfo, page: str
     const out = externalLink(site, page);
     if (out !== null) {
         const row = document.createElement('div');
-        row.style.marginBottom = '18px';
         row.style.paddingBottom = '10px';
-        row.style.borderBottom = '1px solid ' + LINE;
         row.appendChild(out);
-        container.appendChild(row);
+        const under = document.createElement('div');
+        under.style.paddingBottom = '18px';
+        under.appendChild(dividerFrom());
+        container.append(row, under);
     }
 
     const events = document.createElement('div');

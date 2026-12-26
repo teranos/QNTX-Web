@@ -416,14 +416,6 @@
     font-style: italic;
 }
 
-/* === DIVIDERS === */
-
-.panel-divider {
-    height: 1px;
-    background: var(--border-divider);
-    margin: 16px 0;
-}
-
 /* === ACCENT BORDERS === */
 
 /* Left accent borders for status indicators and emphasis */
@@ -580,12 +572,4 @@
 .has-tooltip:hover {
     color: var(--panel-text-primary);
     border-bottom-color: var(--panel-text-primary);
-}
-
-/* Tooltip content separator */
-.panel-tooltip-separator {
-    display: block;
-    height: 1px;
-    background: #555;
-    margin: 6px 0;
 }

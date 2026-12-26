@@ -134,10 +134,9 @@
     color: var(--accent-on-dark);
 }
 
-/* Section divider between local and server results */
+/* 「[Opus 5.6] The room around the divider between local and server results; the line is elements' own.」 */
 .search-section-divider {
-    border-top: 1px solid var(--border-on-dark);
-    margin: 4px 8px;
+    padding: 4px 8px;
 }
 
 /* No results */

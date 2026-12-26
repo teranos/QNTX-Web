@@ -1,3 +1,4 @@
+import { dividerFrom } from '@teranos/elements';
 import * as d3 from 'd3';
 import createREGL from 'regl';
 import { apiFetch } from './client';
@@ -8,6 +9,9 @@ import { isSigmaAttestation, spawnSigmaAsWindow } from './components/element/sig
 import { tooltip } from './components/tooltip';
 import { uiState } from './state/ui';
 import type { EmbeddingsState, ProjectionPoint, TimelinePoint } from './state/ui';
+
+/** 「[Opus 5.6] The divider over a section, for one written as HTML.」 */
+const sectionLine = (): string => `<div style="padding-bottom:8px">${dividerFrom().outerHTML}</div>`;
 
 // Read current embeddings state from uiState
 function emb(): EmbeddingsState { return uiState.getEmbeddings(); }
@@ -583,7 +587,8 @@ function renderEmbeddings(): void {
     if (sectionReembed) {
         if (available && unembedded > 0) {
             sectionReembed.innerHTML = `
-                <div class="element-section" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border-on-dark)">
+                <div class="element-section" style="margin-top:8px">
+                    ${sectionLine()}
                     <button class="emb-reembed-btn panel-btn" style="width:100%"
                         ${reembedding ? 'disabled' : ''}>
                         ${reembedding ? 'Embedding...' : `Embed ${Math.min(1000, unembedded)} oldest of ${unembedded} unembedded`}
@@ -655,7 +660,8 @@ function renderEmbeddings(): void {
             const ct = prevCT ?? String(hc?.cluster_threshold ?? 0.5);
             const cmt = prevCMT ?? String(hc?.cluster_match_threshold ?? 0.7);
             sectionCluster.innerHTML = `
-                <div class="element-section" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border-on-dark)">
+                <div class="element-section" style="margin-top:8px">
+                    ${sectionLine()}
                     <h3 class="element-section-title">HDBSCAN Clustering</h3>
                     ${clusterRows}
                     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center">
@@ -773,7 +779,8 @@ function renderEmbeddings(): void {
                     }).join('');
                 const has3D = methodNames.some(m => projections[m]?.some(p => p.z != null));
                 sectionScatter.innerHTML = `
-                    <div class="element-section" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border-on-dark)">
+                    <div class="element-section" style="margin-top:8px">
+                    ${sectionLine()}
                         <div style="display:flex;align-items:center;justify-content:space-between">
                             <h3 class="element-section-title" style="margin:0">Projections</h3>
                             ${has3D ? `<button class="emb-3d-toggle panel-btn" style="padding:2px 10px;">${view3d ? '2D' : '3D'}</button>` : ''}
@@ -807,7 +814,8 @@ function renderEmbeddings(): void {
                 });
             } else {
                 sectionScatter.innerHTML = `
-                    <div class="element-section" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border-on-dark)">
+                    <div class="element-section" style="margin-top:8px">
+                    ${sectionLine()}
                         <h3 class="element-section-title">Projections</h3>
                         <div class="element-row">
                             <span class="label">Status:</span>
@@ -853,7 +861,8 @@ function renderEmbeddings(): void {
         const runIDs = new Set(timeline.map(p => p.run_id));
         if (available && runIDs.size >= 2) {
             sectionTimeline.innerHTML = `
-                <div class="element-section" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border-on-dark)">
+                <div class="element-section" style="margin-top:8px">
+                    ${sectionLine()}
                     <h3 class="element-section-title">Cluster Timeline</h3>
                     <div class="emb-timeline"></div>
                 </div>
@@ -864,7 +873,8 @@ function renderEmbeddings(): void {
             }
         } else if (available && runIDs.size === 1) {
             sectionTimeline.innerHTML = `
-                <div class="element-section" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border-on-dark)">
+                <div class="element-section" style="margin-top:8px">
+                    ${sectionLine()}
                     <h3 class="element-section-title">Cluster Timeline</h3>
                     <div style="color:#6b7280">Need 2+ clustering runs for timeline</div>
                 </div>
@@ -927,12 +937,14 @@ async function renderClusterDetail(clusterID: number): Promise<void> {
                 <div style="flex:1;min-width:0">
                     <h3 class="element-section-title">Projection</h3>
                     <div class="emb-detail-scatters" style="display:flex;gap:6px"></div>
-                    <div class="element-section" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border-on-dark)">
+                    <div class="element-section" style="margin-top:8px">
+                    ${sectionLine()}
                         <h3 class="element-section-title">Cluster History</h3>
                         <div class="emb-detail-timeline"></div>
                     </div>
                 </div>
-                <div style="flex:1;min-width:0;border-left:1px solid var(--border-on-dark);padding-left:12px">
+                ${dividerFrom({ axis: 'vertical' }).outerHTML}
+                <div style="flex:1;min-width:0">
                     <h3 class="element-section-title">Recent Attestations</h3>
                     <div class="emb-detail-members" style="overflow-y:auto">
                         <div class="element-loading">Loading...</div>

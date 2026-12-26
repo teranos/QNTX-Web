@@ -18,7 +18,7 @@ import type { Element } from '@teranos/elements';
 import type { LLMStreamMessage } from '../../../types/websocket';
 import type { LLMTokenSignal, SamplerStageSignal } from '../../generated/proto/plugin/grpc/protocol/server';
 import { log, SEG } from '../../logger';
-import { canvasPlaced } from '@teranos/elements';
+import { canvasPlaced, dividerFrom } from '@teranos/elements';
 import { unmeldComposition, makeDraggable, storeCleanup, preventDrag, wireExpandToWindow } from '@teranos/elements';
 import { autoMeldResultBelow } from './meld/auto-meld-result';
 import { setResponseState } from './response-state';
@@ -1060,15 +1060,15 @@ export function renderResultContent(
         const promptDiv = el('div', {
             text: promptText,
             style: {
-                padding: '0 0 8px', borderBottom: '1px solid var(--border-on-dark)',
-                marginBottom: '8px', color: 'var(--text-secondary)', 
+                padding: '0 0 8px', color: 'var(--text-secondary)',
             },
         });
-        wrapper.appendChild(promptDiv);
+        wrapper.append(promptDiv, dividerFrom());
     }
 
     const outputDiv = el('div', {
-        style: { fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-word' },
+        style: {
+            paddingTop: promptText ? '8px' : '0', fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-word' },
     });
 
     if (tokens.length > 0) {

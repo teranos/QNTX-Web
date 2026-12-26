@@ -10,7 +10,7 @@
  */
 
 import type { Element } from '@teranos/elements';
-import { wireExpandToWindow, teardownWindowDrag, removeWindowControls, getForm, setForm, tray, createSymbolSpan, settleSymbolSpan } from '@teranos/elements';
+import { wireExpandToWindow, teardownWindowDrag, removeWindowControls, getForm, setForm, tray, createSymbolSpan, settleSymbolSpan, dividerFrom } from '@teranos/elements';
 import type { Attestation } from '../../generated/proto/plugin/grpc/protocol/atsstore';
 import { Attestation as AttestationSym } from '../../sym';
 import { renderTriple } from './attestation-triple';
@@ -496,8 +496,7 @@ function buildAttestationContent(
         if (attrs) {
             const attrDiv = renderAttestationAttrs(attrs);
             attrDiv.style.padding = '4px 8px';
-            attrDiv.style.borderTop = '1px solid var(--border)';
-            wrapper.appendChild(attrDiv);
+            wrapper.append(dividerFrom(), attrDiv);
         }
     }
 

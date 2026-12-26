@@ -17,10 +17,9 @@
  * The caller decides what a name is — text, or something you can press.
  */
 
-import { renderSparkline } from '@teranos/elements';
+import { renderSparkline, dividerFrom } from '@teranos/elements';
 
 const MUTE = 'var(--text-on-dark-tertiary)';
-const LINE = 'var(--border-on-dark)';
 
 /** Umami's units. */
 export type Unit = 'minute' | 'hour' | 'day' | 'month' | 'year';
@@ -201,9 +200,10 @@ export function renderSparklines(
     heading.textContent = label;
     heading.style.color = MUTE;
     heading.style.padding = '0 0 4px';
-    heading.style.borderBottom = '1px solid ' + LINE;
-    heading.style.marginBottom = '6px';
-    container.appendChild(heading);
+    const under = document.createElement('div');
+    under.style.paddingBottom = '6px';
+    under.appendChild(dividerFrom());
+    container.append(heading, under);
 
     if (rows.length === 0) {
         const none = document.createElement('div');

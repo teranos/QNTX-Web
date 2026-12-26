@@ -170,10 +170,66 @@
     --accent-on-dark: var(--term-bright-yellow); /* What is current: tmux's current window */
     --accent-on-dark-hover: var(--term-yellow); /* Accent hover on dark backgrounds */
 
-    /* @teranos/elements sparkline: its colours are the package's names, QNTX's values */
+    /* "it should be like provided by the host. What those colors are"
+       「[Opus 5.6] Every colour @teranos/elements asks for by name, given: the look QNTX had. ts/elements-colours.test.ts holds this to the package's list.」 */
+    /* 「[Opus 5.6] An element, and its words.」 */
+    --elements-body: rgba(35, 35, 38, 0.92);
+    --elements-text: #fff;
+
+    /* 「[Opus 5.6] A press, a field, a checkbox, a switch; the frame is a divider's line too.」 */
+    --elements-ground: rgba(25, 25, 30, 0.95);
+    --elements-ink: #d4f0d4;
+    --elements-frame: rgba(220, 222, 221, 0.4);
+    --elements-held: #999999;
+    --elements-focus: #4a9eff;
+
+    /* 「[Opus 5.6] What it means, and the words on it: 4.5 to 1 each way (forms/means-contrast.test.ts).」 */
+    --elements-yes: #16873c;
+    --elements-on-yes: #fff;
+    --elements-no: #d93636;
+    --elements-on-no: #fff;
+    --elements-creates: #4ade80;
+    --elements-on-creates: #0b1a0f;
+
+    /* 「[Opus 5.6] Two elements near enough to become one.」 */
+    --elements-meld-near: rgb(255, 140, 0);
+    --elements-meld: rgb(255, 69, 0);
+
+    /* 「[Opus 5.6] What is used of what there is.」 */
+    --elements-usage-took: #ff3b30;
+    --elements-usage-will: #ff9500;
+    --elements-usage-left: #34c759;
+    --elements-usage-cashed: #af52de;
+    --elements-usage-to-cash: #007aff;
+
+    /* 「[Opus 5.6] A sparkline.」 */
     --elements-sparkline-stroke: #64748b;
     --elements-sparkline-whole-stroke: #94a3b8;
     --elements-sparkline-mute: var(--text-on-dark-tertiary);
+    --elements-sparkline-step: rgba(134, 135, 135, 0.45);
+
+    /* 「[Opus 5.6] A chronograph: its series in order, and a shaded span of time.」 */
+    --elements-chronograph-1: #4ade80;
+    --elements-chronograph-2: #f87171;
+    --elements-chronograph-3: #60a5fa;
+    --elements-chronograph-4: #e879f9;
+    --elements-chronograph-5: #facc15;
+    --elements-chronograph-6: #2dd4bf;
+    --elements-chronograph-7: #fb923c;
+    --elements-chronograph-8: #d4d4d4;
+    --elements-chronograph-band: #fbbf24;
+
+    /* 「[Opus 5.6] A phone's screen.」 */
+    --elements-phone-expired: #a5001a;
+    --elements-phone-on-expired: #ffe14d;
+    --elements-phone-expiring: #a85000;
+    --elements-phone-on-expiring: #fff;
+    --elements-phone-valid: #0b4a2c;
+    --elements-phone-on-valid: #a6f1f5;
+    --elements-phone-hit: #b02f04;
+    --elements-phone-hit-stripe: #8a2402;
+    --elements-phone-held: #f5c400;
+    --elements-phone-held-stripe: #dba600;
 
     /* Status Colors: Ghostty's palette */
     --color-success: var(--term-green);

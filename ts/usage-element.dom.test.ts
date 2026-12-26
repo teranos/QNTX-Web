@@ -418,13 +418,14 @@ test('Spike: a week with nothing left says when it runs out, and one read before
 });
 
 // "running out of minutes is BAD"
+// 「[Opus 5.6] Red, orange, purple and blue are css/tokens.css's; ts/elements-colours.test.ts holds them given.」
 test('Tim: a repository is red what is used and orange what will be; Claude is purple and blue; Sentry keeps its sparkline', () => {
     const { body, drawn } = pressed();
     drawn.usage({ github: github(), claude });
     drawn.sentry(sentry());
     const line = (key: string) => row(body, key).querySelector<HTMLElement>('.graph.week')?.style.getPropertyValue('--line') ?? 'none';
-    expect(line('abcd-nl/shed')).toStartWith('linear-gradient(90deg,#ff3b30 15.00%,#ff9500 15.00%');
-    expect(line('claude All models')).toStartWith('linear-gradient(90deg,#af52de 9.00%,#007aff 9.00%');
+    expect(line('abcd-nl/shed')).toMatch(/^linear-gradient\(90deg,var\(--elements-usage-took,[^)]*\) 15\.00%,var\(--elements-usage-will,[^)]*\) 15\.00%/);
+    expect(line('claude All models')).toMatch(/^linear-gradient\(90deg,var\(--elements-usage-cashed,[^)]*\) 9\.00%,var\(--elements-usage-to-cash,[^)]*\) 9\.00%/);
     expect(line('sentry node')).toBe('none');
     expect([...body.querySelectorAll('.graph svg')].map(el => el.closest<HTMLElement>('.row')!.dataset.row)).toEqual(['sentry node', 'sentry app']);
 });

@@ -133,6 +133,13 @@ export interface CloudUsage {
     /** 「[Opus 5.6] That of who is billed. A node that says none is asked its max a month as before.」 */
     rate?: Rate;
     why?: string;
+    /** 「[Fable 5.2] What a cloud gave to spend before it bills anybody: how much, what is left of it, and when it ends.」 */
+    credit?: { of: number; left: number; ends: string };
+    // "Free services until 27 Dec  NN $"
+    // "NN being the amount we got for free in total out of this"
+    // "and tapping it, shows you what services and how much each"
+    /** 「[Fable 5.2] Each at the price the cloud lists for the same when paid; until is the last day it has said.」 */
+    free?: { worth: number; until: string; services: { name: string; worth: number }[] };
 }
 
 export interface UsageRead {
@@ -483,7 +490,7 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
 
     // "what you have now doesnt cohere with how we do it for GitHub"
     // 「[Opus 5.6] Who is billed there as an organization is: a card once it is billed, one line until then.」
-    const atCloud = (phone: Phone, cloud: CloudName, { name, cost, limit, per_day, until, currency, projects, why, rate }: CloudUsage): Node[] => {
+    const atCloud = (phone: Phone, cloud: CloudName, { name, cost, limit, per_day, until, currency, projects, why, rate, credit, free }: CloudUsage): Node[] => {
         const key = `cloud ${cloud}`;
         const says = (n: number) => money(n, currency);
         const drawn: Node[] = [phone.heading(cloud)];
@@ -492,6 +499,30 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
         const sets = rate ? maxRate(cloud, '', name, rate, per_day) : phone.asks({
             key: `max ${key}`, says: `Max a month, ${says(0).slice(0, 1)}`, stands: limit.toFixed(2), label: `Max a month at ${cloud}`, does: n => presses.cloud(cloud, n),
         });
+        // 「[Fable 5.2] A credit is what is counted there until it is used up: what was spent of it, and each group against the whole of it.」
+        if (credit) {
+            const spent = Math.max(0, credit.of - credit.left);
+            const runsOut = credit.left <= 0 ? 'used up' : lasts(spent, credit.of, per_day, credit.ends, now());
+            drawn.push(phone.source({
+                key,
+                says: [name, `${says(per_day)} per day`, `${says(spent)}/${says(credit.of)}`, runsOut],
+                said: runsOut ? `${cloud} stops what runs there when the credit is used up.` : '',
+                sets: [
+                    phone.set('Credit left', says(credit.left)),
+                    phone.set('Credit ends', dayOf(Date.parse(credit.ends))),
+                    ...sets,
+                ],
+                rows: projects.map((one): PhoneRow => ({
+                    key: `${key} ${one.name}`, name: one.name, number: says(one.cost), quiet: one.cost === 0,
+                    shows: { line: { took: one.cost, of: credit.of, perDay: one.per_day, until: seconds(credit.ends) }, means: 'spent' },
+                })),
+            }));
+            if (free) drawn.push(phone.short({
+                key: `free ${key}`, name: `Free services until ${dayOf(Date.parse(free.until))}`, number: says(free.worth),
+                inside: free.services.map(one => phone.set(one.name, says(one.worth))),
+            }));
+            return drawn;
+        }
         if (!(cost > 0) && !projects.some(one => one.net || one.rate)) return [...drawn, phone.short({ key, name, number: why ? '' : says(cost), inside: sets })];
         drawn.push(phone.source({
             key,
@@ -517,7 +548,7 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
 
     // "and the one running out first on top"
     const clouds = (phone: Phone): Node[] => {
-        const share = ({ cost, limit }: CloudUsage) => limit > 0 ? cost / limit : 0;
+        const share = ({ cost, limit, credit }: CloudUsage) => credit ? 1 - credit.left / credit.of : limit > 0 ? cost / limit : 0;
         return (Object.entries(read?.clouds ?? {}) as [CloudName, CloudUsage][])
             .sort(([a, one], [b, other]) => share(other) - share(one) || a.localeCompare(b))
             .flatMap(([name, one]) => atCloud(phone, name, one));

@@ -512,14 +512,19 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
                     phone.set('Credit ends', dayOf(Date.parse(credit.ends))),
                     ...sets,
                 ],
-                rows: projects.map((one): PhoneRow => ({
-                    key: `${key} ${one.name}`, name: one.name, number: says(one.cost), quiet: one.cost === 0,
-                    shows: { line: { took: one.cost, of: credit.of, perDay: one.per_day, until: seconds(credit.ends) }, means: 'spent' },
-                })),
-            }));
-            if (free) drawn.push(phone.short({
-                key: `free ${key}`, name: `Free services until ${dayOf(Date.parse(free.until))}`, number: says(free.worth),
-                inside: free.services.map(one => phone.set(one.name, says(one.worth))),
+                rows: [
+                    ...projects.map((one): PhoneRow => ({
+                        key: `${key} ${one.name}`, name: one.name, number: says(one.cost), quiet: one.cost === 0,
+                        shows: { line: { took: one.cost, of: credit.of, perDay: one.per_day, until: seconds(credit.ends) }, means: 'spent' },
+                    })),
+                    // "free Services until 27 Dec NN$"
+                    // "was supposed to be the subrow of the Azure one"
+                    ...(free ? [{
+                        key: `free ${key}`, name: `Free services until ${dayOf(Date.parse(free.until))}`, number: says(free.worth),
+                        shows: { stamp: '', tone: '' },
+                        inside: phone => free.services.map(one => phone.set(one.name, says(one.worth))),
+                    } satisfies PhoneRow] : []),
+                ],
             }));
             return drawn;
         }

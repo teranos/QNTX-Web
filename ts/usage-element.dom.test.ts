@@ -593,7 +593,7 @@ describe('Tim: a month at Google', () => {
     // "Free services until 27 Dec  NN $"
     // "NN being the amount we got for free in total out of this"
     // "and tapping it, shows you what services and how much each"
-    test('a credit is what is counted there, and what was free is a line that opens to each service', () => {
+    test('a credit is what is counted there, and what was free is a row of it that opens to each service', () => {
         const { body, drawn } = pressed();
         const ends = new Date(now() + 20 * 86_400_000).toISOString();
         const azure = (left: number, perDay: number) => ({
@@ -609,10 +609,13 @@ describe('Tim: a month at Google', () => {
         expect(says()).toEqual(['Orchard', '$0.01 per day', '$0.01/$200.00', '']);
         expect(reads(of())).not.toContain('stops what runs there');
         expect(reads(of())).toContain('$199.99');
-        const free = [...body.querySelectorAll<HTMLElement>('.source.line')].find(el => reads(el).includes('Free services until 27 Dec'))!;
-        expect([...free.querySelectorAll('.set')].map(el => [...el.querySelectorAll('span')].map(reads))).toEqual([
-            ['Free services until 27 Dec', '$1.47'], ['P6 LRS Disk', '$0.92'], ['B2ats v2', '$0.55'],
-        ]);
+        // "was supposed to be the subrow of the Azure one"
+        const free = row(body, 'free cloud Azure');
+        expect(of().contains(free)).toBe(true);
+        expect(reads(free)).toContain('Free services until 27 Dec');
+        expect(reads(free.querySelector('.num'))).toBe('$1.47');
+        free.click();
+        expect([...foldOf(free).querySelectorAll('.set')].map(el => [...el.querySelectorAll('span')].map(reads))).toEqual([['P6 LRS Disk', '$0.92'], ['B2ats v2', '$0.55']]);
 
         drawn.usage({ github: github(), claude, clouds: { Azure: azure(161.75, 12.75) } });
         expect(says()).toEqual(['Orchard', '$12.75 per day', '$38.25/$200.00', '12 days left']);

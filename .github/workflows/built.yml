@@ -20,6 +20,38 @@
         }
       ]
     },
+    "page": {
+      "if": "github.event_name == 'push' && vars.PAGES_AT_AZURE == 'yes'",
+      "name": "main's page, where it is served apart from its node",
+      "needs": "tree",
+      "permissions": {
+        "contents": "read",
+        "id-token": "write"
+      },
+      "runs-on": "ubuntu-latest",
+      "steps": [
+        {
+          "name": "Checkout repository",
+          "uses": "actions/checkout@v5",
+          "with": {
+            "ref": "${{ github.event.pull_request.head.sha || github.sha }}"
+          }
+        },
+        {
+          "env": {
+            "AZURE_CLIENT": "${{ secrets.AZURE_CLIENT }}",
+            "AZURE_TENANT": "${{ secrets.AZURE_TENANT }}",
+            "COMMIT": "${{ github.event.pull_request.head.sha || github.sha }}",
+            "GH_TOKEN": "${{ github.token }}",
+            "PAGES": "${{ secrets.AZURE_PAGES }}",
+            "RELEASE": "${{ github.event_name == 'pull_request' && format('built-pull-{0}', github.event.pull_request.number) || 'built-main' }}"
+          },
+          "name": "The page is put, and served as it was built",
+          "run": "gh release download \"$RELEASE\" --pattern \"QNTX-Web-page-$COMMIT.zip\"\nunzip -q \"QNTX-Web-page-$COMMIT.zip\" -d page\nci/page/put.sh page\n"
+        }
+      ],
+      "timeout-minutes": 10
+    },
     "tree": {
       "env": {
         "COMMIT": "${{ github.event.pull_request.head.sha || github.sha }}",
@@ -47,7 +79,7 @@
         },
         {
           "name": "The tree",
-          "run": "bun install --frozen-lockfile\nbun run build\nmkdir tree\n# 「[Opus 5.5] baseline: T's i5-2500S has no AVX2, and bun-linux-x64's qntx-web died there」\n# 「[Opus 5.5] at its first instruction of it (SIGILL, 2026-12-13).」\nbun build --compile --target=bun-linux-x64-baseline dev-server.ts --outfile tree/qntx-web\ncp -R dist tree/dist\nprintf '%s\\n' \"$COMMIT\" > tree/commit\ntar -czf \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\" -C tree .\nls -l \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\"\n"
+          "run": "bun install --frozen-lockfile\nbun run build\nmkdir tree\n# 「[Opus 5.5] baseline: T's i5-2500S has no AVX2, and bun-linux-x64's qntx-web died there」\n# 「[Opus 5.5] at its first instruction of it (SIGILL, 2026-12-13).」\nbun build --compile --target=bun-linux-x64-baseline dev-server.ts --outfile tree/qntx-web\ncp -R dist tree/dist\nprintf '%s\\n' \"$COMMIT\" > tree/commit\ntar -czf \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\" -C tree .\nls -l \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\"\nbun ci/page/apart.ts dist page\n(cd page && zip -q -r \"../QNTX-Web-page-$COMMIT.zip\" .)\nls -l \"QNTX-Web-page-$COMMIT.zip\"\n"
         },
         {
           "name": "It serves the page from the tree, opened where nothing was built",
@@ -55,7 +87,7 @@
         },
         {
           "name": "On the release a machine asks",
-          "run": "if ! gh release view \"$RELEASE\" > /dev/null 2>&1; then\n  gh release create \"$RELEASE\" --prerelease --target \"$COMMIT\" --title \"$RELEASE\" \\\n    --notes \"QNTX-Web for x86_64 and arm64 Linux as a tree for each commit, and head naming the newest: what mycelia puts on a machine that serves this page.\" || gh release view \"$RELEASE\" > /dev/null\nfi\ngh release upload \"$RELEASE\" \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\" --clobber\nprintf '%s\\n' \"$COMMIT\" > head\ngh release upload \"$RELEASE\" head --clobber\ngh release view \"$RELEASE\" --json assets --jq '.assets | map(select(.name != \"head\")) | sort_by(.createdAt) | reverse | .[12:] | .[].name' |\n  while read -r old; do gh release delete-asset \"$RELEASE\" \"$old\" --yes; done\n"
+          "run": "if ! gh release view \"$RELEASE\" > /dev/null 2>&1; then\n  gh release create \"$RELEASE\" --prerelease --target \"$COMMIT\" --title \"$RELEASE\" \\\n    --notes \"QNTX-Web for x86_64 and arm64 Linux as a tree for each commit, and head naming the newest: what mycelia puts on a machine that serves this page.\" || gh release view \"$RELEASE\" > /dev/null\nfi\ngh release upload \"$RELEASE\" \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\" --clobber\ngh release upload \"$RELEASE\" \"QNTX-Web-page-$COMMIT.zip\" --clobber\nprintf '%s\\n' \"$COMMIT\" > head\ngh release upload \"$RELEASE\" head --clobber\ngh release view \"$RELEASE\" --json assets --jq '.assets | map(select(.name != \"head\")) | sort_by(.createdAt) | reverse | .[18:] | .[].name' |\n  while read -r old; do gh release delete-asset \"$RELEASE\" \"$old\" --yes; done\n"
         }
       ]
     },

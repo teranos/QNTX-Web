@@ -50,7 +50,11 @@ let
           printf '%s\n' "$COMMIT" > tree/commit
           tar -czf "QNTX-Web-${arch}-linux-$COMMIT.tar.gz" -C tree .
           ls -l "QNTX-Web-${arch}-linux-$COMMIT.tar.gz"
-        '';
+        '' + (if heads then ''
+          bun ci/page/apart.ts dist page
+          (cd page && zip -q -r "../QNTX-Web-page-$COMMIT.zip" .)
+          ls -l "QNTX-Web-page-$COMMIT.zip"
+        '' else "");
       }
 
       # 「[Opus 5.5] Opened on a Debian with no Bun and nothing built, it serves the page and」
@@ -91,9 +95,10 @@ let
           fi
           gh release upload "$RELEASE" "QNTX-Web-${arch}-linux-$COMMIT.tar.gz" --clobber
         '' + (if heads then ''
+          gh release upload "$RELEASE" "QNTX-Web-page-$COMMIT.zip" --clobber
           printf '%s\n' "$COMMIT" > head
           gh release upload "$RELEASE" head --clobber
-          gh release view "$RELEASE" --json assets --jq '.assets | map(select(.name != "head")) | sort_by(.createdAt) | reverse | .[12:] | .[].name' |
+          gh release view "$RELEASE" --json assets --jq '.assets | map(select(.name != "head")) | sort_by(.createdAt) | reverse | .[18:] | .[].name' |
             while read -r old; do gh release delete-asset "$RELEASE" "$old" --yes; done
         '' else "");
       }
@@ -131,6 +136,43 @@ in
     runner = "ubuntu-24.04-arm";
     bun = "bun-linux-arm64";
     heads = false;
+  };
+
+  # 「[Opus 5.6] main's page, on the static sites that stand for it at Azure. A repository that names none has no such job.」
+  jobs.page = {
+    name = "main's page, where it is served apart from its node";
+    needs = "tree";
+    "if" = "github.event_name == 'push' && vars.PAGES_AT_AZURE == 'yes'";
+    runs-on = "ubuntu-latest";
+    timeout-minutes = 10;
+    permissions = {
+      contents = "read";
+      id-token = "write";
+    };
+    steps = [
+      {
+        name = "Checkout repository";
+        uses = "actions/checkout@v5";
+        "with".ref = commit;
+      }
+
+      {
+        name = "The page is put, and served as it was built";
+        env = {
+          COMMIT = commit;
+          RELEASE = release;
+          GH_TOKEN = "\${{ github.token }}";
+          PAGES = "\${{ secrets.AZURE_PAGES }}";
+          AZURE_CLIENT = "\${{ secrets.AZURE_CLIENT }}";
+          AZURE_TENANT = "\${{ secrets.AZURE_TENANT }}";
+        };
+        run = ''
+          gh release download "$RELEASE" --pattern "QNTX-Web-page-$COMMIT.zip"
+          unzip -q "QNTX-Web-page-$COMMIT.zip" -d page
+          ci/page/put.sh page
+        '';
+      }
+    ];
   };
 
   # 「[Opus 5.5] A pull request that closed: its release goes, so a machine that followed it」

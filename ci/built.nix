@@ -48,9 +48,15 @@ let
           bun build --compile --target=${bun} dev-server.ts --outfile tree/qntx-web
           cp -R dist tree/dist
           printf '%s\n' "$COMMIT" > tree/commit
+          # 「[Opus 5.6] The same page to be served apart from its node, and where the tree's machine finds it.」
+          printf '%s\n' "https://github.com/$GH_REPO/releases/download/$RELEASE/QNTX-Web-page-$COMMIT.zip" > tree/page
           tar -czf "QNTX-Web-${arch}-linux-$COMMIT.tar.gz" -C tree .
           ls -l "QNTX-Web-${arch}-linux-$COMMIT.tar.gz"
-        '';
+        '' + (if heads then ''
+          bun ci/page/apart.ts dist page
+          (cd page && zip -q -r "../QNTX-Web-page-$COMMIT.zip" .)
+          ls -l "QNTX-Web-page-$COMMIT.zip"
+        '' else "");
       }
 
       # 「[Opus 5.5] Opened on a Debian with no Bun and nothing built, it serves the page and」
@@ -91,9 +97,10 @@ let
           fi
           gh release upload "$RELEASE" "QNTX-Web-${arch}-linux-$COMMIT.tar.gz" --clobber
         '' + (if heads then ''
+          gh release upload "$RELEASE" "QNTX-Web-page-$COMMIT.zip" --clobber
           printf '%s\n' "$COMMIT" > head
           gh release upload "$RELEASE" head --clobber
-          gh release view "$RELEASE" --json assets --jq '.assets | map(select(.name != "head")) | sort_by(.createdAt) | reverse | .[12:] | .[].name' |
+          gh release view "$RELEASE" --json assets --jq '.assets | map(select(.name != "head")) | sort_by(.createdAt) | reverse | .[18:] | .[].name' |
             while read -r old; do gh release delete-asset "$RELEASE" "$old" --yes; done
         '' else "");
       }

@@ -1,0 +1,10 @@
+{
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": ["/js/*", "/css/*", "/fonts/*", "/img/*", "/g/*", "/*.{json,jpg,png,svg,ico,txt,map}"]
+  },
+  "mimeTypes": {
+    ".wasm": "application/wasm",
+    ".ttf": "font/ttf"
+  }
+}

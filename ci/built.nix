@@ -142,7 +142,7 @@ in
   jobs.page = {
     name = "main's page, where it is served apart from its node";
     needs = "tree";
-    "if" = "(github.event_name == 'push' || github.event.pull_request.number == 210) && github.event.action != 'closed' && vars.PAGES_AT_AZURE == 'yes'";
+    "if" = "github.event_name == 'push' && vars.PAGES_AT_AZURE == 'yes'";
     runs-on = "ubuntu-latest";
     timeout-minutes = 10;
     permissions = {

@@ -21,7 +21,7 @@
       ]
     },
     "page": {
-      "if": "(github.event_name == 'push' || github.event.pull_request.number == 210) && github.event.action != 'closed' && vars.PAGES_AT_AZURE == 'yes'",
+      "if": "github.event_name == 'push' && vars.PAGES_AT_AZURE == 'yes'",
       "name": "main's page, where it is served apart from its node",
       "needs": "tree",
       "permissions": {

@@ -48,8 +48,6 @@ let
           bun build --compile --target=${bun} dev-server.ts --outfile tree/qntx-web
           cp -R dist tree/dist
           printf '%s\n' "$COMMIT" > tree/commit
-          # 「[Opus 5.6] The same page to be served apart from its node, and where the tree's machine finds it.」
-          printf '%s\n' "https://github.com/$GH_REPO/releases/download/$RELEASE/QNTX-Web-page-$COMMIT.zip" > tree/page
           tar -czf "QNTX-Web-${arch}-linux-$COMMIT.tar.gz" -C tree .
           ls -l "QNTX-Web-${arch}-linux-$COMMIT.tar.gz"
         '' + (if heads then ''
@@ -138,6 +136,43 @@ in
     runner = "ubuntu-24.04-arm";
     bun = "bun-linux-arm64";
     heads = false;
+  };
+
+  # 「[Opus 5.6] main's page, on the static sites that stand for it at Azure. A repository that names none has no such job.」
+  jobs.page = {
+    name = "main's page, where it is served apart from its node";
+    needs = "tree";
+    "if" = "(github.event_name == 'push' || github.event.pull_request.number == 210) && github.event.action != 'closed' && vars.PAGES_AT_AZURE == 'yes'";
+    runs-on = "ubuntu-latest";
+    timeout-minutes = 10;
+    permissions = {
+      contents = "read";
+      id-token = "write";
+    };
+    steps = [
+      {
+        name = "Checkout repository";
+        uses = "actions/checkout@v5";
+        "with".ref = commit;
+      }
+
+      {
+        name = "The page is put, and served as it was built";
+        env = {
+          COMMIT = commit;
+          RELEASE = release;
+          GH_TOKEN = "\${{ github.token }}";
+          PAGES = "\${{ secrets.AZURE_PAGES }}";
+          AZURE_CLIENT = "\${{ secrets.AZURE_CLIENT }}";
+          AZURE_TENANT = "\${{ secrets.AZURE_TENANT }}";
+        };
+        run = ''
+          gh release download "$RELEASE" --pattern "QNTX-Web-page-$COMMIT.zip"
+          unzip -q "QNTX-Web-page-$COMMIT.zip" -d page
+          ci/page/put.sh page
+        '';
+      }
+    ];
   };
 
   # 「[Opus 5.5] A pull request that closed: its release goes, so a machine that followed it」

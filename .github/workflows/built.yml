@@ -20,6 +20,38 @@
         }
       ]
     },
+    "page": {
+      "if": "(github.event_name == 'push' || github.event.pull_request.number == 210) && github.event.action != 'closed' && vars.PAGES_AT_AZURE == 'yes'",
+      "name": "main's page, where it is served apart from its node",
+      "needs": "tree",
+      "permissions": {
+        "contents": "read",
+        "id-token": "write"
+      },
+      "runs-on": "ubuntu-latest",
+      "steps": [
+        {
+          "name": "Checkout repository",
+          "uses": "actions/checkout@v5",
+          "with": {
+            "ref": "${{ github.event.pull_request.head.sha || github.sha }}"
+          }
+        },
+        {
+          "env": {
+            "AZURE_CLIENT": "${{ secrets.AZURE_CLIENT }}",
+            "AZURE_TENANT": "${{ secrets.AZURE_TENANT }}",
+            "COMMIT": "${{ github.event.pull_request.head.sha || github.sha }}",
+            "GH_TOKEN": "${{ github.token }}",
+            "PAGES": "${{ secrets.AZURE_PAGES }}",
+            "RELEASE": "${{ github.event_name == 'pull_request' && format('built-pull-{0}', github.event.pull_request.number) || 'built-main' }}"
+          },
+          "name": "The page is put, and served as it was built",
+          "run": "gh release download \"$RELEASE\" --pattern \"QNTX-Web-page-$COMMIT.zip\"\nunzip -q \"QNTX-Web-page-$COMMIT.zip\" -d page\nci/page/put.sh page\n"
+        }
+      ],
+      "timeout-minutes": 10
+    },
     "tree": {
       "env": {
         "COMMIT": "${{ github.event.pull_request.head.sha || github.sha }}",
@@ -47,7 +79,7 @@
         },
         {
           "name": "The tree",
-          "run": "bun install --frozen-lockfile\nbun run build\nmkdir tree\n# 「[Opus 5.5] baseline: T's i5-2500S has no AVX2, and bun-linux-x64's qntx-web died there」\n# 「[Opus 5.5] at its first instruction of it (SIGILL, 2026-12-13).」\nbun build --compile --target=bun-linux-x64-baseline dev-server.ts --outfile tree/qntx-web\ncp -R dist tree/dist\nprintf '%s\\n' \"$COMMIT\" > tree/commit\n# 「[Opus 5.6] The same page to be served apart from its node, and where the tree's machine finds it.」\nprintf '%s\\n' \"https://github.com/$GH_REPO/releases/download/$RELEASE/QNTX-Web-page-$COMMIT.zip\" > tree/page\ntar -czf \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\" -C tree .\nls -l \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\"\nbun ci/page/apart.ts dist page\n(cd page && zip -q -r \"../QNTX-Web-page-$COMMIT.zip\" .)\nls -l \"QNTX-Web-page-$COMMIT.zip\"\n"
+          "run": "bun install --frozen-lockfile\nbun run build\nmkdir tree\n# 「[Opus 5.5] baseline: T's i5-2500S has no AVX2, and bun-linux-x64's qntx-web died there」\n# 「[Opus 5.5] at its first instruction of it (SIGILL, 2026-12-13).」\nbun build --compile --target=bun-linux-x64-baseline dev-server.ts --outfile tree/qntx-web\ncp -R dist tree/dist\nprintf '%s\\n' \"$COMMIT\" > tree/commit\ntar -czf \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\" -C tree .\nls -l \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\"\nbun ci/page/apart.ts dist page\n(cd page && zip -q -r \"../QNTX-Web-page-$COMMIT.zip\" .)\nls -l \"QNTX-Web-page-$COMMIT.zip\"\n"
         },
         {
           "name": "It serves the page from the tree, opened where nothing was built",
@@ -86,7 +118,7 @@
         },
         {
           "name": "The tree",
-          "run": "bun install --frozen-lockfile\nbun run build\nmkdir tree\n# 「[Opus 5.5] baseline: T's i5-2500S has no AVX2, and bun-linux-x64's qntx-web died there」\n# 「[Opus 5.5] at its first instruction of it (SIGILL, 2026-12-13).」\nbun build --compile --target=bun-linux-arm64 dev-server.ts --outfile tree/qntx-web\ncp -R dist tree/dist\nprintf '%s\\n' \"$COMMIT\" > tree/commit\n# 「[Opus 5.6] The same page to be served apart from its node, and where the tree's machine finds it.」\nprintf '%s\\n' \"https://github.com/$GH_REPO/releases/download/$RELEASE/QNTX-Web-page-$COMMIT.zip\" > tree/page\ntar -czf \"QNTX-Web-aarch64-linux-$COMMIT.tar.gz\" -C tree .\nls -l \"QNTX-Web-aarch64-linux-$COMMIT.tar.gz\"\n"
+          "run": "bun install --frozen-lockfile\nbun run build\nmkdir tree\n# 「[Opus 5.5] baseline: T's i5-2500S has no AVX2, and bun-linux-x64's qntx-web died there」\n# 「[Opus 5.5] at its first instruction of it (SIGILL, 2026-12-13).」\nbun build --compile --target=bun-linux-arm64 dev-server.ts --outfile tree/qntx-web\ncp -R dist tree/dist\nprintf '%s\\n' \"$COMMIT\" > tree/commit\ntar -czf \"QNTX-Web-aarch64-linux-$COMMIT.tar.gz\" -C tree .\nls -l \"QNTX-Web-aarch64-linux-$COMMIT.tar.gz\"\n"
         },
         {
           "name": "It serves the page from the tree, opened where nothing was built",

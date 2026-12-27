@@ -102,10 +102,11 @@ export interface NetWay { today: number; hours: number[] }
 /**
  * "i expect to see two more rows, Net In, Net Out"
  *
- * 「[Opus 5.6] What goes over the net of a project (QNTX server/usage/net.go Net). Out has what is OK a day: cap, and per_day」
- * 「[Opus 5.6] with what today was raised by. In has no limit.」
+ * 「[Opus 5.6] What goes over the net of a project (QNTX server/usage/net.go Net). Each network has what is OK a day to go」
+ * 「[Opus 5.6] out: cap, and per_day with what today was raised by. In has no limit. A node from before says no networks.」
  */
-export interface NetUsage { in: NetWay; out: NetWay & { cap: number; per_day: number; full: boolean }; raised_by: number; why?: string }
+export interface NetUsage { in: NetWay; out: NetWay; networks?: NetworkUsage[]; raised_by: number; why?: string }
+export interface NetworkUsage extends NetWay { name: string; cap: number; per_day: number; full: boolean }
 
 const PERS = ['day', 'week', 'month'] as const;
 export type Per = typeof PERS[number];
@@ -165,7 +166,7 @@ export interface UsagePresses {
     /** 「[Opus 5.6] The most a project at a cloud may cost, in dollars; no project is who is billed there.」 */
     rate(cloud: CloudName, project: string, per: Per, amount: number): Promise<void>;
     /** "and be able to increase what i think is ok daily to be increased" */
-    net(project: string, said: { more: true } | { per_day: number }): Promise<void>;
+    net(project: string, network: string, said: { more: true } | { per_day: number }): Promise<void>;
     raise(project: string): Promise<void>;
     say(project: string, said: { paused?: boolean; per_day?: number }): Promise<void>;
     /** 「[Opus 5.6] Begins the login of a namespace to Claude, and gives where to log in.」 */
@@ -370,28 +371,35 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
         return drawn;
     };
 
-    // 「[Opus 5.6] In is only said. Out is red once it hit what is OK a day, and is raised there.」
-    const netRows = (project: string, { in: into, out, raised_by, why }: NetUsage): PhoneRow[] => {
+    // 「[Opus 5.6] In is only said. A network is red once it hit what is OK a day, Out with it, and is raised there.」
+    const netRows = (project: string, { in: into, out, networks = [], raised_by, why }: NetUsage): PhoneRow[] => {
         const mb = (bytes: number) => Math.round(bytes / MB).toLocaleString('en');
         // 「[Opus 5.6] What was not read is said as no amount, never as none.」
         const took = ({ today }: NetWay) => why && today === 0 ? '' : mb(today);
-        const way = (name: string, one: NetWay): Omit<PhoneRow, 'inside'> =>
-            ({ key: `net ${project} ${name}`, name, shows: { hours: one.hours }, number: took(one) && `${took(one)} MB` });
-        const goesOut = way('Net Out', out), { key } = goesOut, raised = out.per_day - out.cap;
-        return [
-            { ...way('Net In', into), inside: phone => [phone.limit(took(into) && `${took(into)} MB`, 'today')] },
-            {
-                ...goesOut, tone: out.full ? 'hit' : '',
+        const way = (key: string, name: string, one: NetWay): Omit<PhoneRow, 'inside'> =>
+            ({ key: `net ${project} ${key}`, name, shows: { hours: one.hours }, number: took(one) && `${took(one)} MB` });
+        // "on net out, on the fanout, you would see the different networds so you know immediatly which one is expending"
+        const network = (one: NetworkUsage): PhoneRow => {
+            const row = way(`Net Out ${one.name}`, one.name, one), { key } = row, raised = one.per_day - one.cap;
+            return {
+                ...row, tone: one.full ? 'hit' : '',
                 inside: phone => [
-                    phone.limit(`${took(out)}/${mb(out.per_day)} MB`, 'today'),
+                    phone.limit(`${took(one)}/${mb(one.per_day)} MB`, 'today'),
                     phone.levers({
-                        more: { key, says: `+${mb(raised_by)} MB`, label: `${mb(raised_by)} MB more today for Net Out of ${project}`, does: () => presses.net(project, { more: true }) },
+                        more: { key, says: `+${mb(raised_by)} MB`, label: `${mb(raised_by)} MB more today for network ${one.name} of ${project}`, does: () => presses.net(project, one.name, { more: true }) },
                         own: {
-                            key, stands: String(Math.round(out.cap / MB)), after: raised > 0 ? ` +${mb(raised)} MB/day` : ' MB/day', label: `Net Out of ${project}, MB a day`,
-                            does: n => presses.net(project, { per_day: Math.round(n * MB) }),
+                            key, stands: String(Math.round(one.cap / MB)), after: raised > 0 ? ` +${mb(raised)} MB/day` : ' MB/day', label: `Network ${one.name} of ${project}, MB a day`,
+                            does: n => presses.net(project, one.name, { per_day: Math.round(n * MB) }),
                         },
                     }),
                 ],
+            };
+        };
+        return [
+            { ...way('Net In', 'Net In', into), inside: phone => [phone.limit(took(into) && `${took(into)} MB`, 'today')] },
+            {
+                ...way('Net Out', 'Net Out', out), tone: networks.some(one => one.full) ? 'hit' : '',
+                inside: phone => networks.length ? phone.rows(networks.map(network)) : [phone.limit(took(out) && `${took(out)} MB`, 'today')],
             },
         ];
     };
@@ -744,7 +752,7 @@ export function createUsageElement(): Element {
                     ask();
                 },
                 rate: async (cloud, project, per, amount) => { await post('/api/usage/rate', { cloud, project, per, amount }); turns.pressed('usage'); ask(); },
-                net: async (project, said) => { await post('/api/usage/net', { project, ...said }); turns.pressed('usage'); ask(); },
+                net: async (project, network, said) => { await post('/api/usage/net', { project, network, ...said }); turns.pressed('usage'); ask(); },
                 raise: project => onSentry('/api/sentry/raise', { project }),
                 say: (project, said) => onSentry('/api/sentry/project', { project, ...said }),
                 logIn: async (namespace) => {

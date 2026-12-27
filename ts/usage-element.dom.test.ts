@@ -58,7 +58,7 @@ function pressed(over: Partial<UsagePresses> = {}) {
         max: async (owner, n) => { done.push(`max ${owner} ${n}`); },
         cloud: async (name, n) => { done.push(`${name} ${n}`); },
         rate: async (name, project, per, n) => { done.push(`${name} ${project || 'account'} ${per} ${n}`); },
-        net: async (project, said) => { done.push(`net ${project} ${JSON.stringify(said)}`); },
+        net: async (project, network, said) => { done.push(`net ${project} ${network} ${JSON.stringify(said)}`); },
         raise: async (project) => { done.push(`raise ${project}`); },
         say: async (project, said) => { done.push(`say ${project} ${JSON.stringify(said)}`); },
         logIn: async (namespace) => { done.push(`log in ${namespace}`); return 'https://claude.com/login'; },
@@ -714,7 +714,10 @@ describe('Spike: the max rate of a project', () => {
 describe('Tim: what goes over the net of a project', () => {
     const MB = 1_000_000;
     const hours = [...Array(23).fill(0), 5 * MB];
-    const net = { in: { today: 190 * MB, hours }, out: { today: 11 * MB, hours, cap: 32 * MB, per_day: 32 * MB, full: false }, raised_by: 10 * MB };
+    const net = { in: { today: 190 * MB, hours }, out: { today: 11 * MB, hours }, networks: [
+        { name: 'g', today: 11 * MB, hours, cap: 32 * MB, per_day: 32 * MB, full: false }, { name: 'dgn', today: 0, hours: Array<number>(24).fill(0), cap: 32 * MB, per_day: 32 * MB, full: false },
+    ], raised_by: 10 * MB };
+    const withG = (over: object) => ({ networks: [{ ...net.networks[0]!, ...over }, net.networks[1]!] });
     const google = (over: object = {}, cost = 0.01) => ({ name: 'SBVH', cost, limit: 20, per_day: 0, until: '2027-01-01T08:00:00Z', currency: 'EUR', projects: [
         { name: 'qntx-1', cost, limit: 20, per_day: 0 }, { name: 'garden-1', cost: 0, limit: 0, per_day: 0, cost_unknown: true, net: { ...net, ...over } },
     ] });
@@ -722,7 +725,7 @@ describe('Tim: what goes over the net of a project', () => {
         const all = pressed(does);
         all.drawn.usage({ github: github(), claude, clouds: { Google: google(over, cost) } });
         const { body } = all;
-        return { ...all, project: () => row(body, 'cloud Google garden-1'), into: () => row(body, 'net garden-1 Net In'), out: () => row(body, 'net garden-1 Net Out') };
+        return { ...all, project: () => row(body, 'cloud Google garden-1'), into: () => row(body, 'net garden-1 Net In'), out: () => row(body, 'net garden-1 Net Out'), g: () => row(body, 'net garden-1 Net Out g'), dgn: () => row(body, 'net garden-1 Net Out dgn') };
     };
     const head = (el: HTMLElement) => el.querySelector<HTMLElement>('.head')!;
 
@@ -746,29 +749,48 @@ describe('Tim: what goes over the net of a project', () => {
         expect(into().querySelectorAll('input, .four').length).toBe(0);
     });
 
-    test('Net Out is raised for today, and what is OK a day is said anew', async () => {
-        const { out, done } = draw();
-        expect([...out().querySelectorAll('.limit span')].map(reads)).toEqual(['11/32 MB', 'today']);
-        expect(reads(out().querySelector('.a'))).toBe('+10 MB');
-        expect(out().querySelector('.d')).toBeNull();
-        out().querySelector<HTMLElement>('.a')!.click();
+    // "on net out, on the fanout, you would see the different networds so you know immediatly which one is expending"
+    test('a tap on Net Out shows its networks, and a tap on one its own day', () => {
+        const { project, out, g, dgn } = draw();
+        for (const one of [project, out]) head(one()).click();
+        expect([project, out, g, dgn].map(one => foldOf(one()).inert)).toEqual([false, false, true, true]);
+        expect([g(), dgn()].map(el => [...head(el).children].map(reads))).toEqual([['g', '', '11 MB'], ['dgn', '', '0 MB']]);
+        head(g()).click();
+        expect([project, out, g, dgn].map(one => foldOf(one()).inert)).toEqual([false, false, false, true]);
+        expect([...g().querySelectorAll('.limit span')].map(reads)).toEqual(['11/32 MB', 'today']);
+        expect([...foldOf(out()).querySelectorAll('.four')].every(el => g().contains(el) || dgn().contains(el))).toBe(true);
+    });
+
+    test('a network is raised for today, and what is OK a day is said anew', async () => {
+        const { g, done } = draw();
+        expect(reads(g().querySelector('.a'))).toBe('+10 MB');
+        expect(g().querySelector('.d')).toBeNull();
+        g().querySelector<HTMLElement>('.a')!.click();
         await settled();
-        const input = out().querySelector('input')!;
+        const input = g().querySelector('input')!;
         expect(input.value).toBe('32');
         input.focus();
         input.value = '40';
         input.dispatchEvent(new Event('input'));
         input.blur();
         await settled();
-        expect(done).toEqual(['net garden-1 {"more":true}', 'net garden-1 {"per_day":40000000}']);
+        expect(done).toEqual(['net garden-1 g {"more":true}', 'net garden-1 g {"per_day":40000000}']);
     });
 
-    test('hit, Net Out is red; raised, it says by how much', () => {
-        expect(draw({ out: { ...net.out, today: 32 * MB, full: true } }).out().classList.contains('hit')).toBe(true);
-        const { out } = draw({ out: { ...net.out, today: 33 * MB, per_day: 42 * MB } });
-        expect(out().classList.contains('hit')).toBe(false);
-        expect(reads(out().querySelector('.value'))).toContain('+10 MB/day');
-        expect(reads(out().querySelector('.limit'))).toContain('33/42 MB');
+    test('hit, a network is red and Net Out with it, and no other; raised, it says by how much', () => {
+        const hit = draw(withG({ today: 32 * MB, full: true }));
+        expect([hit.out, hit.g, hit.dgn].map(one => one().classList.contains('hit'))).toEqual([true, true, false]);
+        const { out, g } = draw(withG({ today: 33 * MB, per_day: 42 * MB }));
+        expect([out, g].map(one => one().classList.contains('hit'))).toEqual([false, false]);
+        expect(reads(g().querySelector('.value'))).toContain('+10 MB/day');
+        expect(reads(g().querySelector('.limit'))).toContain('33/42 MB');
+    });
+
+    // 「[Opus 5.6] A node from before says no networks: what goes out is said, and nothing of it can be set here.」
+    test('a node that says no networks still says what went out', () => {
+        const { out } = draw({ networks: undefined });
+        expect(reads(head(out()).querySelector('.num'))).toBe('11 MB');
+        expect(out().querySelectorAll('input, .four, .row').length).toBe(0);
     });
 
     test('a month that cost nothing yet still shows the net, and what Google refused is said there', () => {

@@ -5,7 +5,7 @@
  */
 
 import { describe, test, expect } from 'bun:test';
-import { needsCeremony } from './signin';
+import { needsCeremony, pressedElsewhere } from './signin';
 import { LayeLoginRefused } from './laye';
 
 describe('needsCeremony — Tim links his first account', () => {
@@ -59,5 +59,19 @@ describe('needsCeremony — Jenny changes the wording', () => {
         expect(needsCeremony(named)).toBe(true);
         expect(needsCeremony(generic)).toBe(true);
         expect(needsCeremony(empty)).toBe(true);
+    });
+});
+
+describe('pressedElsewhere — Tim opens the page and has pressed nothing', () => {
+    test('a fresh load asks for no passkey', () => {
+        expect(pressedElsewhere('')).toBe(false);
+    });
+
+    test('back from a provider, the print does not press itself', () => {
+        expect(pressedElsewhere('?ceremony=one')).toBe(false);
+    });
+
+    test('sent home by the app he pressed in, he is asked at once', () => {
+        expect(pressedElsewhere('?homeward=1')).toBe(true);
     });
 });

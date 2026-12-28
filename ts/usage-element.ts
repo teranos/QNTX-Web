@@ -161,7 +161,7 @@ export interface CloudflareObject {
 }
 
 /** 「[Opus 5.6] down is each Worker whose every request failed in the last minutes, and since when.」 */
-export interface CloudflareUsage { until: string; limits: CloudflareLimit[]; objects: CloudflareObject[]; down?: { worker: string; since: string }[]; why?: string }
+export interface CloudflareUsage { name: string; until: string; limits: CloudflareLimit[]; objects: CloudflareObject[]; down?: { worker: string; since: string }[]; why?: string }
 
 export interface UsageRead {
     github: GitHubUsage;
@@ -248,19 +248,20 @@ const money = (n: number, currency: string) => n.toLocaleString('en-GB', { style
 const total = (hours: number[]) => hours.reduce((a, b) => a + b, 0);
 
 // "Could be tomorrow, tonight, in two weeks"
-function span(ms: number): string {
-    const [n, unit] = ms >= DAY ? [Math.floor(ms / DAY), 'day'] : ms >= HOUR ? [Math.floor(ms / HOUR), 'hour'] : [Math.max(Math.floor(ms / MINUTE), 0), 'minute'];
+// 「[Fable 5.2] fine: under an hour it says minutes, which a limit that begins again each day needs.」
+function span(ms: number, fine = false): string {
+    const [n, unit] = ms >= DAY ? [Math.floor(ms / DAY), 'day'] : ms >= HOUR || !fine ? [Math.max(Math.floor(ms / HOUR), 0), 'hour'] : [Math.max(Math.floor(ms / MINUTE), 0), 'minute'];
     return `${n} ${unit}${n === 1 ? '' : 's'}`;
 }
 
 /** 「[Fable 5.2] How long what is left lasts at this rate, against when it is whole again.」 */
-export function lasts(used: number, most: number, perDay: number, until: string, now: number): string {
+export function lasts(used: number, most: number, perDay: number, until: string, now: number, fine = false): string {
     const whole = Date.parse(until);
     if (Number.isNaN(whole)) return '';
-    if (used >= most) return `back in ${span(whole - now)}`;
+    if (used >= most) return `back in ${span(whole - now, fine)}`;
     const left = perDay > 0 ? (most - used) / perDay * DAY : Infinity;
     // "if it lasts, its not news, if it would not last, that would be mentionworty"
-    return now + left < whole ? `${span(left)} left` : '';
+    return now + left < whole ? `${span(left, fine)} left` : '';
 }
 
 // "seeing you will have left before reset, that is the noteworthy event, but it matters most in 3, 2 and 1 day before,
@@ -295,7 +296,7 @@ const shareOf = (one: { took: number; rate?: number }, of: number) => Math.max(o
 export function runsOut(one: CloudflareLimit, until: string, now: number): string {
     if (one.rate === undefined) return one.took >= one.of ? 'used up' : '';
     // "at current rate / 3% left after reset"
-    return lasts(one.took, one.of, one.rate, until, now) || (one.rate > one.of ? `${Math.round(one.rate / one.of * 100)}% a day` : '');
+    return lasts(one.took, one.of, one.rate, until, now, true) || (one.rate > one.of ? `${Math.round(one.rate / one.of * 100)}% a day` : '');
 }
 
 /** 「[Opus 5.6] The day a login ends.」 */
@@ -319,6 +320,7 @@ const QUIET_MS = 1000;
 // "when you tap either of them the other get displaced."
 // 「[Opus 5.6] Four quarters; the one opened takes three, a third of them each for less, itself, and more.」
 const RATE_LOOK = `
+.source:has(> .row[data-row^="cloudflare "]) > .name > span:first-child{white-space:nowrap}
 .rate{font-size:var(--text-xs);overflow:hidden;grid-template-columns:1fr 1fr 1fr 1fr;transition:grid-template-columns .32s cubic-bezier(.3,.7,.2,1)}
 .rate[data-open=day]{grid-template-columns:1fr 3fr 0fr 0fr}
 .rate[data-open=week]{grid-template-columns:1fr 0fr 3fr 0fr}
@@ -559,9 +561,10 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
 
     // "the cloudflare one needs to follow the existing idea"
     // "i wanted row per object, not card, i wanted the specifics in the drill down"
-    // 「[Opus 5.6] The top line is the account's limit furthest along, a row an object of it, and what it took of each limit is」
-    // 「[Opus 5.6] behind the row, as Net In and Net Out are behind a project at Google.」
-    const atCloudflare = (phone: Phone, { until, limits, objects, down, why }: CloudflareUsage): Node[] => {
+    // "make it make sense"
+    // 「[Fable 5.2] The top line is the account, by the name Cloudflare gives it. It names a limit only where that one will not last.」
+    // 「[Fable 5.2] A row is as far along as the limit its object is furthest in; what it took of each is behind the row.」
+    const atCloudflare = (phone: Phone, { name, until, limits, objects, down, why }: CloudflareUsage): Node[] => {
         const drawn: Node[] = [phone.heading('Cloudflare')];
         if (why) drawn.push(phone.said(why));
         const first = [...limits].sort((a, b) => shareOf(b, b.of) - shareOf(a, a.of) || a.name.localeCompare(b.name))[0];
@@ -580,9 +583,10 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
                 ],
             };
         };
+        const ends = runsOut(first, until, now());
         drawn.push(phone.source({
             key: 'cloudflare',
-            says: [first.name, `${percent(first.took, first.of)} today`, `${count(first.took)}/${count(first.of, first.unit)}`, runsOut(first, until, now())],
+            says: ends ? [name, first.name, `${count(first.took)}/${count(first.of, first.unit)}`, ends] : [name, '', '', ''],
             said: [
                 ...limits.flatMap(one => one.took >= one.of && one.then ? [one.then] : []),
                 ...(down ?? []).map(one => `Every request to ${one.worker} has failed since ${timeOf(one.since)} UTC.`),

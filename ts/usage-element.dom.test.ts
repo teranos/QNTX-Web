@@ -792,7 +792,7 @@ describe('Tim: what goes over the net of a project', () => {
 describe('Cloudflare: the account on top, a row for each Durable Object, and the specifics behind it', () => {
     const noon = '2026-12-17T10:57:00Z', reset = '2026-12-18T00:00:00Z';
     const cloudflare = (rowsRead: number, rest: Partial<CloudflareUsage> = {}): CloudflareUsage => ({
-        until: reset, limits: [
+        name: 'POND', until: reset, limits: [
             { name: 'Duration', took: 5686, of: 13_000, unit: 'GB-s', rate: 11_059, then: 'they may answer with an error' },
             { name: 'Rows read', took: rowsRead, of: 5_000_000, rate: 5_249_280, then: 'no Durable Object starts' },
             { name: 'Stored', took: 22.4, of: 5000, unit: 'MB' },
@@ -812,12 +812,21 @@ describe('Cloudflare: the account on top, a row for each Durable Object, and the
     const card = (body: HTMLElement) => row(body, 'cloudflare garden').closest('.source')!;
 
     // "the cloudflare one needs to follow the existing idea"
-    test('its top line says the limit it runs out of first, and under it is a row for each object', () => {
+    test('its top line is the account by its name, and under it is a row for each object', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude, cloudflare: cloudflare(364_234) });
-        expect([...card(body).querySelectorAll('.name span')].map(reads)).toEqual(['Rows read', '7% today', '364,234/5,000,000', '105% a day']);
+        expect([...card(body).querySelectorAll('.name span')].map(reads)).toEqual(['POND', 'Rows read', '364,234/5,000,000', '105% a day']);
         const rows = [...card(body).querySelectorAll<HTMLElement>(':scope > .row')];
         expect(rows.map(one => reads(one.querySelector('.head')))).toEqual(['garden7%', 'shed0%']);
+    });
+    // "make it make sense"
+    test('while every limit lasts its top line is the account alone, and a row is the limit its object is furthest in', () => {
+        const { body, drawn } = pressed();
+        const said = cloudflare(100_000);
+        said.limits[1]!.rate = said.objects[0]!.limits[1]!.rate = 145_000;
+        drawn.usage({ github: github(), claude, cloudflare: said });
+        expect([...card(body).querySelectorAll('.name span')].map(reads)).toEqual(['POND', '', '', '']);
+        expect(reads(row(body, 'cloudflare garden').querySelector('.head'))).toBe('garden42%');
     });
     test('a row opens to what the object took of each limit, and that to the specifics', () => {
         const { body, drawn } = pressed();
@@ -847,7 +856,7 @@ describe('Cloudflare: the account on top, a row for each Durable Object, and the
         expect(runsOut(stored!, reset, Date.parse(noon))).toBe('');
         expect(runsOut({ ...duration!, rate: 20_000 }, reset, Date.parse(noon))).toBe('8 hours left');
         const { body, drawn } = pressed();
-        drawn.usage({ github: github(), claude, cloudflare: { until: reset, limits: [], objects: [], why: 'not authorized for that account' } });
+        drawn.usage({ github: github(), claude, cloudflare: { name: 'POND', until: reset, limits: [], objects: [], why: 'not authorized for that account' } });
         expect(saidOf(body)).toContain('not authorized for that account');
     });
 });

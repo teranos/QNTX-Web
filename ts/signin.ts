@@ -28,6 +28,9 @@ import { connectivity } from './client/connectivity';
 // the first with both waiting on the same press.
 let standing: Promise<void> | null = null;
 
+// 「[Opus 5.6] One sign-in at a time, from the login to the passkey.」
+const signing = oneAtATime<void>();
+
 /**
  * Abandons a door nobody can press any more.
  */
@@ -112,7 +115,7 @@ async function pressed(next: HalfAdmission['next'], afresh = false): Promise<voi
  *
  * "My key, I'm Root. I want to have as many keys or devices as I want."
  */
-export const standOnADevice = oneAtATime(async (admission: HalfAdmission): Promise<void> => {
+export async function standOnADevice(admission: HalfAdmission): Promise<void> {
     if (inApp() && await standAtHome(admission)) return;
 
     if (admission.next === 'enrol') {
@@ -131,7 +134,7 @@ export const standOnADevice = oneAtATime(async (admission: HalfAdmission): Promi
     step('signed in');
     admitted();
     sentBack(done.return);
-});
+}
 
 // A browser that gives the authenticator only to a document that was just
 // pressed says so with NotAllowedError while no press is live; then the print
@@ -243,7 +246,7 @@ export function openDoor(): Promise<void> {
     standing = new Promise((resolve) => {
         const host = doorHost();
         const stand = doorStand();
-        // 「[Opus 5.6] Two ways in can wait for one passkey: what it answered is acted on once.」
+        // 「[Opus 5.6] Two ways in can wait for one sign-in: what it answered is acted on once.」
         let opened = false;
         let failed: unknown = null;
         const alreadySaid = (e: unknown) => e === failed || (failed = e, false);
@@ -338,10 +341,12 @@ export function openDoor(): Promise<void> {
                 await renderCeremony(host, providers, say);
                 host.replaceChildren();
                 say('signing in');
-                const half = await layeLogin(heldInvitation());
-                // The node made the User the invitation was for; the link is spent.
-                letGoOfInvitation();
-                await standOnADevice(half);
+                await signing.after(async () => {
+                    const half = await layeLogin(heldInvitation());
+                    // The node made the User the invitation was for; the link is spent.
+                    letGoOfInvitation();
+                    await standOnADevice(half);
+                }, needsCeremony);
                 await through();
             } catch (e) {
                 if (alreadySaid(e)) return;
@@ -359,7 +364,7 @@ export function openDoor(): Promise<void> {
                 // A half-admission already held is the route proven; proving
                 // it again with this browser's key would ask for the provider
                 // a second time, which is what home did to the app.
-                await standOnADevice(await halfAdmitted() ?? await layeLogin());
+                await signing.join(async () => standOnADevice(await halfAdmitted() ?? await layeLogin()));
                 await through();
                 return;
             } catch (e) {

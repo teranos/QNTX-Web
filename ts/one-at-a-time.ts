@@ -1,16 +1,37 @@
 /**
- * One ask at a time: whoever asks while it is asked waits for the same answer.
+ * One sign-in at a time, and what the other way in does meanwhile.
  */
 
-// 「[Opus 5.6] A person back from a provider was asked for their passkey twice, 65 ms apart: by the」
-// 「[Opus 5.6] account that landed and by the print that presses itself. Firefox aborted the first and」
-// 「[Opus 5.6] macOS refused the second while the first stood (q.sbvh.nl, 2026-12-28 01:19:51 UTC).」
-export function oneAtATime<A extends unknown[], T>(ask: (...with_: A) => Promise<T>): (...with_: A) => Promise<T> {
+// 「[Opus 5.6] A person back from a provider signs in two ways at once: the account that landed, and the」
+// 「[Opus 5.6] print that presses itself. Two passkeys were asked 65 ms apart, and Firefox and macOS」
+// 「[Opus 5.6] refused one each. With one passkey and two logins, the second login took the place of the」
+// 「[Opus 5.6] one the passkey was asked under, and the node knew no ceremony for its answer」
+// 「[Opus 5.6] (q.sbvh.nl, 2026-12-28 01:19 and 01:36 UTC).」
+export interface OneAtATime<T> {
+    /** Asks, or waits for the answer of what is asked already. */
+    join(ask: () => Promise<T>): Promise<T>;
+    /** Waits for what is asked already, and asks only when that was no answer to this. */
+    after(ask: () => Promise<T>, noAnswer: (e: unknown) => boolean): Promise<T>;
+}
+
+export function oneAtATime<T>(): OneAtATime<T> {
     let asked: Promise<T> | null = null;
-    return (...with_) => {
-        if (asked) return asked;
-        const mine = ask(...with_).finally(() => { asked = null; });
+    function begin(ask: () => Promise<T>): Promise<T> {
+        const mine = ask().finally(() => { asked = null; });
         asked = mine;
         return mine;
+    }
+    return {
+        join: (ask) => asked ?? begin(ask),
+        async after(ask, noAnswer) {
+            while (asked) {
+                try {
+                    return await asked;
+                } catch (e) {
+                    if (!noAnswer(e)) throw e;
+                }
+            }
+            return begin(ask);
+        },
     };
 }

@@ -343,7 +343,7 @@ export function openDoor(): Promise<void> {
                 say('signing in');
                 await signing.after(async () => {
                     const half = await layeLogin(heldInvitation());
-                    // The node made the User the invitation was for; the link is spent.
+                    // 「[Opus 5.6] The node made the User the invitation was for; the link is spent.」
                     letGoOfInvitation();
                     await standOnADevice(half);
                 }, needsCeremony);

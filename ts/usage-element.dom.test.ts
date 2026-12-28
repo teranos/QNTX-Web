@@ -9,7 +9,7 @@
  */
 
 import { afterEach, describe, test, expect } from 'bun:test';
-import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, againstBefore, wouldHaveLeft, type GitHubUsage, type Rate, type SentryUsage, type UsagePresses } from './usage-element';
+import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, againstBefore, runsOut, wouldHaveLeft, type CloudflareUsage, type GitHubUsage, type Rate, type SentryUsage, type UsagePresses } from './usage-element';
 import type { Kept } from './sacred-error-element';
 
 const settled = () => new Promise(resolve => setTimeout(resolve, 20));
@@ -820,5 +820,80 @@ describe('Tim: what goes over the net of a project', () => {
         const card = row(body, 'cloud Google garden-1').closest<HTMLElement>('.source')!;
         expect([...card.querySelectorAll('.name span')].map(reads)).toEqual(['SBVH', '', '', '']);
         expect(reads(row(body, 'net garden-1 Net In'))).toContain('190 MB');
+    });
+});
+
+// "and i wish Cloudflare has a usage section in QNTX Usage, becaseu this isnt working for me"
+// "i would want to know per object"
+describe('Cloudflare: the account on top, a row for each Durable Object, and the specifics behind it', () => {
+    const noon = '2026-12-17T10:57:00Z', reset = '2026-12-18T00:00:00Z';
+    const cloudflare = (rowsRead: number, rest: Partial<CloudflareUsage> = {}): CloudflareUsage => ({
+        name: 'POND', until: reset, limits: [
+            { name: 'Duration', took: 5686, of: 13_000, unit: 'GB-s', rate: 11_059, then: 'they may answer with an error' },
+            { name: 'Rows read', took: rowsRead, of: 5_000_000, rate: 5_249_280, then: 'no Durable Object starts' },
+            { name: 'Stored', took: 22.4, of: 5000, unit: 'MB' },
+        ], objects: [
+            { name: 'garden', limits: [
+                { name: 'Duration', took: 5529, rate: 11_059, before: 11_059, hours: hours(460, 460) },
+                { name: 'Rows read', took: rowsRead, rate: 5_249_280, before: 138_684, hours: hours(13_515, 218_720) },
+                { name: 'Stored', took: 22.4 },
+            ] },
+            { name: 'shed', last: '2026-12-12', limits: [] },
+        ], ...rest,
+    });
+    const saidOf = (body: HTMLElement) => [...body.querySelectorAll('.said')].map(reads);
+
+    const inside = (body: HTMLElement, name: string, what: string) => [...row(body, `cloudflare ${name}`).querySelectorAll(what)].map(reads);
+
+    const card = (body: HTMLElement) => row(body, 'cloudflare garden').closest('.source')!;
+    const under = (body: HTMLElement, what: string) => [...card(body).children].filter(one => one.classList.contains(what));
+
+    // "the cloudflare one needs to follow the existing idea"
+    test('its top line is the account by its name, and under it is a row for each object', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude, cloudflare: cloudflare(364_234) });
+        expect([...card(body).querySelectorAll('.name span')].map(reads)).toEqual(['POND', 'Rows read', '364,234/5,000,000', '105% a day']);
+        const rows = under(body, 'row');
+        expect(rows.map(one => reads(one.querySelector('.head')))).toEqual(['garden7%', 'shed0%']);
+    });
+    // "make it make sense"
+    test('while every limit lasts its top line is the account alone, and a row is the limit its object is furthest in', () => {
+        const { body, drawn } = pressed();
+        const said = cloudflare(100_000);
+        said.limits[1]!.rate = said.objects[0]!.limits[1]!.rate = 145_000;
+        drawn.usage({ github: github(), claude, cloudflare: said });
+        expect([...card(body).querySelectorAll('.name span')].map(reads)).toEqual(['POND', '', '', '']);
+        expect(reads(row(body, 'cloudflare garden').querySelector('.head'))).toBe('garden42%');
+    });
+    test('a row opens to what the object took of each limit, and that to the specifics', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude, cloudflare: cloudflare(364_234) });
+        const its = ['Rows read', 'Duration', 'Stored'].map(name => row(body, `cloudflare garden ${name}`));
+        expect(its.map(one => reads(one.querySelector('.head')))).toEqual(['Rows read7%', 'Duration42%', 'Stored<1%']);
+        expect(its.every(one => one.parentElement!.closest('.row') === row(body, 'cloudflare garden'))).toBe(true);
+        expect(inside(body, 'garden Rows read', '.limit span')).toEqual(['364,234/5,000,000', 'today']);
+        expect(inside(body, 'garden Rows read', '.set')).toEqual(['A day at current rate5,249,280', 'A usual day138,684']);
+        expect(inside(body, 'shed', '.set')).toEqual(['Object last ran12 Dec']);
+    });
+    test('a limit that ran out says when it is back and what Cloudflare does until then, and only that one is red', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude, cloudflare: cloudflare(5_089_494, { until: '2026-12-17T11:21:00Z' }) });
+        expect(reads(card(body).querySelector('.name span:last-child'))).toBe('back in 24 minutes');
+        expect(under(body, 'said').map(reads).join()).toBe('no Durable Object starts');
+        expect(['Rows read', 'Duration'].map(name => row(body, `cloudflare garden ${name}`).classList.contains('hit'))).toEqual([true, false]);
+    });
+    test('a Worker that answers nothing is said, whatever the limits are', () => {
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude, cloudflare: cloudflare(0, { down: [{ worker: 'garden', since: '2026-12-17T10:50:00Z' }] }) });
+        expect(under(body, 'said').map(reads).join()).toBe('Every request to garden has failed since 10:50 UTC.');
+    });
+    test('a limit that lasts says nothing, and one not read says why', () => {
+        const [duration, , stored] = cloudflare(0).limits;
+        expect(runsOut(duration!, reset, Date.parse(noon))).toBe('');
+        expect(runsOut(stored!, reset, Date.parse(noon))).toBe('');
+        expect(runsOut({ ...duration!, rate: 20_000 }, reset, Date.parse(noon))).toBe('8 hours left');
+        const { body, drawn } = pressed();
+        drawn.usage({ github: github(), claude, cloudflare: { name: 'POND', until: reset, limits: [], objects: [], why: 'not authorized for that account' } });
+        expect(saidOf(body)).toContain('not authorized for that account');
     });
 });

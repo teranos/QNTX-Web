@@ -32,6 +32,7 @@ const MB = 1_000_000;
 const ERRORS_FIRST = 5;
 const ERRORS_SHOWN = 25;
 
+const MINUTE = 60_000;
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
@@ -142,10 +143,38 @@ export interface CloudUsage {
     free?: { worth: number; until: string; services: { name: string; worth: number }[] };
 }
 
+// "and i wish Cloudflare has a usage section in QNTX Usage, becaseu this isnt working for me"
+/**
+ * 「[Opus 5.6] One limit of Cloudflare's free plan, as the node says it (QNTX server/usage/cloudflare.go): took is what the」
+ * 「[Opus 5.6] account took since the UTC day began, rate what a whole day takes as the last hour went. One without a rate」
+ * 「[Opus 5.6] is a total, and no day.」
+ */
+export interface CloudflareLimit {
+    name: string;
+    took: number;
+    of: number;
+    unit?: string;
+    rate?: number;
+    /** 「[Opus 5.6] What Cloudflare says it does once the limit is reached.」 */
+    then?: string;
+}
+
+// "i would want to know per object"
+/** 「[Opus 5.6] One Durable Object: what it took of each limit, what a usual day of it takes, and its last day where that is not today.」 */
+export interface CloudflareObject {
+    name: string;
+    last?: string;
+    limits: { name: string; took: number; rate?: number; before?: number; hours?: number[] }[];
+}
+
+/** 「[Opus 5.6] down is each Worker whose every request failed in the last minutes, and since when.」 */
+export interface CloudflareUsage { name: string; until: string; limits: CloudflareLimit[]; objects: CloudflareObject[]; down?: { worker: string; since: string }[]; why?: string }
+
 export interface UsageRead {
     github: GitHubUsage;
     claude: ClaudeUsage;
     clouds?: Partial<Record<CloudName, CloudUsage>>;
+    cloudflare?: CloudflareUsage;
 }
 
 /** 「[Fable 5.2] What Sentry took, as GET /api/usage/sentry says it.」 */
@@ -226,19 +255,20 @@ const money = (n: number, currency: string) => n.toLocaleString('en-GB', { style
 const total = (hours: number[]) => hours.reduce((a, b) => a + b, 0);
 
 // "Could be tomorrow, tonight, in two weeks"
-function span(ms: number): string {
-    const [n, unit] = ms >= DAY ? [Math.floor(ms / DAY), 'day'] : [Math.max(Math.floor(ms / HOUR), 0), 'hour'];
+// 「[Fable 5.2] fine: under an hour it says minutes, which a limit that begins again each day needs.」
+function span(ms: number, fine = false): string {
+    const [n, unit] = ms >= DAY ? [Math.floor(ms / DAY), 'day'] : ms >= HOUR || !fine ? [Math.max(Math.floor(ms / HOUR), 0), 'hour'] : [Math.max(Math.floor(ms / MINUTE), 0), 'minute'];
     return `${n} ${unit}${n === 1 ? '' : 's'}`;
 }
 
 /** 「[Fable 5.2] How long what is left lasts at this rate, against when it is whole again.」 */
-export function lasts(used: number, most: number, perDay: number, until: string, now: number): string {
+export function lasts(used: number, most: number, perDay: number, until: string, now: number, fine = false): string {
     const whole = Date.parse(until);
     if (Number.isNaN(whole)) return '';
-    if (used >= most) return `back in ${span(whole - now)}`;
+    if (used >= most) return `back in ${span(whole - now, fine)}`;
     const left = perDay > 0 ? (most - used) / perDay * DAY : Infinity;
     // "if it lasts, its not news, if it would not last, that would be mentionworty"
-    return now + left < whole ? `${span(left)} left` : '';
+    return now + left < whole ? `${span(left, fine)} left` : '';
 }
 
 // "seeing you will have left before reset, that is the noteworthy event, but it matters most in 3, 2 and 1 day before,
@@ -263,6 +293,19 @@ export function againstBefore(perDay: number, baseline: number | undefined): str
     return `${off < 0 ? '-' : '+'}${Math.abs(off)}%`;
 }
 
+/** 「[Opus 5.6] An amount in the unit Cloudflare counts it in, whole.」 */
+const count = (n: number, unit?: string) => `${Math.round(n).toLocaleString('en')}${unit ? ` ${unit}` : ''}`;
+const percent = (took: number, of: number) => took > 0 && took < of / 100 ? '<1%' : `${Math.floor(took / of * 100)}%`;
+const timeOf = (at: string) => new Date(at).toISOString().slice(11, 16);
+const shareOf = (one: { took: number; rate?: number }, of: number) => Math.max(one.took, one.rate ?? 0) / of;
+
+/** 「[Opus 5.6] When a limit is back, how long it lasts, or that a whole day at this rate is more than it; nothing where it lasts.」 */
+export function runsOut(one: CloudflareLimit, until: string, now: number): string {
+    if (one.rate === undefined) return one.took >= one.of ? 'used up' : '';
+    // "at current rate / 3% left after reset"
+    return lasts(one.took, one.of, one.rate, until, now, true) || (one.rate > one.of ? `${Math.round(one.rate / one.of * 100)}% a day` : '');
+}
+
 /** 「[Opus 5.6] The day a login ends.」 */
 const dayOf = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
@@ -284,6 +327,7 @@ const QUIET_MS = 1000;
 // "when you tap either of them the other get displaced."
 // 「[Opus 5.6] Four quarters; the one opened takes three, a third of them each for less, itself, and more.」
 const RATE_LOOK = `
+.source:has(> .row[data-row^="cloudflare "]) > .name > span:first-child{white-space:nowrap}
 .rate{font-size:var(--text-xs);overflow:hidden;grid-template-columns:1fr 1fr 1fr 1fr;transition:grid-template-columns .32s cubic-bezier(.3,.7,.2,1)}
 .rate[data-open=day]{grid-template-columns:1fr 3fr 0fr 0fr}
 .rate[data-open=week]{grid-template-columns:1fr 0fr 3fr 0fr}
@@ -550,12 +594,65 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
         return drawn;
     };
 
+    // "the cloudflare one needs to follow the existing idea"
+    // "i wanted row per object, not card, i wanted the specifics in the drill down"
+    // "make it make sense"
+    // 「[Fable 5.2] The top line is the account, by the name Cloudflare gives it. It names a limit only where that one will not last.」
+    // 「[Fable 5.2] A row is as far along as the limit its object is furthest in; what it took of each is behind the row.」
+    const atCloudflare = (phone: Phone, { name, until, limits, objects, down, why }: CloudflareUsage): Node[] => {
+        const drawn: Node[] = [phone.heading('Cloudflare')];
+        if (why) drawn.push(phone.said(why));
+        const first = [...limits].sort((a, b) => shareOf(b, b.of) - shareOf(a, a.of) || a.name.localeCompare(b.name))[0];
+        if (!first) return drawn;
+        const line = (one: { took: number; rate?: number }, of: number): PhoneRow['shows'] =>
+            ({ line: { took: one.took, of, perDay: one.rate ?? 0, until: seconds(until) }, means: 'spent' });
+        const limitRow = (object: string, one: CloudflareObject['limits'][number], limit: CloudflareLimit): PhoneRow => {
+            const key = `cloudflare ${object} ${one.name}`;
+            return {
+                key, name: one.name, number: percent(one.took, limit.of), tone: limit.took >= limit.of ? 'hit' : '', shows: line(one, limit.of),
+                inside: phone => [
+                    phone.limit(`${count(one.took)}/${count(limit.of, limit.unit)}`, one.rate === undefined ? 'in all' : 'today'),
+                    ...(one.hours ? phone.rows([{ key: `${key} hours`, name: '24 hours', number: '', shows: { hours: one.hours } }]) : []),
+                    ...(one.rate === undefined ? [] : [phone.set('A day at current rate', count(one.rate, limit.unit))]),
+                    ...(one.before === undefined ? [] : [phone.set('A usual day', count(one.before, limit.unit))]),
+                ],
+            };
+        };
+        const ends = runsOut(first, until, now());
+        drawn.push(phone.source({
+            key: 'cloudflare',
+            says: ends ? [name, first.name, `${count(first.took)}/${count(first.of, first.unit)}`, ends] : [name, '', '', ''],
+            said: [
+                ...limits.flatMap(one => one.took >= one.of && one.then ? [one.then] : []),
+                ...(down ?? []).map(one => `Every request to ${one.worker} has failed since ${timeOf(one.since)} UTC.`),
+            ].join(' '),
+            rows: objects.map((object): PhoneRow => {
+                const took = object.limits.flatMap(one => {
+                    const limit = limits.find(({ name }) => name === one.name);
+                    return limit ? [{ one, limit }] : [];
+                }).sort((a, b) => shareOf(b.one, b.limit.of) - shareOf(a.one, a.limit.of) || a.one.name.localeCompare(b.one.name));
+                const most = took[0];
+                return {
+                    key: `cloudflare ${object.name}`, name: object.name, number: most ? percent(most.one.took, most.limit.of) : '0%',
+                    shows: most ? line(most.one, most.limit.of) : line({ took: 0 }, 1),
+                    inside: phone => [
+                        ...(object.last ? [phone.set('Object last ran', dayOf(Date.parse(object.last)))] : []),
+                        ...phone.rows(took.map(({ one, limit }) => limitRow(object.name, one, limit))),
+                    ],
+                };
+            }),
+        }));
+        return drawn;
+    };
+
     // "and the one running out first on top"
     const clouds = (phone: Phone): Node[] => {
         const share = ({ cost, limit, credit }: CloudUsage) => credit ? 1 - credit.left / credit.of : limit > 0 ? cost / limit : 0;
-        return (Object.entries(read?.clouds ?? {}) as [CloudName, CloudUsage][])
-            .sort(([a, one], [b, other]) => share(other) - share(one) || a.localeCompare(b))
-            .flatMap(([name, one]) => atCloud(phone, name, one));
+        const drawn = (Object.entries(read?.clouds ?? {}) as [CloudName, CloudUsage][])
+            .map(([name, one]) => ({ name: name as string, share: share(one), draws: () => atCloud(phone, name, one) }));
+        const cloudflare = read?.cloudflare;
+        if (cloudflare) drawn.push({ name: 'Cloudflare', share: Math.max(0, ...cloudflare.limits.map(one => shareOf(one, one.of))), draws: () => atCloudflare(phone, cloudflare) });
+        return drawn.sort((a, b) => b.share - a.share || a.name.localeCompare(b.name)).flatMap(one => one.draws());
     };
 
     const projectRow = (one: SentryUsage['projects'][number], raisedBy: number): PhoneRow => {

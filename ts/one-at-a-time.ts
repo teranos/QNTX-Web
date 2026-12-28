@@ -1,5 +1,5 @@
 /**
- * One sign-in at a time, and what the other way in does meanwhile.
+ * 「[Opus 5.6] One sign-in at a time, and what the other way in does meanwhile.」
  */
 
 // 「[Opus 5.6] A person back from a provider signs in two ways at once: the account that landed, and the」

@@ -135,7 +135,8 @@ export interface CloudUsage {
     rate?: Rate;
     why?: string;
     /** 「[Fable 5.2] What a cloud gave to spend before it bills anybody: how much, what is left of it, and when it ends.」 */
-    credit?: { of: number; left: number; ends: string };
+    /** 「[Opus 5.6] per_day is what of a day it paid. A node that does not say it says all of the day outside it.」 */
+    credit?: { of: number; left: number; ends: string; per_day?: number };
     // "Free services until 27 Dec  NN $"
     // "NN being the amount we got for free in total out of this"
     // "and tapping it, shows you what services and how much each"
@@ -546,10 +547,11 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
         // 「[Fable 5.2] A credit is what is counted there until it is used up: what was spent of it, and each group against the whole of it.」
         if (credit) {
             const spent = Math.max(0, credit.of - credit.left);
-            const runsOut = credit.left <= 0 ? 'used up' : lasts(spent, credit.of, per_day, credit.ends, now());
+            const paid = credit.per_day ?? per_day;
+            const runsOut = credit.left <= 0 ? 'used up' : lasts(spent, credit.of, paid, credit.ends, now());
             drawn.push(phone.source({
                 key,
-                says: [name, `${says(per_day)} per day`, `${says(spent)}/${says(credit.of)}`, runsOut],
+                says: [name, `${says(paid)} per day`, `${says(spent)}/${says(credit.of)}`, runsOut],
                 said: runsOut ? `${cloud} stops what runs there when the credit is used up.` : '',
                 sets: [
                     phone.set('Credit left', says(credit.left)),

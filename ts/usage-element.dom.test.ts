@@ -624,6 +624,11 @@ describe('Tim: a month at Google', () => {
 
         drawn.usage({ github: github(), claude, clouds: { Azure: azure(0, 12.75) } });
         expect(says()).toEqual(['Orchard', '$12.75 per day', '$200.00/$200.00', 'used up']);
+
+        // 「[Opus 5.6] What the credit paid of a day is the credit's, and what is billed besides is not.」
+        const apart = azure(161.75, 0);
+        drawn.usage({ github: github(), claude, clouds: { Azure: { ...apart, credit: { ...apart.credit, per_day: 12.75 } } } });
+        expect(says()).toEqual(['Orchard', '$12.75 per day', '$38.25/$200.00', '12 days left']);
     });
 });
 

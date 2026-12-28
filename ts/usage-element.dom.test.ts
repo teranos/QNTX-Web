@@ -789,7 +789,7 @@ describe('Tim: what goes over the net of a project', () => {
 
 // "and i wish Cloudflare has a usage section in QNTX Usage, becaseu this isnt working for me"
 // "i would want to know per object"
-describe('Cloudflare: a row for each Durable Object, and the specifics behind it', () => {
+describe('Cloudflare: the account on top, a row for each Durable Object, and the specifics behind it', () => {
     const noon = '2026-12-17T10:57:00Z', reset = '2026-12-18T00:00:00Z';
     const cloudflare = (rowsRead: number, rest: Partial<CloudflareUsage> = {}): CloudflareUsage => ({
         until: reset, limits: [
@@ -798,8 +798,8 @@ describe('Cloudflare: a row for each Durable Object, and the specifics behind it
             { name: 'Stored', took: 22.4, of: 5000, unit: 'MB' },
         ], objects: [
             { name: 'garden', limits: [
-                { name: 'Duration', took: 5529, rate: 11_059 },
-                { name: 'Rows read', took: rowsRead, rate: 5_249_280 },
+                { name: 'Duration', took: 5529, rate: 11_059, before: 11_059, hours: hours(460, 460) },
+                { name: 'Rows read', took: rowsRead, rate: 5_249_280, before: 138_684, hours: hours(13_515, 218_720) },
                 { name: 'Stored', took: 22.4 },
             ] },
             { name: 'shed', last: '2026-12-12', limits: [] },
@@ -809,33 +809,37 @@ describe('Cloudflare: a row for each Durable Object, and the specifics behind it
 
     const inside = (body: HTMLElement, name: string, what: string) => [...row(body, `cloudflare ${name}`).querySelectorAll(what)].map(reads);
 
-    test('each object is one row, as far along as the limit it is furthest in', () => {
+    const card = (body: HTMLElement) => row(body, 'cloudflare garden').closest('.source')!;
+
+    // "the cloudflare one needs to follow the existing idea"
+    test('its top line says the limit it runs out of first, and under it is a row for each object', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude, cloudflare: cloudflare(364_234) });
-        expect(['garden', 'shed'].map(name => reads(row(body, `cloudflare ${name}`).querySelector('.head')))).toEqual(['garden7%', 'shed0%']);
-        expect(row(body, 'cloudflare garden').closest('.source')).toBe(row(body, 'cloudflare shed').closest('.source'));
+        expect([...card(body).querySelectorAll('.name span')].map(reads)).toEqual(['Rows read', '7% today', '364,234/5,000,000', '105% a day']);
+        const rows = [...card(body).querySelectorAll<HTMLElement>(':scope > .row')];
+        expect(rows.map(one => reads(one.querySelector('.head')))).toEqual(['garden7%', 'shed0%']);
     });
-    test('it opens to what will not last, and what it took of each limit', () => {
+    test('a row opens to what the object took of each limit, and that to the specifics', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude, cloudflare: cloudflare(364_234) });
-        expect(inside(body, 'garden', '.limit span')).toEqual(['Rows read 364K/5M', '105% a day']);
-        expect(inside(body, 'garden', '.set')).toEqual(['Duration5.53K/13K GB-s', 'Stored22.4/5K MB']);
-        expect(inside(body, 'shed', '.set')).toEqual(['Last ran12 Dec']);
+        const its = ['Rows read', 'Duration', 'Stored'].map(name => row(body, `cloudflare garden ${name}`));
+        expect(its.map(one => reads(one.querySelector('.head')))).toEqual(['Rows read7%', 'Duration42%', 'Stored<1%']);
+        expect(its.every(one => one.parentElement!.closest('.row') === row(body, 'cloudflare garden'))).toBe(true);
+        expect(inside(body, 'garden Rows read', '.limit span')).toEqual(['364,234/5,000,000', 'today']);
+        expect(inside(body, 'garden Rows read', '.set')).toEqual(['A day at current rate5,249,280', 'A usual day138,684']);
+        expect(inside(body, 'shed', '.set')).toEqual(['Object last ran12 Dec']);
     });
-    test('a limit that ran out did so for every object, and says when it is back', () => {
+    test('a limit that ran out says when it is back and what Cloudflare does until then, and only that one is red', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude, cloudflare: cloudflare(5_089_494, { until: '2026-12-17T11:21:00Z' }) });
-        for (const [name, took] of [['garden', 'Rows read 5.09M/5M'], ['shed', 'Rows read']] as const) {
-            expect(row(body, `cloudflare ${name}`).classList.contains('hit')).toBe(true);
-            expect(inside(body, name, '.limit span')).toEqual([took, 'back in 24 minutes']);
-            expect(inside(body, name, '.said')).toEqual(['no Durable Object starts']);
-        }
+        expect(reads(card(body).querySelector('.name span:last-child'))).toBe('back in 24 minutes');
+        expect(reads(card(body).querySelector(':scope > .said'))).toBe('no Durable Object starts');
+        expect(['Rows read', 'Duration'].map(name => row(body, `cloudflare garden ${name}`).classList.contains('hit'))).toEqual([true, false]);
     });
-    test('one that answers nothing is red, whatever the limits are', () => {
+    test('a Worker that answers nothing is said, whatever the limits are', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude, cloudflare: cloudflare(0, { down: [{ worker: 'garden', since: '2026-12-17T10:50:00Z' }] }) });
-        expect(['garden', 'shed'].map(name => row(body, `cloudflare ${name}`).classList.contains('hit'))).toEqual([true, false]);
-        expect(inside(body, 'garden', '.said')).toEqual(['Every request to it has failed since 10:50 UTC.']);
+        expect(reads(card(body).querySelector(':scope > .said'))).toBe('Every request to garden has failed since 10:50 UTC.');
     });
     test('a limit that lasts says nothing, and one not read says why', () => {
         const [duration, , stored] = cloudflare(0).limits;

@@ -153,11 +153,11 @@ export interface CloudflareLimit {
 }
 
 // "i would want to know per object"
-/** 「[Opus 5.6] One Durable Object: what it took of each limit, and its last day where that is not today.」 */
+/** 「[Opus 5.6] One Durable Object: what it took of each limit, what a usual day of it takes, and its last day where that is not today.」 */
 export interface CloudflareObject {
     name: string;
     last?: string;
-    limits: { name: string; took: number; rate?: number }[];
+    limits: { name: string; took: number; rate?: number; before?: number; hours?: number[] }[];
 }
 
 /** 「[Opus 5.6] down is each Worker whose every request failed in the last minutes, and since when.」 */
@@ -285,8 +285,8 @@ export function againstBefore(perDay: number, baseline: number | undefined): str
     return `${off < 0 ? '-' : '+'}${Math.abs(off)}%`;
 }
 
-/** 「[Opus 5.6] An amount in the width a row has for it: 4.45M.」 */
-const short = (n: number) => n.toLocaleString('en', { notation: 'compact', maximumSignificantDigits: 3 });
+/** 「[Opus 5.6] An amount in the unit Cloudflare counts it in, whole.」 */
+const count = (n: number, unit?: string) => `${Math.round(n).toLocaleString('en')}${unit ? ` ${unit}` : ''}`;
 const percent = (took: number, of: number) => took > 0 && took < of / 100 ? '<1%' : `${Math.floor(took / of * 100)}%`;
 const timeOf = (at: string) => new Date(at).toISOString().slice(11, 16);
 const shareOf = (one: { took: number; rate?: number }, of: number) => Math.max(one.took, one.rate ?? 0) / of;
@@ -319,7 +319,6 @@ const QUIET_MS = 1000;
 // "when you tap either of them the other get displaced."
 // 「[Opus 5.6] Four quarters; the one opened takes three, a third of them each for less, itself, and more.」
 const RATE_LOOK = `
-.source > .row:first-child{border-top:0}
 .rate{font-size:var(--text-xs);overflow:hidden;grid-template-columns:1fr 1fr 1fr 1fr;transition:grid-template-columns .32s cubic-bezier(.3,.7,.2,1)}
 .rate[data-open=day]{grid-template-columns:1fr 3fr 0fr 0fr}
 .rate[data-open=week]{grid-template-columns:1fr 0fr 3fr 0fr}
@@ -558,38 +557,52 @@ export function drawUsage(host: HTMLElement, presses: UsagePresses, now: () => n
         return drawn;
     };
 
+    // "the cloudflare one needs to follow the existing idea"
     // "i wanted row per object, not card, i wanted the specifics in the drill down"
-    // "i look at this while i also see AWS Claude, etc."
-    // 「[Opus 5.6] A row is as far along as its object is with the limit it is furthest in. The limits are the account's: one」
-    // 「[Opus 5.6] that ran out, ran out for every object.」
+    // 「[Opus 5.6] The top line is the account's limit furthest along, a row an object of it, and what it took of each limit is」
+    // 「[Opus 5.6] behind the row, as Net In and Net Out are behind a project at Google.」
     const atCloudflare = (phone: Phone, { until, limits, objects, down, why }: CloudflareUsage): Node[] => {
         const drawn: Node[] = [phone.heading('Cloudflare')];
         if (why) drawn.push(phone.said(why));
-        if (!objects.length) return drawn;
-        const out = limits.filter(one => one.took >= one.of);
-        const rows = objects.map((object): PhoneRow => {
-            const took = object.limits.flatMap(one => {
-                const limit = limits.find(({ name }) => name === one.name);
-                return limit ? [{ one, limit }] : [];
-            }).sort((a, b) => shareOf(b.one, b.limit.of) - shareOf(a.one, a.limit.of) || a.one.name.localeCompare(b.one.name));
-            const amount = (of: CloudflareLimit) => took.filter(({ limit }) => limit === of)
-                .map(({ one, limit }) => `${short(one.took)}/${short(limit.of)}${limit.unit ? ` ${limit.unit}` : ''}`).join('');
-            const most = took[0], fails = (down ?? []).filter(({ worker }) => worker === object.name);
-            const ends = out.length ? out : took.map(({ limit }) => limit).filter(one => runsOut(one, until, now()));
+        const first = [...limits].sort((a, b) => shareOf(b, b.of) - shareOf(a, a.of) || a.name.localeCompare(b.name))[0];
+        if (!first) return drawn;
+        const line = (one: { took: number; rate?: number }, of: number): PhoneRow['shows'] =>
+            ({ line: { took: one.took, of, perDay: one.rate ?? 0, until: seconds(until) }, means: 'spent' });
+        const limitRow = (object: string, one: CloudflareObject['limits'][number], limit: CloudflareLimit): PhoneRow => {
+            const key = `cloudflare ${object} ${one.name}`;
             return {
-                key: `cloudflare ${object.name}`, name: object.name, tone: out.length || fails.length ? 'hit' : '',
-                number: most ? percent(most.one.took, most.limit.of) : '0%',
-                shows: { line: { took: most?.one.took ?? 0, of: most?.limit.of ?? 1, perDay: most?.one.rate ?? 0, until: seconds(until) }, means: 'spent' },
+                key, name: one.name, number: percent(one.took, limit.of), tone: limit.took >= limit.of ? 'hit' : '', shows: line(one, limit.of),
                 inside: phone => [
-                    ...ends.map(one => phone.limit([one.name, amount(one)].filter(Boolean).join(' '), runsOut(one, until, now()))),
-                    ...out.flatMap(one => one.then ? [phone.said(one.then)] : []),
-                    ...fails.map(one => phone.said(`Every request to it has failed since ${timeOf(one.since)} UTC.`)),
-                    ...took.filter(({ limit }) => !ends.includes(limit)).map(({ limit }) => phone.set(limit.name, amount(limit))),
-                    ...(object.last ? [phone.set('Last ran', dayOf(Date.parse(object.last)))] : []),
+                    phone.limit(`${count(one.took)}/${count(limit.of, limit.unit)}`, one.rate === undefined ? 'in all' : 'today'),
+                    ...(one.hours ? phone.rows([{ key: `${key} hours`, name: '24 hours', number: '', shows: { hours: one.hours } }]) : []),
+                    ...(one.rate === undefined ? [] : [phone.set('A day at current rate', count(one.rate, limit.unit))]),
+                    ...(one.before === undefined ? [] : [phone.set('A usual day', count(one.before, limit.unit))]),
                 ],
             };
-        });
-        drawn.push(phone.card(phone.rows(rows)));
+        };
+        drawn.push(phone.source({
+            key: 'cloudflare',
+            says: [first.name, `${percent(first.took, first.of)} today`, `${count(first.took)}/${count(first.of, first.unit)}`, runsOut(first, until, now())],
+            said: [
+                ...limits.flatMap(one => one.took >= one.of && one.then ? [one.then] : []),
+                ...(down ?? []).map(one => `Every request to ${one.worker} has failed since ${timeOf(one.since)} UTC.`),
+            ].join(' '),
+            rows: objects.map((object): PhoneRow => {
+                const took = object.limits.flatMap(one => {
+                    const limit = limits.find(({ name }) => name === one.name);
+                    return limit ? [{ one, limit }] : [];
+                }).sort((a, b) => shareOf(b.one, b.limit.of) - shareOf(a.one, a.limit.of) || a.one.name.localeCompare(b.one.name));
+                const most = took[0];
+                return {
+                    key: `cloudflare ${object.name}`, name: object.name, number: most ? percent(most.one.took, most.limit.of) : '0%',
+                    shows: most ? line(most.one, most.limit.of) : line({ took: 0 }, 1),
+                    inside: phone => [
+                        ...(object.last ? [phone.set('Object last ran', dayOf(Date.parse(object.last)))] : []),
+                        ...phone.rows(took.map(({ one, limit }) => limitRow(object.name, one, limit))),
+                    ],
+                };
+            }),
+        }));
         return drawn;
     };
 

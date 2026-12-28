@@ -846,13 +846,14 @@ describe('Cloudflare: the account on top, a row for each Durable Object, and the
     const inside = (body: HTMLElement, name: string, what: string) => [...row(body, `cloudflare ${name}`).querySelectorAll(what)].map(reads);
 
     const card = (body: HTMLElement) => row(body, 'cloudflare garden').closest('.source')!;
+    const under = (body: HTMLElement, what: string) => [...card(body).children].filter(one => one.classList.contains(what));
 
     // "the cloudflare one needs to follow the existing idea"
     test('its top line is the account by its name, and under it is a row for each object', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude, cloudflare: cloudflare(364_234) });
         expect([...card(body).querySelectorAll('.name span')].map(reads)).toEqual(['POND', 'Rows read', '364,234/5,000,000', '105% a day']);
-        const rows = [...card(body).querySelectorAll<HTMLElement>(':scope > .row')];
+        const rows = under(body, 'row');
         expect(rows.map(one => reads(one.querySelector('.head')))).toEqual(['garden7%', 'shed0%']);
     });
     // "make it make sense"
@@ -878,13 +879,13 @@ describe('Cloudflare: the account on top, a row for each Durable Object, and the
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude, cloudflare: cloudflare(5_089_494, { until: '2026-12-17T11:21:00Z' }) });
         expect(reads(card(body).querySelector('.name span:last-child'))).toBe('back in 24 minutes');
-        expect(reads(card(body).querySelector(':scope > .said'))).toBe('no Durable Object starts');
+        expect(under(body, 'said').map(reads).join()).toBe('no Durable Object starts');
         expect(['Rows read', 'Duration'].map(name => row(body, `cloudflare garden ${name}`).classList.contains('hit'))).toEqual([true, false]);
     });
     test('a Worker that answers nothing is said, whatever the limits are', () => {
         const { body, drawn } = pressed();
         drawn.usage({ github: github(), claude, cloudflare: cloudflare(0, { down: [{ worker: 'garden', since: '2026-12-17T10:50:00Z' }] }) });
-        expect(reads(card(body).querySelector(':scope > .said'))).toBe('Every request to garden has failed since 10:50 UTC.');
+        expect(under(body, 'said').map(reads).join()).toBe('Every request to garden has failed since 10:50 UTC.');
     });
     test('a limit that lasts says nothing, and one not read says why', () => {
         const [duration, , stored] = cloudflare(0).limits;

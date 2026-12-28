@@ -1,4 +1,4 @@
-// The steps of story 39: a door that waits for the person standing at it.
+// 「[Opus 5.6] The steps of story 39: a door that waits for the person standing at it.」
 
 import { expect } from '@playwright/test';
 import { createBdd } from 'playwright-bdd';

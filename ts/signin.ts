@@ -21,6 +21,7 @@ import { doorHost, doorStand, showDoor, stepThrough, hazard, engageDoor, doorEng
 import { log, SEG } from './logger';
 import { enrolPasskey, assertPasskey, forgetPasskey, cancelled } from './passkey';
 import { profile } from './arrival';
+import { oneAtATime } from './one-at-a-time';
 import { connectivity } from './client/connectivity';
 
 // One door at a time. Every 401 asks for one, and a second would be drawn over
@@ -111,7 +112,7 @@ async function pressed(next: HalfAdmission['next'], afresh = false): Promise<voi
  *
  * "My key, I'm Root. I want to have as many keys or devices as I want."
  */
-export async function standOnADevice(admission: HalfAdmission): Promise<void> {
+export const standOnADevice = oneAtATime(async (admission: HalfAdmission): Promise<void> => {
     if (inApp() && await standAtHome(admission)) return;
 
     if (admission.next === 'enrol') {
@@ -130,7 +131,7 @@ export async function standOnADevice(admission: HalfAdmission): Promise<void> {
     step('signed in');
     admitted();
     sentBack(done.return);
-}
+});
 
 // A browser that gives the authenticator only to a document that was just
 // pressed says so with NotAllowedError while no press is live; then the print
@@ -242,6 +243,10 @@ export function openDoor(): Promise<void> {
     standing = new Promise((resolve) => {
         const host = doorHost();
         const stand = doorStand();
+        // 「[Opus 5.6] Two ways in can wait for one passkey: what it answered is acted on once.」
+        let opened = false;
+        let failed: unknown = null;
+        const alreadySaid = (e: unknown) => e === failed || (failed = e, false);
         // Signing in is not an unusual condition, whatever the door wore last.
         hazard(false);
         shut(true);
@@ -339,6 +344,7 @@ export function openDoor(): Promise<void> {
                 await standOnADevice(half);
                 await through();
             } catch (e) {
+                if (alreadySaid(e)) return;
                 stumbled('linking an account', e);
                 mood('refused');
                 verdict('no');
@@ -357,6 +363,7 @@ export function openDoor(): Promise<void> {
                 await through();
                 return;
             } catch (e) {
+                if (alreadySaid(e)) return;
                 if (cancelled(e)) say('cancelled');
                 else if (needsCeremony(e)) say('this browser speaks for no account this node lists');
                 else stumbled('signing in', e);
@@ -372,6 +379,8 @@ export function openDoor(): Promise<void> {
         }
 
         async function through() {
+            if (opened) return;
+            opened = true;
             stepThrough();
             standing = null;
             engageDoor(false);

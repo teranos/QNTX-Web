@@ -232,6 +232,13 @@ function admitted(): void {
     connectivity.reportAuthenticated();
 }
 
+// "ON A FRESH LOAD THE PAGE ASKS FOR BIOMETRIC RIGHT AWAY"
+/** 「[Opus 5.6] Whether the press was made before this page: an app or a client sent the person home」
+ *  「[Opus 5.6] to finish it. Any other load asks for no passkey until the print is pressed.」 */
+export function pressedElsewhere(search: string): boolean {
+    return new URLSearchParams(search).has('homeward');
+}
+
 /**
  * Draws the shut door and resolves once this browser holds a session. It does
  * not resolve any other way: the door is the gate.
@@ -281,7 +288,7 @@ export function openDoor(): Promise<void> {
             // in front of them says who will hold the token.
             void whoSentYou();
             void offer();
-            if (atOnce) {
+            if (atOnce && pressedElsewhere(location.search)) {
                 print.disabled = true;
                 mood('committed');
                 void press(print);

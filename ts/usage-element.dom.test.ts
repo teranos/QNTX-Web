@@ -589,6 +589,42 @@ describe('Tim: a month at Google', () => {
         expect([...body.querySelectorAll('h2')].map(reads).slice(-3)).toEqual(['AWS', 'Google', 'Azure']);
         expect(reads(body)).toContain('$39.16/$50.00');
     });
+
+    // "Free services until 27 Dec  NN $"
+    // "NN being the amount we got for free in total out of this"
+    // "and tapping it, shows you what services and how much each"
+    test('a credit is what is counted there, and what was free is a row of it that opens to each service', () => {
+        const { body, drawn } = pressed();
+        const ends = new Date(now() + 20 * 86_400_000).toISOString();
+        const azure = (left: number, perDay: number) => ({
+            name: 'Orchard', cost: 200 - left, limit: 0, per_day: perDay, until: '2027-01-01T00:00:00Z', currency: 'USD',
+            credit: { of: 200, left, ends },
+            free: { worth: 1.47, until: '2026-12-27T00:00:00Z', services: [{ name: 'P6 LRS Disk', worth: 0.92 }, { name: 'B2ats v2', worth: 0.55 }] },
+            projects: [{ name: 'genome', cost: 200 - left, limit: 0, per_day: perDay }, { name: 'z', cost: 0, limit: 0, per_day: 0 }],
+        });
+        const of = () => [...body.querySelectorAll<HTMLElement>('.source')].find(el => reads(el.querySelector('span')) === 'Orchard')!;
+        const says = () => [...of().querySelectorAll('.name span')].map(reads);
+
+        drawn.usage({ github: github(), claude, clouds: { Azure: azure(199.99, 0.01) } });
+        expect(says()).toEqual(['Orchard', '$0.01 per day', '$0.01/$200.00', '']);
+        expect(reads(of())).not.toContain('stops what runs there');
+        expect(reads(of())).toContain('$199.99');
+        // "was supposed to be the subrow of the Azure one"
+        const free = row(body, 'free cloud Azure');
+        expect(of().contains(free)).toBe(true);
+        expect(reads(free)).toContain('Free services until 27 Dec');
+        expect(reads(free.querySelector('.num'))).toBe('$1.47');
+        free.click();
+        expect([...foldOf(free).querySelectorAll('.set')].map(el => [...el.querySelectorAll('span')].map(reads))).toEqual([['P6 LRS Disk', '$0.92'], ['B2ats v2', '$0.55']]);
+
+        drawn.usage({ github: github(), claude, clouds: { Azure: azure(161.75, 12.75) } });
+        expect(says()).toEqual(['Orchard', '$12.75 per day', '$38.25/$200.00', '12 days left']);
+        expect(reads(of())).toContain('Azure stops what runs there when the credit is used up.');
+        expect(row(body, 'cloud Azure genome').querySelector<HTMLElement>('.week')!.style.getPropertyValue('--line')).toContain('--elements-usage-took');
+
+        drawn.usage({ github: github(), claude, clouds: { Azure: azure(0, 12.75) } });
+        expect(says()).toEqual(['Orchard', '$12.75 per day', '$200.00/$200.00', 'used up']);
+    });
 });
 
 // "max rate: X day | Y week | Z month"

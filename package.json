@@ -77,6 +77,6 @@
     "regl": "2.1.0",
     "sacred-error": "github:teranos/sacred-error#48ee526",
     "smol-toml": "1.6.0",
-    "square-button": "github:teranos/square-button#c9fe4ec"
+    "square-button": "github:teranos/square-button#2d75c60"
   }
 }

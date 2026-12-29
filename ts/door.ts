@@ -9,6 +9,7 @@
 import { nodeDID } from './client/node';
 import { log, SEG } from './logger';
 import { startField, type Field, type Mood } from './door-field';
+import { fieldFrom, type FieldHandle, type Keyboard } from '@teranos/elements';
 import { createButton } from './components/button';
 import { circleButton, fingerprint as print, key, verdict as answer } from 'circle-button';
 
@@ -423,26 +424,19 @@ export function skippable(label: string, onPress: () => void): HTMLElement {
 
 export interface DoorField {
     el: HTMLElement;
-    input: HTMLInputElement;
+    input: FieldHandle['input'];
 }
 
-/** An etched field. */
-export function field(label: string, type: string, placeholder = ''): DoorField {
-    const wrap = document.createElement('label');
-    wrap.className = 'door-field';
-
-    const caption = document.createElement('span');
-    caption.textContent = label;
-    wrap.append(caption);
-
-    const input = document.createElement('input');
-    input.type = type;
-    input.placeholder = placeholder;
+// "and elements should own all inputfields"
+// "the front door of QNTX, needs to be things from elements, honestly"
+//
+/** 「[Opus 5.6] A field of elements, on a ground of the door's: the fractal behind it may be any colour.」 */
+export function field(id: string, label: string, keyboard: Keyboard): DoorField {
+    const { element, input } = fieldFrom({ id, label, keyboard });
+    element.classList.add('door-typed');
     input.autocomplete = 'off';
     input.spellcheck = false;
-    wrap.append(input);
-
-    return { el: wrap, input };
+    return { el: element, input };
 }
 
 /**

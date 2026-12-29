@@ -42,14 +42,20 @@ async function record(displayName: string, email: string, phone: string): Promis
 /** Draws the page and resolves once it is answered or skipped. Null is skipped. */
 export function renderArrival(host: HTMLElement): Promise<Profile | null> {
     return new Promise((resolve) => {
-        const name = field('display name', 'text');
-        const email = field('email', 'email');
-        const phone = field('phone', 'tel');
+        const name = field('display-name', 'display name', 'text');
+        const email = field('email', 'email', 'email');
+        const phone = field('phone', 'phone', 'tel');
         const go = pressable('Continue', () => { void submit(); });
         const later = skippable('skip — you are root either way', () => { resolve(null); });
 
-        host.append(name.el, email.el, phone.el, go, later);
-        say('what should this node call you?');
+        // 「[Opus 5.6] The question stands on the field it asks for, and what went wrong takes its place. The door's own」
+        // 「[Opus 5.6] line keeps to one spot of the window, and lay over the buttons.」
+        const asked = document.createElement('div');
+        asked.className = 'door-asks';
+        asked.textContent = 'what should this node call you?';
+        say('');
+
+        host.append(asked, name.el, email.el, phone.el, go, later);
         name.input.focus();
 
         async function submit() {
@@ -64,13 +70,14 @@ export function renderArrival(host: HTMLElement): Promise<Profile | null> {
             try {
                 resolve(await record(typedName, typedEmail, typedPhone));
             } catch (e) {
-                say(e instanceof Error ? e.message : String(e), true);
+                asked.textContent = e instanceof Error ? e.message : String(e);
+                asked.classList.add('door-bad');
             }
         }
 
         for (const input of [name.input, email.input, phone.input]) {
             input.addEventListener('keydown', event => {
-                if (event.key === 'Enter') {
+                if ((event as KeyboardEvent).key === 'Enter') {
                     event.preventDefault();
                     void submit();
                 }

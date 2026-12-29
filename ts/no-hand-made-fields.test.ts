@@ -11,7 +11,6 @@ const STILL_BY_HAND = [
     'ts/components/element/element-followup.ts',
     'ts/components/element/prompt-element.ts',
     'ts/door-dev.ts',
-    'ts/door.ts',
     'ts/github-element.ts',
     'ts/market-element.ts',
     'ts/obsidian-element.ts',

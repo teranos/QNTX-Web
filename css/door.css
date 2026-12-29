@@ -451,41 +451,33 @@
     color: #c9584f;
 }
 
-.door-field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-size: var(--font-size-xs);
-    letter-spacing: .1em;
-    color: var(--door-text-dim);
-}
+/* "i dont see wheer i would be able to put my name in"
 
-.door-field input {
-    font: inherit;
-    font-size: var(--font-size-sm);
-    letter-spacing: normal;
-    width: 100%;
-    box-sizing: border-box;
-    padding: 8px 9px;
-    color: #dfe4e8;
+   「[Opus 5.6] Under a fractal's name, door-field, these lay over the whole door and took no press.」 */
+.door-typed {
+    padding: 8px 9px 9px;
     border: 1px solid var(--door-line);
-    background: var(--door-well-glass);
-    backdrop-filter: blur(7px);
-    -webkit-backdrop-filter: blur(7px);
+    background: var(--door-face-low);
+    color: var(--door-text);
 }
 
-.door-field input:focus {
-    outline: none;
-    border-color: var(--door-lamp-dim);
+.door-asks {
+    padding: 8px 9px;
+    border: 1px solid var(--door-line);
+    background: var(--door-face-low);
+    color: var(--text-on-dark);
+    font-size: var(--font-size-md);
+    overflow-wrap: break-word;
+}
+
+.door-asks.door-bad {
+    color: var(--color-error);
 }
 
 /* "It needs to not zoom in when I want to type". iOS Safari zooms the page on
-   focus for a field under 16px, and 44 is Apple's touch target. */
-@media (pointer: coarse) {
-    .door-field input {
-        font-size: var(--font-size-field);
-        min-height: 44px;
-    }
+   focus for a field under 16px. */
+.door-typed input {
+    font-size: var(--font-size-field);
 }
 
 /* The way back to the door, sitting left of the namespaces it is the same size
@@ -526,4 +518,16 @@
         justify-content: flex-start;
         padding-top: 30px;
     }
+
+    /* 「[Opus 5.6] Fields are as wide as the phone: beside the mark they ran off its edge, so they stand under it.」 */
+    #door:has(.door-typed) {
+        grid-template-columns: 1fr;
+        align-content: start;
+        justify-items: center;
+    }
+
+    #door:has(.door-typed) > .door-mark { grid-area: 1 / 1; justify-self: center; }
+    #door:has(.door-typed) > .door-stand { grid-area: 2 / 1; }
+    #door:has(.door-typed) > .door-plate { grid-area: 3 / 1; justify-self: center; }
+    #door:has(.door-typed) > .door-trace { grid-area: 4 / 1; }
 }

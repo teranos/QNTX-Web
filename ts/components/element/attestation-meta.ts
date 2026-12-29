@@ -1,5 +1,5 @@
 /**
- * What stands behind an attestation: who said it, how it came here and when.
+ * 「[Opus 5.6] What stands behind an attestation: who said it, how it came here and when.」
  */
 
 import type { Attestation } from '../../generated/proto/plugin/grpc/protocol/atsstore';
@@ -67,7 +67,7 @@ function formatTimestamp(value: unknown): string {
             return new Date(value).toLocaleString();
         }
         if (typeof value === 'number') {
-            // Unix seconds or milliseconds — if < 1e12, assume seconds
+            // 「[Opus 5.6] Unix seconds or milliseconds — if < 1e12, assume seconds」
             const ms = value < 1e12 ? value * 1000 : value;
             return new Date(ms).toLocaleString();
         }

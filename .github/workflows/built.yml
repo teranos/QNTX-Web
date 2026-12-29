@@ -52,6 +52,38 @@
       ],
       "timeout-minutes": 10
     },
+    "page-at-google": {
+      "if": "github.event_name == 'push' && vars.PAGES_AT_GOOGLE == 'yes'",
+      "name": "main's page, where it is served at Google",
+      "needs": "tree",
+      "permissions": {
+        "contents": "read",
+        "id-token": "write"
+      },
+      "runs-on": "ubuntu-latest",
+      "steps": [
+        {
+          "name": "Checkout repository",
+          "uses": "actions/checkout@v5",
+          "with": {
+            "ref": "${{ github.event.pull_request.head.sha || github.sha }}"
+          }
+        },
+        {
+          "env": {
+            "ACCOUNT": "${{ secrets.GOOGLE_ACCOUNT }}",
+            "COMMIT": "${{ github.event.pull_request.head.sha || github.sha }}",
+            "GH_TOKEN": "${{ github.token }}",
+            "PROVIDER": "${{ secrets.GOOGLE_PROVIDER }}",
+            "RELEASE": "${{ github.event_name == 'pull_request' && format('built-pull-{0}', github.event.pull_request.number) || 'built-main' }}",
+            "SITE": "${{ secrets.GOOGLE_PAGE }}"
+          },
+          "name": "The page is put, and served as it was built",
+          "run": "gh release download \"$RELEASE\" --pattern \"QNTX-Web-page-$COMMIT.zip\"\nunzip -q \"QNTX-Web-page-$COMMIT.zip\" -d page\nci/page/put-google.sh page\n"
+        }
+      ],
+      "timeout-minutes": 10
+    },
     "tree": {
       "env": {
         "COMMIT": "${{ github.event.pull_request.head.sha || github.sha }}",

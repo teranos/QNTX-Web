@@ -8,6 +8,7 @@ Feature: A new node asks your name
   "fillable"
   "obvious"
 
+  @slow
   Scenario Outline: I open a node that belongs to nobody, and give it my name
     Given a new node that belongs to nobody yet
     And a window of <wide> by <high>
@@ -19,9 +20,12 @@ Feature: A new node asks your name
     When I click the field and type my name
     And I press continue
     Then the node calls me by that name
+    And I am through the door
 
     Examples:
       | wide | high |
       | 1440 | 900  |
       | 1316 | 672  |
       | 390  | 844  |
+      | 844  | 390  |
+      | 667  | 375  |

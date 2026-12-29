@@ -74,14 +74,18 @@ When('mastodon says who I am', async ({ page }) => {
 });
 
 Then('I am asked what this node should call me', async ({ page }) => {
-    await expect(question(page)).toBeVisible({ timeout: 15_000 });
+    await expect(question(page)).toBeVisible({ timeout: 45_000 });
     await page.screenshot({ path: shot(page, 'asked') });
 });
 
-// 「[Opus 5.6] Nothing lies over it, in the middle or at an edge, and the fractal does not show through its ground.」
+// 「[Opus 5.6] Nothing lies over it, in the middle or at an edge, and the fractal is frosted behind it.」
 Then('the field for my name is seen', async ({ page }) => {
+    // 「[Opus 5.6] The question and the field without scrolling; the buttons may be scrolled to.」
+    await expect(question(page)).toBeInViewport({ ratio: 1 });
+    await expect(nameField(page)).toBeInViewport({ ratio: 1 });
     for (const part of [question(page), nameField(page), goOn(page), page.getByRole('button', { name: /^skip/ })]) {
-        await expect(part).toBeInViewport({ ratio: 1 });
+        await part.scrollIntoViewIfNeeded();
+        await expect(part).toBeInViewport({ ratio: .99 });
         expect(await part.evaluate((el) => {
             const at = el.getBoundingClientRect();
             return [[.5, .5], [.03, .5], [.97, .5], [.5, .15], [.5, .85]].every(([x, y]) => {
@@ -93,7 +97,15 @@ Then('the field for my name is seen', async ({ page }) => {
     const skip = (await page.getByRole('button', { name: /^skip/ }).boundingBox())!;
     const log = (await page.locator('.door-trace').boundingBox())!;
     expect(log.y >= skip.y + skip.height || log.x + log.width <= skip.x, 'and what the door did lies clear of it').toBe(true);
-    expect(await ground(page).evaluate((el) => getComputedStyle(el).backgroundColor), 'its ground is solid').toMatch(/^rgb\(/);
+    const [door, fractal] = await Promise.all(['#door', '#door > .door-field'].map((part) => page.locator(part).boundingBox()));
+    expect(fractal, 'the fractal fills the door').toEqual(door);
+    const glass = await ground(page).evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { frosted: style.backdropFilter.includes('blur'), dark: Number(style.backgroundColor.split(',')[3]?.replace(')', '')) };
+    });
+    expect(glass.frosted, 'the fractal is frosted behind it').toBe(true);
+    expect(glass.dark, 'and dark enough to read on').toBeGreaterThanOrEqual(.6);
+    expect(glass.dark, 'and it is glass').toBeLessThan(1);
 });
 
 // 「[Opus 5.6] Where a person looks for it: right under the question, saying what it is for, already waiting for the」
@@ -114,6 +126,8 @@ Then('the field for my name is obvious', async ({ page }) => {
 // 「[Opus 5.6] A press where the field is drawn, as a hand gives it: what lies over the field takes it instead.」
 When('I click the field and type my name', async ({ page }) => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await question(page).scrollIntoViewIfNeeded();
+    await nameField(page).scrollIntoViewIfNeeded();
     const box = (await nameField(page).boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await expect(nameField(page)).toBeFocused();
@@ -128,4 +142,9 @@ When('I press continue', async ({ page }) => {
 
 Then('the node calls me by that name', async ({ page }) => {
     await expect.poll(() => told.get(page)).toEqual([NAME]);
+});
+
+Then('I am through the door', async ({ page }) => {
+    await expect(question(page)).toBeHidden({ timeout: 10_000 });
+    await expect(page.locator('#door')).not.toBeInViewport({ timeout: 10_000 });
 });

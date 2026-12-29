@@ -429,7 +429,7 @@ export interface DoorField {
 /** An etched field. */
 export function field(label: string, type: string, placeholder = ''): DoorField {
     const wrap = document.createElement('label');
-    // The fractal is door-field. Sharing its name laid these over the whole door, where they took no press.
+    // 「[Fable 5.2] The fractal is door-field. Sharing its name laid these over the whole door, where they took no press.」
     wrap.className = 'door-typed';
 
     const caption = document.createElement('span');

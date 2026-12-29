@@ -90,6 +90,9 @@ Then('the field for my name is seen', async ({ page }) => {
             });
         }), `nothing lies over ${await part.evaluate((el) => el.textContent || 'the field')}`).toBe(true);
     }
+    const skip = (await page.getByRole('button', { name: /^skip/ }).boundingBox())!;
+    const log = (await page.locator('.door-trace').boundingBox())!;
+    expect(log.y >= skip.y + skip.height || log.x + log.width <= skip.x, 'and what the door did lies clear of it').toBe(true);
     expect(await ground(page).evaluate((el) => getComputedStyle(el).backgroundColor), 'its ground is solid').toMatch(/^rgb\(/);
 });
 

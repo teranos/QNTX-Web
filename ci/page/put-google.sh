@@ -4,7 +4,7 @@
 # 「[Opus 5.6] Puts a page on the site SITE at Firebase, as the build itself, as put.sh does at Azure: GitHub says」
 # 「[Opus 5.6] which build this is, Google trades that for a login as ACCOUNT, and no token is kept.」
 #
-#   SITE=… PROVIDER=projects/…/providers/… ACCOUNT=… ci/page/put-google.sh <page>
+#   「[Opus 5.6] SITE=… PROVIDER=projects/…/providers/… ACCOUNT=… ci/page/put-google.sh <page>」
 set -euo pipefail
 page=$(realpath "$1")
 test -s "$page/index.html"

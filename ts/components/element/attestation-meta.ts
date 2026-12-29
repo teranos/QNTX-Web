@@ -57,6 +57,21 @@ export function metaFrom(attestation: Attestation): HTMLElement[] {
     return lines;
 }
 
+/**
+ * 「[Opus 5.6] The handle under a title bar, and what it opens. They stand beside each other: nothing in an element is」
+ * 「[Opus 5.6] wider than what it is in, and in the handle that is a letter a line.」
+ */
+export function metaPanel(attestation: Attestation): HTMLElement[] {
+    const lines = metaFrom(attestation);
+    if (lines.length === 0) return [];
+    const pill = document.createElement('div');
+    pill.className = 'as-meta-pill';
+    const popover = document.createElement('div');
+    popover.className = 'meta-popover as-meta-popover';
+    popover.append(...lines);
+    return [pill, popover];
+}
+
 /** Cyan, between green and purple. */
 const SIGNER = '#00d4aa';
 
@@ -64,12 +79,12 @@ function formatTimestamp(value: unknown): string {
     if (!value) return 'N/A';
     try {
         if (typeof value === 'string') {
-            return new Date(value).toLocaleString();
+            return new Date(value).toLocaleString(undefined, { hour12: false });
         }
         if (typeof value === 'number') {
             // 「[Opus 5.6] Unix seconds or milliseconds — if < 1e12, assume seconds」
             const ms = value < 1e12 ? value * 1000 : value;
-            return new Date(ms).toLocaleString();
+            return new Date(ms).toLocaleString(undefined, { hour12: false });
         }
         return String(value);
     } catch (notADate) {

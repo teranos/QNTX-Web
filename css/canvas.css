@@ -350,10 +350,11 @@
 
 /* Attestation metadata popover */
 .as-meta-popover {
-    white-space: pre;
-    min-width: 200px;
+    width: max-content;
 }
 
+.as-meta-popover:hover,
+.as-meta-pill:hover + .as-meta-popover,
 .as-meta-pill:hover .meta-popover {
     opacity: 1;
     visibility: visible;

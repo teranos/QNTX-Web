@@ -14,7 +14,7 @@ import { wireExpandToWindow, teardownWindowDrag, removeWindowControls, getForm, 
 import type { Attestation } from '../../generated/proto/plugin/grpc/protocol/atsstore';
 import { Attestation as AttestationSym } from '../../sym';
 import { renderTriple } from './attestation-triple';
-import { metaFrom } from './attestation-meta';
+import { metaFrom, metaPanel } from './attestation-meta';
 import { stripHtml } from '../../html-utils';
 import { log, SEG } from '../../logger';
 import { canvasPlaced } from '@teranos/elements';
@@ -76,18 +76,7 @@ export function createAttestationElement(item: Element): HTMLElement {
 
     // Metadata pill — appears on hover at bottom center of title bar
     if (attestation) {
-        const metaLines = metaFrom(attestation);
-        if (metaLines.length > 0) {
-            const pill = document.createElement('div');
-            pill.className = 'as-meta-pill';
-
-            const metaPopover = document.createElement('div');
-            metaPopover.className = 'meta-popover as-meta-popover';
-            metaPopover.append(...metaLines);
-
-            pill.appendChild(metaPopover);
-            titleBar.appendChild(pill);
-        }
+        titleBar.append(...metaPanel(attestation));
     }
 
     // Compact when no attributes, expanded when attributes present
@@ -244,18 +233,7 @@ function buildAttestationTitleBar(attestation: Attestation, itemId: string): HTM
     });
 
     // Metadata pill
-    const metaLines = metaFrom(attestation);
-    if (metaLines.length > 0) {
-        const pill = document.createElement('div');
-        pill.className = 'as-meta-pill';
-
-        const metaPopover = document.createElement('div');
-        metaPopover.className = 'meta-popover as-meta-popover';
-        metaPopover.append(...metaLines);
-
-        pill.appendChild(metaPopover);
-        titleBar.appendChild(pill);
-    }
+    titleBar.append(...metaPanel(attestation));
 
     return titleBar;
 }

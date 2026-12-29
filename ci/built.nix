@@ -175,6 +175,43 @@ in
     ];
   };
 
+  # 「[Opus 5.6] And at Google, for G (ci/page/put-google.sh). A repository that names none has no such job.」
+  jobs.page-at-google = {
+    name = "main's page, where it is served at Google";
+    needs = "tree";
+    "if" = "github.event_name == 'push' && vars.PAGES_AT_GOOGLE == 'yes'";
+    runs-on = "ubuntu-latest";
+    timeout-minutes = 10;
+    permissions = {
+      contents = "read";
+      id-token = "write";
+    };
+    steps = [
+      {
+        name = "Checkout repository";
+        uses = "actions/checkout@v5";
+        "with".ref = commit;
+      }
+
+      {
+        name = "The page is put, and served as it was built";
+        env = {
+          COMMIT = commit;
+          RELEASE = release;
+          GH_TOKEN = "\${{ github.token }}";
+          SITE = "\${{ secrets.GOOGLE_PAGE }}";
+          PROVIDER = "\${{ secrets.GOOGLE_PROVIDER }}";
+          ACCOUNT = "\${{ secrets.GOOGLE_ACCOUNT }}";
+        };
+        run = ''
+          gh release download "$RELEASE" --pattern "QNTX-Web-page-$COMMIT.zip"
+          unzip -q "QNTX-Web-page-$COMMIT.zip" -d page
+          ci/page/put-google.sh page
+        '';
+      }
+    ];
+  };
+
   # 「[Opus 5.5] A pull request that closed: its release goes, so a machine that followed it」
   # 「[Opus 5.5] finds no head there and follows main again.」
   jobs.over = {

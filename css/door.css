@@ -451,7 +451,7 @@
     color: #c9584f;
 }
 
-.door-field {
+.door-typed {
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -460,7 +460,17 @@
     color: var(--door-text-dim);
 }
 
-.door-field input {
+/* What it asks for carries its own dark, as the door's line does: the fractal is bright wherever it lands. */
+.door-typed > span {
+    align-self: flex-start;
+    padding: 2px 6px;
+    color: var(--door-text);
+    background: var(--door-face-glass);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+}
+
+.door-typed input {
     font: inherit;
     font-size: var(--font-size-sm);
     letter-spacing: normal;
@@ -474,7 +484,7 @@
     -webkit-backdrop-filter: blur(7px);
 }
 
-.door-field input:focus {
+.door-typed input:focus {
     outline: none;
     border-color: var(--door-lamp-dim);
 }
@@ -482,7 +492,7 @@
 /* "It needs to not zoom in when I want to type". iOS Safari zooms the page on
    focus for a field under 16px, and 44 is Apple's touch target. */
 @media (pointer: coarse) {
-    .door-field input {
+    .door-typed input {
         font-size: var(--font-size-field);
         min-height: 44px;
     }

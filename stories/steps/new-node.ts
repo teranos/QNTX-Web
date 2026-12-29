@@ -6,10 +6,10 @@ import { PEOPLE } from '../../mock/world';
 
 const { Given, When, Then } = createBdd();
 
-// Who mastodon says they are: an actor's address, as ActivityPub gives it.
+// 「[Fable 5.2] Who mastodon says they are: an actor's address, as ActivityPub gives it.」
 const WHO = 'https://pond.test/users/spike';
 
-// The Mock's own Spike is who arrives: their name, and the address their account has.
+// 「[Fable 5.2] The Mock's own Spike is who arrives: their name, and the address their account has.」
 const address = PEOPLE.USER.accounts[0]?.handle;
 if (!address) throw new Error("the Mock's Spike has no address to arrive with");
 const MINE = { name: PEOPLE.USER.name, email: address };

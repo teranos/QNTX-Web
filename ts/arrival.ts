@@ -1,6 +1,6 @@
 /**
  * The arrival: what a person chose to be called, asked once and never required.
- * One question a page.
+ * 「[Fable 5.2] One question a page.」
  */
 
 // Proving a listed route is what created the User, so this page is a courtesy
@@ -52,7 +52,7 @@ export function renderArrival(host: HTMLElement): Promise<Profile | null> {
         let said: Profile | null = null;
 
         /** One page: one field, one button. Empty is a person saying nothing, not an error.
-         *  The field says what it asks for; a question is the door's line, where there is one. */
+         *  「[Fable 5.2] The field says what it asks for; a question is the door's line, where there is one.」 */
         function ask(question: string, label: string, type: string, send: (typed: string) => Promise<Profile>, next: () => void) {
             const answer = field(label, type);
             const go = pressable('Continue', () => { void answered(); });
@@ -70,7 +70,7 @@ export function renderArrival(host: HTMLElement): Promise<Profile | null> {
                     try {
                         said = await send(typed);
                     } catch (e) {
-                        // What this page asked for was refused: it is said here, on this page.
+                        // 「[Fable 5.2] What this page asked for was refused: it is said here, on this page.」
                         say(e instanceof Error ? e.message : String(e), true);
                         return;
                     } finally {

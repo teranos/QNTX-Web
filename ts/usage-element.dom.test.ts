@@ -11,6 +11,7 @@
 import { afterEach, describe, test, expect } from 'bun:test';
 import { asksInTurn, drawUsage, firingOf, lasts, usageLinkIn, needs, againstBefore, runsOut, wouldHaveLeft, type CloudflareUsage, type GitHubUsage, type Rate, type SentryUsage, type UsagePresses } from './usage-element';
 import type { Kept } from './sacred-error-element';
+import { from, pass } from 'sacred-error';
 
 const settled = () => new Promise(resolve => setTimeout(resolve, 20));
 const now = () => Date.parse('2026-12-17T10:57:00Z');
@@ -34,9 +35,12 @@ const sentry = (over: Partial<SentryUsage['projects'][number]> = {}): SentryUsag
         { project: 'node', took: 25, per_day: 100, cap: 100, full: false, paused: false, hours: hours(4, 1, 0, 20), ...over },
     ],
 });
+// 「[Claude] A row's Error is what the node keeps: one sacred-error made, in the shape of error.proto, passed」
+// 「[Claude] on with one line.」
+const qntx = from('qntx');
 const kept = (key: string, today: number, project = 'node'): Kept => ({
     key, count: today * 2, today, project, first_seen: '2026-12-16T09:00:00Z', last_seen: '2026-12-17T10:00:00Z',
-    error: { id: key, severity: 'error', title: `failed ${key}`, why: `the why of ${key}`, context: { surface: 'the node' }, trace: [`${key} was asked`], source: 'qntx' },
+    error: JSON.parse(JSON.stringify(pass(qntx.make({ severity: 'error', context: { surface: 'the node' }, title: `failed ${key}`, why: `the why of ${key}` }), `${key} was asked`))),
 });
 
 // 「[Opus 5.6] happy-dom follows a focus left in another root off the end of the document.」
@@ -304,7 +308,33 @@ describe('Jenny: Sentry, and the links', () => {
         expect(whole).toContain('the why of b');
         expect(whole).toContain('b was asked');
         expect(whole).toContain('today: 7 times');
+        expect(whole).toContain('where: the node');
+        expect(whole).toContain('source: qntx');
         expect(firingOf('app', [kept('h', 9, 'app')]).length).toBe(1);
+    });
+
+    // 「[Claude] A node before error.proto kept its Errors in the shape before it, and they are read as whole.」
+    test('an error the node kept in the shape before error.proto is there whole too', () => {
+        const { body, drawn } = pressed();
+        drawn.sentry(sentry());
+        drawn.errors([{
+            ...kept('old', 3),
+            error: { id: 'old', severity: 'error', title: 'failed old', why: 'the why of old', context: { surface: 'the node' }, trace: ['old was asked'], at: '2026-12-17T10:00:00Z', source: 'qntx' },
+        }]);
+        const whole = reads(row(body, 'sentry node').querySelector('.whole'));
+        expect(whole).toContain('the why of old');
+        expect(whole).toContain('old was asked');
+        expect(whole).toContain('where: the node');
+        expect(whole).toContain('source: qntx');
+    });
+
+    test('a row that is no Error says so, and is shown as it was kept', () => {
+        const { body, drawn } = pressed();
+        drawn.sentry(sentry());
+        drawn.errors([{ ...kept('none', 3), error: { title: 'failed none' } }]);
+        const whole = reads(row(body, 'sentry node').querySelector('.whole'));
+        expect(whole).toContain('not an Error');
+        expect(whole).toContain('"title":"failed none"');
     });
 
     test('its levers: ten more today, a cap a day, and Pause', async () => {

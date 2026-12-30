@@ -18,7 +18,11 @@ export class UsageHere {
         const until = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1)).toISOString();
         const net: NetUsage = {
             in: { today: 191 * MB, hours: none.map((_, i) => i < 9 ? 0 : i === 10 ? 80 * MB : 3 * MB) },
-            out: { today: 12 * MB, hours: none.map((_, i) => i < 9 ? 0 : MB), cap: 32 * MB, per_day: 32 * MB, full: false },
+            out: { today: 12 * MB, hours: none.map((_, i) => i < 9 ? 0 : MB) },
+            networks: [
+                { name: 'g', today: 12 * MB, hours: none.map((_, i) => i < 9 ? 0 : MB), cap: 32 * MB, per_day: 32 * MB, full: false },
+                { name: 'dgn', today: 0, hours: none, cap: 32 * MB, per_day: 32 * MB, full: false },
+            ],
             raised_by: 10 * MB,
         };
         this.clouds = {

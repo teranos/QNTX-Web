@@ -14,6 +14,7 @@ import { wireExpandToWindow, teardownWindowDrag, removeWindowControls, getForm, 
 import type { Attestation } from '../../generated/proto/plugin/grpc/protocol/atsstore';
 import { Attestation as AttestationSym } from '../../sym';
 import { renderTriple } from './attestation-triple';
+import { metaFrom, metaPanel } from './attestation-meta';
 import { stripHtml } from '../../html-utils';
 import { log, SEG } from '../../logger';
 import { canvasPlaced } from '@teranos/elements';
@@ -26,38 +27,6 @@ import { AZURE, AZURE_KEYWORD, AZURE_VALUE, renderAttestationAttrs, parseAttribu
 // Re-export for consumers that import from this file
 export { extractArray, extractObject, renderItem, renderAttributeValue, renderAttestationAttrs, parseAttributes } from './attestation-attrs';
 export type { FileType } from './attestation-attrs';
-
-/**
- * Build metadata lines from attestation fields.
- */
-function buildMetaLines(attestation: Attestation): string[] {
-    const lines: string[] = [];
-    if (attestation.actors && attestation.actors.length > 0) {
-        lines.push(`actors: ${attestation.actors.join(', ')}`);
-    }
-    if (attestation.source) {
-        const attrs = parseAttributes(attestation);
-        const version = attrs && typeof attrs['source_version'] === 'string' ? attrs['source_version'] : '';
-        lines.push(version ? `source: ${attestation.source} ${version}` : `source: ${attestation.source}`);
-    }
-    if (attestation.timestamp) {
-        lines.push(`timestamp: ${formatTimestamp(attestation.timestamp)}`);
-    }
-    if (attestation.created_at) {
-        lines.push(`created: ${formatTimestamp(attestation.created_at)}`);
-    }
-    if (attestation.signer_did) {
-        // Cyan color for signer (between green and purple)
-        lines.push(`<span style="color: #00d4aa">signer: ${attestation.signer_did}</span>`);
-    }
-    if (attestation.signature && attestation.signature.length > 0) {
-        lines.push(`signature: ${attestation.signature.length} bytes`);
-    }
-    if (attestation.id) {
-        lines.push(`id: ${attestation.id}`);
-    }
-    return lines;
-}
 
 /**
  * Create an Attestation element.
@@ -107,18 +76,7 @@ export function createAttestationElement(item: Element): HTMLElement {
 
     // Metadata pill — appears on hover at bottom center of title bar
     if (attestation) {
-        const metaLines = buildMetaLines(attestation);
-        if (metaLines.length > 0) {
-            const pill = document.createElement('div');
-            pill.className = 'as-meta-pill';
-
-            const metaPopover = document.createElement('div');
-            metaPopover.className = 'meta-popover as-meta-popover';
-            metaPopover.innerHTML = metaLines.join('<br>');
-
-            pill.appendChild(metaPopover);
-            titleBar.appendChild(pill);
-        }
+        titleBar.append(...metaPanel(attestation));
     }
 
     // Compact when no attributes, expanded when attributes present
@@ -275,18 +233,7 @@ function buildAttestationTitleBar(attestation: Attestation, itemId: string): HTM
     });
 
     // Metadata pill
-    const metaLines = buildMetaLines(attestation);
-    if (metaLines.length > 0) {
-        const pill = document.createElement('div');
-        pill.className = 'as-meta-pill';
-
-        const metaPopover = document.createElement('div');
-        metaPopover.className = 'meta-popover as-meta-popover';
-        metaPopover.innerHTML = metaLines.join('<br>');
-
-        pill.appendChild(metaPopover);
-        titleBar.appendChild(pill);
-    }
+    titleBar.append(...metaPanel(attestation));
 
     return titleBar;
 }
@@ -483,12 +430,12 @@ function buildAttestationContent(
         wrapper.appendChild(triple);
 
         // Metadata
-        const metaLines = buildMetaLines(attestation);
+        const metaLines = metaFrom(attestation);
         if (metaLines.length > 0) {
             const meta = document.createElement('div');
             meta.style.padding = '4px 8px';
             meta.style.color = 'var(--text-secondary)';
-            meta.innerHTML = metaLines.join('<br>');
+            meta.append(...metaLines);
             wrapper.appendChild(meta);
         }
 
@@ -501,21 +448,4 @@ function buildAttestationContent(
     }
 
     return outer;
-}
-
-function formatTimestamp(value: unknown): string {
-    if (!value) return 'N/A';
-    try {
-        if (typeof value === 'string') {
-            return new Date(value).toLocaleString();
-        }
-        if (typeof value === 'number') {
-            // Unix seconds or milliseconds — if < 1e12, assume seconds
-            const ms = value < 1e12 ? value * 1000 : value;
-            return new Date(ms).toLocaleString();
-        }
-        return String(value);
-    } catch (notADate) {
-        return String(value);
-    }
 }

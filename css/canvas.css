@@ -52,7 +52,7 @@
 .canvas-breadcrumb-bar {
     display: flex;
     align-items: center;
-    height: 36px;
+    min-height: 36px;
     padding: 0 12px;
     background: var(--bg-secondary);
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -62,6 +62,8 @@
 }
 
 .breadcrumb-list {
+    /* Takes the room, so the presses stand at the right: an element's margins are the package's. */
+    flex: 1;
     display: flex;
     align-items: center;
     list-style: none;
@@ -94,7 +96,7 @@
     color: rgba(255, 255, 255, 0.85);
 }
 
-/* Canvas fullscreen minimize button — fixed by default, overridden in breadcrumb bar */
+/* The workspace's minimize button, until @teranos/elements 1.57.0 makes it a square press */
 .canvas-minimize-btn {
     position: fixed;
     top: 16px;
@@ -114,18 +116,6 @@
     justify-content: center;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
     transition: all 0.15s ease;
-}
-
-/* Inside breadcrumb bar: export button pushed to right, spaced from minimize */
-.canvas-breadcrumb-bar .canvas-export-btn {
-    margin-left: auto;
-    margin-right: 8px;
-}
-
-/* Inside breadcrumb bar: static positioning */
-.canvas-breadcrumb-bar .canvas-minimize-btn {
-    position: static;
-    z-index: auto;
 }
 
 .canvas-minimize-btn:hover {

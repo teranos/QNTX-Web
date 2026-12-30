@@ -192,7 +192,9 @@ describe('Subcanvas Ghost Placeholder - Tim (Happy Path)', () => {
         return new Promise<void>(resolve => {
             setTimeout(() => {
                 // After morph completes, minimize button should exist
-                const minBtn = element.querySelector('.canvas-minimize-btn') as HTMLElement;
+                const minBtn = element.querySelector('.canvas-breadcrumb-bar [aria-label="Minimize"]') as HTMLElement;
+                // "You would think this should have been the square button"
+                expect(minBtn?.dataset.pressSquare).toBe('');
                 if (minBtn) {
                     minBtn.click();
 

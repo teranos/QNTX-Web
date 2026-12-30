@@ -130,11 +130,14 @@ export function morphCanvasPlacedToCanvasExpanded(
             exportBtn.element.classList.add('canvas-export-btn');
             breadcrumbBar.appendChild(exportBtn.element);
 
-            const minimizeBtn = document.createElement('button');
-            minimizeBtn.textContent = '−';
-            minimizeBtn.className = 'canvas-minimize-btn';
-            minimizeBtn.onclick = () => doMinimize(false);
-            breadcrumbBar.appendChild(minimizeBtn);
+            // "You would think this should have been the square button"
+            breadcrumbBar.appendChild(pressFrom({
+                id: `minimize-${item.id}`,
+                title: 'Minimize',
+                mark: '−',
+                square: true,
+                does: () => doMinimize(false),
+            }).element);
 
             element.appendChild(breadcrumbBar);
 

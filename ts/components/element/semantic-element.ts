@@ -12,7 +12,7 @@ import type { Element } from '@teranos/elements';
 import { SE } from '../../sym';
 import { log, SEG } from '../../logger';
 import { preventDrag, storeCleanup, setupElementResizeObserver } from '@teranos/elements';
-import { canvasPlaced, createSymbolSpan, settleSymbolSpan } from '@teranos/elements';
+import { canvasPlaced, createSymbolSpan, settleSymbolSpan, sliderFrom } from '@teranos/elements';
 import { sendMessage, apiFetch, connectivity } from '../../client';
 import type { Attestation } from '../../generated/proto/plugin/grpc/protocol/atsstore';
 import { tooltip } from '../tooltip';
@@ -28,6 +28,16 @@ import {
     showQueryError,
 } from './query-element-states';
 
+/** 「[Opus 5.6] How alike a match has to be, from the least to the most, and where a new search stands.」 */
+const LEAST = 0.1;
+const MOST = 1;
+const NEW = 0.5;
+
+/** 「[Opus 5.6] The threshold as it was saved, where the slider can stand.」 */
+function thresholdOf(saved: unknown): number {
+    return typeof saved === 'number' && Number.isFinite(saved) ? Math.min(MOST, Math.max(LEAST, saved)) : NEW;
+}
+
 /**
  * Create a Semantic Search element using canvasPlaced() with custom title bar.
  *
@@ -40,13 +50,13 @@ export function createSemanticElement(item: Element): HTMLElement {
     // Load persisted state from canvas (query + threshold stored as JSON)
     const existingElement = uiState.getCanvasElement(elementId);
     let currentQuery = '';
-    let currentThreshold = 0.5;
+    let currentThreshold = NEW;
     let currentClusterId: number | null = null;
     if (existingElement?.content) {
         try {
             const parsed = JSON.parse(existingElement.content);
             currentQuery = parsed.query ?? '';
-            currentThreshold = parsed.threshold ?? 0.5;
+            currentThreshold = thresholdOf(parsed.threshold);
             currentClusterId = parsed.clusterId ?? null;
         } catch (err) {
             log.debug(SEG.ELEMENT, `[SeElement] Failed to parse persisted content as JSON for ${elementId}, treating as legacy string:`, err);
@@ -56,7 +66,7 @@ export function createSemanticElement(item: Element): HTMLElement {
         try {
             const parsed = JSON.parse(item.content);
             currentQuery = parsed.query ?? '';
-            currentThreshold = parsed.threshold ?? 0.5;
+            currentThreshold = thresholdOf(parsed.threshold);
             currentClusterId = parsed.clusterId ?? null;
         } catch (err) {
             log.debug(SEG.ELEMENT, `[SeElement] Failed to parse element content as JSON for ${elementId}, treating as legacy string:`, err);
@@ -121,7 +131,8 @@ export function createSemanticElement(item: Element): HTMLElement {
                 embeddingsAvailable = false;
                 editor.disabled = true;
                 editor.placeholder = 'Embedding service unavailable';
-                thresholdSlider.disabled = true;
+                threshold.input.disabled = true;
+                thresholdLine.hidden = true;
                 clusterSelect.disabled = true;
                 setColorState('idle');
 
@@ -181,31 +192,12 @@ export function createSemanticElement(item: Element): HTMLElement {
 
     preventDrag(clusterSelect);
 
-    // Threshold slider
-    const thresholdContainer = el('div', {
-        style: { display: 'flex', alignItems: 'center', gap: '4px', flexShrink: '0' },
-    });
+    // 「[Opus 5.6] Under the title bar and not in it: on a phone it left the query 30px there.」
+    const threshold = sliderFrom({ id: `${elementId}-threshold`, label: 'threshold', min: LEAST, max: MOST, steps: 18, value: currentThreshold, oneLine: true });
+    const thresholdLine = el('div', { class: 'se-threshold', style: { padding: '0 8px', flexShrink: '0' } });
+    thresholdLine.appendChild(threshold.element);
 
-    const thresholdSlider = el('input', {
-        style: { width: '60px', cursor: 'pointer' },
-    });
-    thresholdSlider.type = 'range';
-    thresholdSlider.min = '0.1';
-    thresholdSlider.max = '1.0';
-    thresholdSlider.step = '0.05';
-    thresholdSlider.value = String(currentThreshold);
-
-    preventDrag(thresholdSlider);
-
-    const thresholdLabel = el('span', {
-        text: currentThreshold.toFixed(2),
-        style: { color: 'var(--text-secondary)', fontFamily: 'monospace', minWidth: '28px' },
-    });
-
-    thresholdContainer.appendChild(thresholdSlider);
-    thresholdContainer.appendChild(thresholdLabel);
-
-    // Title bar (symbol + query input + threshold)
+    // Title bar (symbol + query input + cluster)
     const titleBar = el('div', {
         class: 'title-bar',
         style: { padding: '4px 4px 4px 8px' },
@@ -214,9 +206,9 @@ export function createSemanticElement(item: Element): HTMLElement {
     titleBar.appendChild(symbol);
     titleBar.appendChild(editor);
     titleBar.appendChild(clusterSelect);
-    titleBar.appendChild(thresholdContainer);
 
     element.appendChild(titleBar);
+    element.appendChild(thresholdLine);
 
     // Color states (shared palette with AX)
     const setColorState = createColorStateSetter(element, titleBar);
@@ -295,9 +287,8 @@ export function createSemanticElement(item: Element): HTMLElement {
         handleInputChange();
     });
 
-    thresholdSlider.addEventListener('input', () => {
-        currentThreshold = parseFloat(thresholdSlider.value);
-        thresholdLabel.textContent = currentThreshold.toFixed(2);
+    threshold.input.addEventListener('input', () => {
+        currentThreshold = threshold.value();
         handleInputChange();
     });
 

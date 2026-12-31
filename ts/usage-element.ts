@@ -12,7 +12,7 @@
 
 import type { Element } from '@teranos/elements';
 import { phoneFrom, usageLine, type Phone, type PhoneRow, type PhoneStamp } from '@teranos/elements/phone';
-import type { SacredError } from 'sacred-error';
+import { decode, NotAnError, type SacredError } from 'sacred-error';
 import { openElement } from './sidebar.ts';
 import { apiJson } from './client/http';
 import { log, SEG } from './logger';
@@ -224,24 +224,24 @@ function text(value: unknown): string {
     return typeof value === 'string' ? value : '';
 }
 
+// "sacred-error should be the main owner of what we see as an error, the way an end user would experience it."
 /** 「[Fable 5.2] The whole of an error: its call chain as sacred-error says it, then what the node counted of it.」 */
+// 「[Claude] The row's Error is read by sacred-error, in whichever shape the node kept it: in error.proto's」
+// 「[Claude] its why is its chain and its surface stands beside its title. A row that is no Error is said」
+// 「[Claude] as it was kept, with why it is none.」
 export function detailOf(row: Kept): string {
-    const e = row.error;
-    const context = (e.context ?? {}) as Record<string, unknown>;
-    const error = {
-        ...e,
-        id: text(e.id) || row.key,
-        severity: text(e.severity) || 'error',
-        title: text(e.title),
-        why: text(e.why),
-        context: { surface: text(context.surface), region: text(context.region) },
-    } as unknown as SacredError;
-    return [
-        chainOf(error),
-        `source: ${text(e.source)}`,
+    const counted = [
         `seen:  ${row.count.toLocaleString('en')} times, first ${row.first_seen}, last ${row.last_seen}`,
         `today: ${(row.today ?? 0).toLocaleString('en')} times`,
-    ].join('\n');
+    ];
+    let error: SacredError;
+    try {
+        error = decode(row.error);
+    } catch (err) {
+        if (!(err instanceof NotAnError)) throw err;
+        return [`not an Error: ${err.message}`, JSON.stringify(row.error), ...counted].join('\n');
+    }
+    return [chainOf(error), `source: ${error.source ?? ''}`, ...counted].join('\n');
 }
 
 /** 「[Fable 5.2] The errors of one project that fired today, the most fired first.」 */

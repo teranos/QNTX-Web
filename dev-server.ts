@@ -89,6 +89,9 @@ const DEV_PORT_START = parseInt(
     10
 );  // Preferred development server port
 const DEV_PORT_MAX = DEV_PORT_START + 10;     // Try up to 10 ports above start
+// 「[Opus 5.6] The address the page is served at; every address of the machine where none is named. The relay signs」
+// 「[Opus 5.6] with the key this machine keeps, for whoever reaches it.」
+const HOST = process.env.FRONTEND_HOST || undefined;
 
 // One browser socket, the socket it is relayed onto, and what arrived early.
 interface WsRelay {
@@ -116,6 +119,7 @@ async function startServer() {
 
     const server = Bun.serve({
         port,
+        hostname: HOST,
 
         async fetch(req, srv) {
             const url = new URL(req.url);

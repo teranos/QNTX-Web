@@ -14,10 +14,16 @@ import type { Meldability } from '@teranos/elements';
 /** Every element class that melds. */
 const ALL_ELEMENT_CLASSES = [
     'canvas-ax-element', 'canvas-se-element', 'canvas-py-element',
-    'canvas-prompt-element', 'canvas-doc-element', 'canvas-note-element',
+    'canvas-prompt-element', 'canvas-doc-element', 'canvas-picture-element', 'canvas-note-element',
     'canvas-result-element', 'canvas-subcanvas-element',
     'canvas-plugin-element',
 ] as const;
+
+/** A file on the canvas, a document or a picture: beside a prompt it is sent along. */
+const FILE: Meldability[string] = [
+    { direction: 'right', targets: ['canvas-result-element', 'canvas-prompt-element', 'canvas-doc-element', 'canvas-picture-element', 'canvas-subcanvas-element'] },
+    { direction: 'bottom', targets: ['canvas-prompt-element', 'canvas-doc-element', 'canvas-picture-element', 'canvas-subcanvas-element'] },
+];
 
 export const MELDABILITY: Meldability = {
     'canvas-ax-element': [
@@ -33,10 +39,8 @@ export const MELDABILITY: Meldability = {
     'canvas-prompt-element': [
         { direction: 'bottom', targets: ['canvas-result-element', 'canvas-subcanvas-element'] },
     ],
-    'canvas-doc-element': [
-        { direction: 'right', targets: ['canvas-result-element', 'canvas-prompt-element', 'canvas-doc-element', 'canvas-subcanvas-element'] },
-        { direction: 'bottom', targets: ['canvas-prompt-element', 'canvas-doc-element', 'canvas-subcanvas-element'] },
-    ],
+    'canvas-doc-element': FILE,
+    'canvas-picture-element': FILE,
     'canvas-note-element': [
         { direction: 'bottom', targets: ['canvas-prompt-element', 'canvas-plugin-element', 'canvas-subcanvas-element'] },
     ],

@@ -31,6 +31,7 @@ import { createIElement, needs as iNeeds } from './i-element.ts';
 import { createAmElement, needs as amNeeds } from './am-element.ts';
 import { createConnectorElement, needs as connectorNeeds, restConnectorsInSidebar, ELEMENT_ID as CONNECTOR_ID } from './connector-element.ts';
 import { createParityElement, needs as parityNeeds } from './parity-element.ts';
+import { createPicturesElement, needs as picturesNeeds } from './pictures-element.ts';
 import { log, SEG } from './logger.ts';
 
 export { updateSigmaPanel } from './sigma-panel';
@@ -74,6 +75,8 @@ export async function registerDefaultElements(hasCanvas: boolean = true): Promis
         { needs: marketNeeds, create: createMarketElement },
         // Mail Element — what the node mails on plugins' behalf, opened from ⍟ (ADR-041)
         { needs: mailNeeds, create: createMailElement },
+        // ▨ — Pictures: what the node holds, swiped through, shared and deleted (a line: the file stays)
+        { needs: picturesNeeds, create: createPicturesElement },
         // Approvals Element — what waits on the human, opened from ⍟ (ADR-052)
         { needs: approvalsNeeds, create: createApprovalsElement },
         // Ground Element — aware of anything Ground; the sessions it recorded, each opened as a Transcript

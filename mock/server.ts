@@ -17,6 +17,7 @@ import { CodexAgents } from "./codex";
 import { Rooms } from "./rooms";
 import { TheCollected, Collections } from "./collected";
 import { UsageHere } from "./usage";
+import { Lines, type Line } from "./lines";
 
 const here = import.meta.dir;
 const web = join(here, "..");
@@ -175,11 +176,15 @@ const collected = new TheCollected("Lamplighter", theNodeAgent.did, theNodeAgent
 const toHazel = new TheCollected("Hazel", "did:key:mock-hazel", "claude-sonnet-5-5", () => {});
 const collections = new Collections([collected, toHazel]);
 const files = new Files();
+// What the page writes, and reads back.
+const lines = new Lines(JSON.parse(readFileSync(join(FIXTURES, "api/attestations.json"), "utf8")) as Line[]);
 const codexAgents = new CodexAgents();
 const agyAgents = new AgyAgents();
 // The rooms (ADR-057): the Node Room, every Node Agent in it.
 const roomStudy = files.keep(new Uint8Array(readFileSync(join(FIXTURES, 'media/pond-study.svg'))), 'image/svg+xml', 'pond-study.svg');
 const rooms = new Rooms(`/api/files/${roomStudy.id}`);
+// The pictures it holds: a harbour that is nowhere.
+for (const name of ["kite", "cat", "marigold", "lighthouse", "harbour"]) files.keep(new Uint8Array(readFileSync(join(FIXTURES, `media/${name}.webp`))), "image/webp", `${name}.webp`);
 
 /** The agent paths, answered live: am, session and say, the picture carried along. */
 async function agentAnswer(level: Level, method: string, path: string, _url: URL, req: Request): Promise<Response | null> {
@@ -278,6 +283,7 @@ async function filesAnswer(method: string, path: string, req: Request): Promise<
         console.log(`${pink}file ${kept.id}: ${kept.filename}, ${kept.content_type}, ${kept.size} bytes${reset}`);
         return json(kept);
     }
+    if (path === "/api/files/" && method === "GET") return json(files.listed(Number(new URL(req.url).searchParams.get("limit")) || 50));
     if (path.startsWith("/api/files/") && method === "GET") {
         const held = files.get(path.slice("/api/files/".length));
         if (!held) return json({ error: `${path}: the mock holds no such file` }, 404);
@@ -439,6 +445,7 @@ async function answer(req: Request, url: URL): Promise<Response> {
         ?? await rooms.answer(level, method, path, req)
         ?? await collections.answer(method, path, req)
         ?? await filesAnswer(method, path, req)
+        ?? await lines.answer(req)
         ?? await keysAnswer(level, method, path, req)
         ?? await anthropicAnswer(method, path, req)
         ?? await usageHere.answer(method, path, req);

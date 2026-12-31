@@ -8,6 +8,8 @@
 // What is said is answered in the mock's own words, over a few seconds, so the
 // page's turn, its picture, its element and its stream can be seen without a node.
 
+import { createHash } from 'crypto';
+
 export interface Turn {
     at: string;
     speaker: 'person' | 'agent';
@@ -217,20 +219,27 @@ export class Agent {
     }
 }
 
-/** The files the page sent up, by the id the mock gave each. */
+/** The files the mock holds and the page sent up, by the id the mock gave each and by the name of its bytes (ADR-058). */
 export class Files {
-    private held = new Map<string, { bytes: Uint8Array; type: string; name: string }>();
+    private held = new Map<string, { bytes: Uint8Array; type: string; name: string; asset: string; at: string }>();
     private n = 0;
 
-    keep(bytes: Uint8Array, type: string, name: string): { id: string; filename: string; content_type: string; size: number } {
+    keep(bytes: Uint8Array, type: string, name: string): { id: string; filename: string; content_type: string; size: number; asset: string } {
         const id = `mock-file-${++this.n}`;
-        this.held.set(id, { bytes, type, name });
-        return { id, filename: name, content_type: type, size: bytes.byteLength };
+        const asset = `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+        this.held.set(id, { bytes, type, name, asset, at: new Date().toISOString() });
+        return { id, filename: name, content_type: type, size: bytes.byteLength, asset };
     }
 
-    /** The file by `<id>` or `<id>.<ext>`. */
+    /** The file by `<id>`, `<id>.<ext>`, or `sha256:<hex>`. */
     get(path: string): { bytes: Uint8Array; type: string } | undefined {
+        if (path.startsWith('sha256:')) return Array.from(this.held.values()).find(each => each.asset === path);
         const dot = path.indexOf('.');
         return this.held.get(dot < 0 ? path : path.slice(0, dot));
+    }
+
+    /** GET /api/files/: what it holds, newest first. */
+    listed(most: number): { asset: string; file_id: string; filename: string; file_type: string; size: number; held_at: string; exif: null; readings: null }[] {
+        return Array.from(this.held, ([file_id, { bytes, type, name, asset, at }]) => ({ asset, file_id, filename: name, file_type: type, size: bytes.byteLength, held_at: at, exif: null, readings: null })).reverse().slice(0, most);
     }
 }

@@ -9,6 +9,7 @@
 
 import type { Element } from '@teranos/elements';
 import { Doc } from '../../../sym';
+import { droppedAs } from '../picture-element';
 import { log, SEG } from '../../../logger';
 import { toast } from '../../../toast';
 import { isDropped } from '../../../dropped-symbols';
@@ -425,7 +426,7 @@ export function buildCanvasWorkspace(
     // Prevent dblclick from bubbling past workspace boundary (stops re-morph on parent subcanvas)
     container.addEventListener('dblclick', (e) => { e.stopPropagation(); });
 
-    // File drop: drag files onto canvas to create Doc elements
+    // File drop: an image dropped is that picture, any other file a Doc element
     container.addEventListener('dragover', (e) => {
         if (e.dataTransfer?.types.includes('Files')) {
             e.preventDefault();
@@ -452,22 +453,15 @@ export function buildCanvasWorkspace(
                     const result = await uploadFile(file);
                     const ext = file.name.includes('.') ? '.' + file.name.split('.').pop() : '';
 
-                    // What the doc element reads back out of the canvas. The
-                    // module that draws it is published, so this shape is the
-                    // contract between the drop and whatever is registered.
-                    const contentMeta = {
-                        fileId: result.id,
-                        filename: result.filename,
-                        ext,
-                    };
+                    const { symbol, content } = droppedAs(result, ext);
 
                     const item: Element = {
-                        id: `doc-${crypto.randomUUID()}`,
+                        id: `${symbol === Doc ? 'doc' : 'picture'}-${crypto.randomUUID()}`,
                         title: result.filename,
-                        symbol: Doc,
+                        symbol,
                         x,
                         y,
-                        content: JSON.stringify(contentMeta),
+                        content,
                         renderContent: () => document.createElement('div'),
                     };
 
@@ -476,27 +470,29 @@ export function buildCanvasWorkspace(
                     // its content off the canvas rather than off the element.
                     uiState.addCanvasElement({
                         id: item.id,
-                        symbol: Doc,
+                        symbol,
                         x,
                         y,
-                        content: JSON.stringify(contentMeta),
+                        content,
                     });
 
                     // Through the registry, so what draws a dropped file is
-                    // whatever is registered for Doc — and a node with nothing
+                    // whatever is registered for it — and a node with nothing
                     // registered draws why, rather than nothing.
                     const elementElement = await renderElement(item);
                     contentLayer.appendChild(elementElement);
 
+                    // A picture says its own size to the canvas, once it is there.
+                    if (symbol !== Doc) return;
                     const rect = elementElement.getBoundingClientRect();
                     uiState.addCanvasElement({
                         id: item.id,
-                        symbol: Doc,
+                        symbol,
                         x,
                         y,
                         width: Math.round(rect.width),
                         height: Math.round(rect.height),
-                        content: JSON.stringify(contentMeta),
+                        content,
                     });
 
                     log.info(SEG.ELEMENT, `[Canvas] Spawned Doc element for ${result.filename} at (${x}, ${y})`);

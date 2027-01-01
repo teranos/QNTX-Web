@@ -15,7 +15,7 @@
  */
 
 import type { Element } from '@teranos/elements';
-import { SO, Doc, Prose } from '../../sym';
+import { SO, Doc, Picture, Prose } from '../../sym';
 import { log, SEG } from '../../logger';
 import { apiFetch, ownSocket } from '../../client';
 import { jsonBody } from '../../http-utils';
@@ -229,7 +229,7 @@ export async function setupPromptElement(element: HTMLElement, item: Element): P
                     const g = uiState.getCanvasElement(mid);
                     if (!g?.content) continue;
 
-                    if (g.symbol === Doc) {
+                    if (g.symbol === Doc || g.symbol === Picture) {
                         try {
                             const meta = JSON.parse(g.content);
                             if (meta.fileId && meta.ext) {

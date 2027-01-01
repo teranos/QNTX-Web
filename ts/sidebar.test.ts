@@ -6,17 +6,18 @@
  *   in order, the latch folds it away and back, the door is at its foot
  * - Spike: edge cases — a workspace is refused, resting before mounting is
  *   refused, an id it does not hold is the tray's, resting twice is once
+ * 「[Opus 5.6] - Jenny: complex — on a phone, a swipe on what is the whole screen is not the drawer's」
  */
 
-import { describe, test, expect, beforeEach, mock } from 'bun:test';
+import { describe, test, expect, beforeEach, afterEach, mock } from 'bun:test';
 
 // The door is not walked through in a test of the sidebar.
 mock.module('./signin', () => ({ standAtTheDoor: () => {}, signedIn: async () => true, openDoor: async () => {} }));
 
 import { initSidebar, resetSidebar, restInSidebar, hasElement, openElement, toggleSidebar, openSidebar, closeSidebar, sidebarOpen } from './sidebar.ts';
-import { tray, type Element } from '@teranos/elements';
+import { tray, type Element as Standing } from '@teranos/elements';
 
-const standing = (id: string, title: string, symbol: string): Element => ({
+const standing = (id: string, title: string, symbol: string): Standing => ({
     id, title, symbol,
     renderContent: () => document.createElement('div'),
 });
@@ -163,5 +164,39 @@ describe('Spike: what the sidebar refuses', () => {
         document.body.innerHTML = '';
         initSidebar();
         expect(document.getElementById('sidebar')).toBeNull();
+    });
+});
+
+describe('Jenny: on a phone, under what is the whole screen', () => {
+    // 「[Opus 5.6] A finger from the left edge to the middle, as a phone tells it.」
+    const swipeIn = (on: Element) => {
+        const say = (type: string, touches: { clientX: number; clientY: number }[]) => {
+            const e = new (document.defaultView as unknown as { Event: typeof Event }).Event(type, { bubbles: true, cancelable: true });
+            Object.assign(e, { touches });
+            on.dispatchEvent(e);
+        };
+        say('touchstart', [{ clientX: 6, clientY: 300 }]);
+        for (const x of [60, 140, 230]) say('touchmove', [{ clientX: x, clientY: 300 }]);
+        say('touchend', []);
+    };
+    const view = document.defaultView!;
+    const was = view.matchMedia;
+    const onAPhone = () => {
+        view.matchMedia = ((media: string) => ({ media, matches: media.includes('max-width'), addEventListener() {}, removeEventListener() {} })) as unknown as typeof view.matchMedia;
+        initSidebar();
+        closeSidebar();
+    };
+    afterEach(() => { view.matchMedia = was; });
+
+    test('a swipe from the edge of the page opens the drawer; from the edge of a picture that is the screen it is the picture\'s', () => {
+        onAPhone();
+        const picture = document.createElement('div');
+        picture.setAttribute('aria-modal', 'true');
+        picture.innerHTML = '<i></i>';
+        document.body.append(picture);
+        swipeIn(picture.querySelector('i')!);
+        expect(sidebarOpen()).toBe(false);
+        swipeIn(document.getElementById('left-panel')!);
+        expect(sidebarOpen()).toBe(true);
     });
 });

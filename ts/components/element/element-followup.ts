@@ -12,7 +12,7 @@ import { apiFetch } from '../../client';
 import { assertOk, jsonBody } from '../../http-utils';
 import { canvasSyncQueue } from '../../api/canvas-sync';
 import { uiState } from '../../state/ui';
-import { Doc, Prose } from '../../sym';
+import { Doc, Picture, Prose } from '../../sym';
 import { preventDrag } from '@teranos/elements';
 import { setResponseState } from './response-state';
 import { autoMeldResultBelow } from './meld/auto-meld-result';
@@ -148,7 +148,7 @@ export function createFollowUpZone(config: FollowUpConfig): HTMLElement {
                     const g = uiState.getCanvasElement(mid);
                     if (!g?.content) continue;
 
-                    if (g.symbol === Doc) {
+                    if (g.symbol === Doc || g.symbol === Picture) {
                         try {
                             const meta = JSON.parse(g.content);
                             if (meta.fileId && meta.ext) {

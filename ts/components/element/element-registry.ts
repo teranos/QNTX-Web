@@ -9,7 +9,7 @@
 
 import { DROPPED_SYMBOLS } from '../../dropped-symbols';
 import type { Element } from '@teranos/elements';
-import { AX, SO, SE, AS, Attestation, Sigma, Type, Triplet, Prose, Subcanvas, Transcript } from '../../sym';
+import { AX, SO, SE, AS, Attestation, Sigma, Type, Triplet, Picture, Prose, Subcanvas, Transcript } from '../../sym';
 import { createAxElement } from './ax-element';
 import { createSemanticElement } from './semantic-element';
 import { createPyElement, PY_DEFAULT_CODE } from './py-element';
@@ -23,6 +23,7 @@ import { createTypeElement } from './type-element';
 import { createTripletElement } from './triplet-element';
 import { createResultElement } from './result-element';
 import { createTranscriptElement } from './transcript-element';
+import { createPictureElement } from './picture-element';
 
 export interface ElementTypeEntry {
     /** Symbol identifier (e.g., AX, 'py', SO, Prose) */
@@ -67,6 +68,8 @@ const ELEMENT_TYPES: ElementTypeEntry[] = [
     { symbol: Type,     className: 'canvas-type-element',        title: 'Type',        label: 'Type',      render: createTypeElement },
     { symbol: 'stream', className: 'canvas-stream-element',      title: 'Stream',      label: 'Stream',    render: (g) => createResultElement(g) },
     { symbol: Transcript, className: 'canvas-transcript-element', title: 'Transcript', label: 'Transcript', render: createTranscriptElement },
+    // 「[Opus 5.6] Dropped on the canvas, and not in the spawn menu: there is no picture until there is a file.」
+    { symbol: Picture, className: 'canvas-picture-element', title: 'Picture', label: 'Picture', render: createPictureElement },
 ];
 
 const _bySymbol = new Map(ELEMENT_TYPES.map(e => [e.symbol, e]));

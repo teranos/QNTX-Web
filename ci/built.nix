@@ -51,6 +51,15 @@ let
           tar -czf "QNTX-Web-${arch}-linux-$COMMIT.tar.gz" -C tree .
           ls -l "QNTX-Web-${arch}-linux-$COMMIT.tar.gz"
         '' + (if heads then ''
+          # "we want Mycelia to own"
+          # 「[Opus 5.6] A Mac's tree, built here as well: Bun writes the program for a Mac on Linux, and mycelia signs」
+          # 「[Opus 5.6] it where it puts it (Ground-Institute/mycelia app.d signTree).」
+          mkdir mac
+          bun build --compile --target=bun-darwin-arm64 dev-server.ts --outfile mac/qntx-web
+          cp -R dist mac/dist
+          printf '%s\n' "$COMMIT" > mac/commit
+          tar -czf "QNTX-Web-aarch64-macos-$COMMIT.tar.gz" -C mac .
+          ls -l "QNTX-Web-aarch64-macos-$COMMIT.tar.gz"
           bun ci/page/apart.ts dist page
           (cd page && zip -q -r "../QNTX-Web-page-$COMMIT.zip" .)
           ls -l "QNTX-Web-page-$COMMIT.zip"
@@ -91,14 +100,14 @@ let
         run = ''
           if ! gh release view "$RELEASE" > /dev/null 2>&1; then
             gh release create "$RELEASE" --prerelease --target "$COMMIT" --title "$RELEASE" \
-              --notes "QNTX-Web for x86_64 and arm64 Linux as a tree for each commit, and head naming the newest: what mycelia puts on a machine that serves this page." || gh release view "$RELEASE" > /dev/null
+              --notes "QNTX-Web for x86_64 and arm64 Linux and an arm64 Mac as a tree for each commit, and head naming the newest: what mycelia puts on a machine that serves this page." || gh release view "$RELEASE" > /dev/null
           fi
           gh release upload "$RELEASE" "QNTX-Web-${arch}-linux-$COMMIT.tar.gz" --clobber
         '' + (if heads then ''
-          gh release upload "$RELEASE" "QNTX-Web-page-$COMMIT.zip" --clobber
+          gh release upload "$RELEASE" "QNTX-Web-page-$COMMIT.zip" "QNTX-Web-aarch64-macos-$COMMIT.tar.gz" --clobber
           printf '%s\n' "$COMMIT" > head
           gh release upload "$RELEASE" head --clobber
-          gh release view "$RELEASE" --json assets --jq '.assets | map(select(.name != "head")) | sort_by(.createdAt) | reverse | .[18:] | .[].name' |
+          gh release view "$RELEASE" --json assets --jq '.assets | map(select(.name != "head")) | sort_by(.createdAt) | reverse | .[24:] | .[].name' |
             while read -r old; do gh release delete-asset "$RELEASE" "$old" --yes; done
         '' else "");
       }

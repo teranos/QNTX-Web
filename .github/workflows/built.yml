@@ -111,7 +111,7 @@
         },
         {
           "name": "The tree",
-          "run": "bun install --frozen-lockfile\nbun run build\nmkdir tree\n# 「[Opus 5.5] baseline: T's i5-2500S has no AVX2, and bun-linux-x64's qntx-web died there」\n# 「[Opus 5.5] at its first instruction of it (SIGILL, 2026-12-13).」\nbun build --compile --target=bun-linux-x64-baseline dev-server.ts --outfile tree/qntx-web\ncp -R dist tree/dist\nprintf '%s\\n' \"$COMMIT\" > tree/commit\ntar -czf \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\" -C tree .\nls -l \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\"\nbun ci/page/apart.ts dist page\n(cd page && zip -q -r \"../QNTX-Web-page-$COMMIT.zip\" .)\nls -l \"QNTX-Web-page-$COMMIT.zip\"\n"
+          "run": "bun install --frozen-lockfile\nbun run build\nmkdir tree\n# 「[Opus 5.5] baseline: T's i5-2500S has no AVX2, and bun-linux-x64's qntx-web died there」\n# 「[Opus 5.5] at its first instruction of it (SIGILL, 2026-12-13).」\nbun build --compile --target=bun-linux-x64-baseline dev-server.ts --outfile tree/qntx-web\ncp -R dist tree/dist\nprintf '%s\\n' \"$COMMIT\" > tree/commit\ntar -czf \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\" -C tree .\nls -l \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\"\n# \"we want Mycelia to own\"\n# 「[Opus 5.6] A Mac's tree, built here as well: Bun writes the program for a Mac on Linux, and mycelia signs」\n# 「[Opus 5.6] it where it puts it (Ground-Institute/mycelia app.d signTree).」\nmkdir mac\nbun build --compile --target=bun-darwin-arm64 dev-server.ts --outfile mac/qntx-web\ncp -R dist mac/dist\nprintf '%s\\n' \"$COMMIT\" > mac/commit\ntar -czf \"QNTX-Web-aarch64-macos-$COMMIT.tar.gz\" -C mac .\nls -l \"QNTX-Web-aarch64-macos-$COMMIT.tar.gz\"\nbun ci/page/apart.ts dist page\n(cd page && zip -q -r \"../QNTX-Web-page-$COMMIT.zip\" .)\nls -l \"QNTX-Web-page-$COMMIT.zip\"\n"
         },
         {
           "name": "It serves the page from the tree, opened where nothing was built",
@@ -119,7 +119,7 @@
         },
         {
           "name": "On the release a machine asks",
-          "run": "if ! gh release view \"$RELEASE\" > /dev/null 2>&1; then\n  gh release create \"$RELEASE\" --prerelease --target \"$COMMIT\" --title \"$RELEASE\" \\\n    --notes \"QNTX-Web for x86_64 and arm64 Linux as a tree for each commit, and head naming the newest: what mycelia puts on a machine that serves this page.\" || gh release view \"$RELEASE\" > /dev/null\nfi\ngh release upload \"$RELEASE\" \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\" --clobber\ngh release upload \"$RELEASE\" \"QNTX-Web-page-$COMMIT.zip\" --clobber\nprintf '%s\\n' \"$COMMIT\" > head\ngh release upload \"$RELEASE\" head --clobber\ngh release view \"$RELEASE\" --json assets --jq '.assets | map(select(.name != \"head\")) | sort_by(.createdAt) | reverse | .[18:] | .[].name' |\n  while read -r old; do gh release delete-asset \"$RELEASE\" \"$old\" --yes; done\n"
+          "run": "if ! gh release view \"$RELEASE\" > /dev/null 2>&1; then\n  gh release create \"$RELEASE\" --prerelease --target \"$COMMIT\" --title \"$RELEASE\" \\\n    --notes \"QNTX-Web for x86_64 and arm64 Linux and an arm64 Mac as a tree for each commit, and head naming the newest: what mycelia puts on a machine that serves this page.\" || gh release view \"$RELEASE\" > /dev/null\nfi\ngh release upload \"$RELEASE\" \"QNTX-Web-x86_64-linux-$COMMIT.tar.gz\" --clobber\ngh release upload \"$RELEASE\" \"QNTX-Web-page-$COMMIT.zip\" \"QNTX-Web-aarch64-macos-$COMMIT.tar.gz\" --clobber\nprintf '%s\\n' \"$COMMIT\" > head\ngh release upload \"$RELEASE\" head --clobber\ngh release view \"$RELEASE\" --json assets --jq '.assets | map(select(.name != \"head\")) | sort_by(.createdAt) | reverse | .[24:] | .[].name' |\n  while read -r old; do gh release delete-asset \"$RELEASE\" \"$old\" --yes; done\n"
         }
       ]
     },
@@ -158,7 +158,7 @@
         },
         {
           "name": "On the release a machine asks",
-          "run": "if ! gh release view \"$RELEASE\" > /dev/null 2>&1; then\n  gh release create \"$RELEASE\" --prerelease --target \"$COMMIT\" --title \"$RELEASE\" \\\n    --notes \"QNTX-Web for x86_64 and arm64 Linux as a tree for each commit, and head naming the newest: what mycelia puts on a machine that serves this page.\" || gh release view \"$RELEASE\" > /dev/null\nfi\ngh release upload \"$RELEASE\" \"QNTX-Web-aarch64-linux-$COMMIT.tar.gz\" --clobber\n"
+          "run": "if ! gh release view \"$RELEASE\" > /dev/null 2>&1; then\n  gh release create \"$RELEASE\" --prerelease --target \"$COMMIT\" --title \"$RELEASE\" \\\n    --notes \"QNTX-Web for x86_64 and arm64 Linux and an arm64 Mac as a tree for each commit, and head naming the newest: what mycelia puts on a machine that serves this page.\" || gh release view \"$RELEASE\" > /dev/null\nfi\ngh release upload \"$RELEASE\" \"QNTX-Web-aarch64-linux-$COMMIT.tar.gz\" --clobber\n"
         }
       ]
     }

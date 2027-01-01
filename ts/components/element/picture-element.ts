@@ -1,5 +1,5 @@
 /**
- * Picture Element (▨) — a picture on the canvas.
+ * 「[Opus 5.6] Picture Element (▨) — a picture on the canvas.」
  *
  * "nowhere do I see anything about putting an image on a canvas."
  *
@@ -26,8 +26,8 @@ type Kept = FileUploadResult & { asset?: string };
 
 /** What a file dropped on the canvas becomes there: an image is itself, and anything else a document. */
 export function droppedAs(kept: Kept, ext: string): { symbol: string; content: string } {
-    // What the doc element reads back out of the canvas. The module that draws it is published, so this shape is the
-    // contract between the drop and whatever is registered. A prompt reads it too, of a file melded to it.
+    // 「[Opus 5.6] What the doc element reads back out of the canvas. The module that draws it is published, so this shape is the」
+    // 「[Opus 5.6] contract between the drop and whatever is registered. A prompt reads it too, of a file melded to it.」
     const file = { fileId: kept.id, filename: kept.filename, ext };
     if (!kept.content_type.startsWith('image/')) return { symbol: Doc, content: JSON.stringify(file) };
     const picture: PictureContent = { url: kept.asset || `${kept.id}${ext}`, ...file };

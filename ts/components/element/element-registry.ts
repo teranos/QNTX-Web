@@ -68,7 +68,7 @@ const ELEMENT_TYPES: ElementTypeEntry[] = [
     { symbol: Type,     className: 'canvas-type-element',        title: 'Type',        label: 'Type',      render: createTypeElement },
     { symbol: 'stream', className: 'canvas-stream-element',      title: 'Stream',      label: 'Stream',    render: (g) => createResultElement(g) },
     { symbol: Transcript, className: 'canvas-transcript-element', title: 'Transcript', label: 'Transcript', render: createTranscriptElement },
-    // Dropped on the canvas, and not in the spawn menu: there is no picture until there is a file.
+    // 「[Opus 5.6] Dropped on the canvas, and not in the spawn menu: there is no picture until there is a file.」
     { symbol: Picture, className: 'canvas-picture-element', title: 'Picture', label: 'Picture', render: createPictureElement },
 ];
 

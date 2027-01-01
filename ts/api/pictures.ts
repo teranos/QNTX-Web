@@ -1,5 +1,5 @@
 /**
- * A picture's bytes, from the node.
+ * 「[Opus 5.6] A picture's bytes, from the node.」
  */
 
 import { apiFetch } from '../client/http';

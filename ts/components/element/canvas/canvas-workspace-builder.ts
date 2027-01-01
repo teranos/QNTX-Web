@@ -426,7 +426,7 @@ export function buildCanvasWorkspace(
     // Prevent dblclick from bubbling past workspace boundary (stops re-morph on parent subcanvas)
     container.addEventListener('dblclick', (e) => { e.stopPropagation(); });
 
-    // File drop: an image dropped is that picture, any other file a Doc element
+    // 「[Opus 5.6] File drop: an image dropped is that picture, any other file a Doc element」
     container.addEventListener('dragover', (e) => {
         if (e.dataTransfer?.types.includes('Files')) {
             e.preventDefault();
@@ -477,12 +477,12 @@ export function buildCanvasWorkspace(
                     });
 
                     // Through the registry, so what draws a dropped file is
-                    // whatever is registered for it — and a node with nothing
+                    // 「[Opus 5.6] whatever is registered for it — and a node with nothing」
                     // registered draws why, rather than nothing.
                     const elementElement = await renderElement(item);
                     contentLayer.appendChild(elementElement);
 
-                    // A picture says its own size to the canvas, once it is there.
+                    // 「[Opus 5.6] A picture says its own size to the canvas, once it is there.」
                     if (symbol !== Doc) return;
                     const rect = elementElement.getBoundingClientRect();
                     uiState.addCanvasElement({

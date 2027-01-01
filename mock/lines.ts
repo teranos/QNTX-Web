@@ -1,4 +1,4 @@
-// The mock's lines: the ones it was given and the ones the page writes, kept in memory and read back newest first.
+// 「[Opus 5.6] The mock's lines: the ones it was given and the ones the page writes, kept in memory and read back newest first.」
 
 export interface Line {
     id?: string;

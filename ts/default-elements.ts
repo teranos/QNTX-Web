@@ -75,7 +75,7 @@ export async function registerDefaultElements(hasCanvas: boolean = true): Promis
         { needs: marketNeeds, create: createMarketElement },
         // Mail Element — what the node mails on plugins' behalf, opened from ⍟ (ADR-041)
         { needs: mailNeeds, create: createMailElement },
-        // ▨ — Pictures: what the node holds, swiped through, shared and deleted (a line: the file stays)
+        // 「[Opus 5.6] ▨ — Pictures: what the node holds, swiped through, shared and deleted (a line: the file stays)」
         { needs: picturesNeeds, create: createPicturesElement },
         // Approvals Element — what waits on the human, opened from ⍟ (ADR-052)
         { needs: approvalsNeeds, create: createApprovalsElement },

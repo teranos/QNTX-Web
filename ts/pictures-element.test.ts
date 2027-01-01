@@ -1,5 +1,5 @@
 /**
- * Pictures — what the node holds, gone through on the whole screen (pictures-element.ts).
+ * 「[Opus 5.6] Pictures — what the node holds, gone through on the whole screen (pictures-element.ts).」
  *
  * "with delete being a soft delete, server keeps what it has"
  *

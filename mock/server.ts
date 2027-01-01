@@ -176,14 +176,14 @@ const collected = new TheCollected("Lamplighter", theNodeAgent.did, theNodeAgent
 const toHazel = new TheCollected("Hazel", "did:key:mock-hazel", "claude-sonnet-5-5", () => {});
 const collections = new Collections([collected, toHazel]);
 const files = new Files();
-// What the page writes, and reads back.
+// 「[Opus 5.6] What the page writes, and reads back.」
 const lines = new Lines(JSON.parse(readFileSync(join(FIXTURES, "api/attestations.json"), "utf8")) as Line[]);
 const codexAgents = new CodexAgents();
 const agyAgents = new AgyAgents();
 // The rooms (ADR-057): the Node Room, every Node Agent in it.
 const roomStudy = files.keep(new Uint8Array(readFileSync(join(FIXTURES, 'media/pond-study.svg'))), 'image/svg+xml', 'pond-study.svg');
 const rooms = new Rooms(`/api/files/${roomStudy.id}`);
-// The pictures it holds: a harbour that is nowhere.
+// 「[Opus 5.6] The pictures it holds: a harbour that is nowhere.」
 for (const name of ["kite", "cat", "marigold", "lighthouse", "harbour"]) files.keep(new Uint8Array(readFileSync(join(FIXTURES, `media/${name}.webp`))), "image/webp", `${name}.webp`);
 
 /** The agent paths, answered live: am, session and say, the picture carried along. */

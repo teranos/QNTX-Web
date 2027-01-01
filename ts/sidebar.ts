@@ -256,7 +256,7 @@ function attachSwipe(doc: Document): void {
 
     doc.addEventListener('touchstart', (e: TouchEvent) => {
         if (!onPhone() || e.touches.length !== 1) return;
-        // What is the whole screen has all of it: a picture is swiped from its very edge (pictures-element.ts).
+        // 「[Opus 5.6] What is the whole screen has all of it: a picture is swiped from its very edge (pictures-element.ts).」
         if ((e.target as HTMLElement | null)?.closest?.('[aria-modal="true"]')) return;
         const t = e.touches[0]!;
         if (!open && t.clientX <= EDGE) swiping = 'in';

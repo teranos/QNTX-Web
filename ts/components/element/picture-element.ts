@@ -3,11 +3,12 @@
  *
  * "nowhere do I see anything about putting an image on a canvas."
  *
- * 「[Opus 5.6] The picture is the element (@teranos/elements imagePlaced): dragged by itself, resized in its own shape.」
+ * 「[Opus 5.6] The picture is the element (media-assets imagePlaced): dragged by itself, resized in its own shape.」
  * 「[Opus 5.6] The canvas keeps which one it is, by the name of its bytes (ADR-058), and the node keeps the bytes.」
  */
 
-import { imagePlaced, type Element } from '@teranos/elements';
+import type { Element } from '@teranos/elements';
+import { imagePlaced } from 'media-assets';
 import type { FileUploadResult } from '../../api/files';
 import { pictureBytes } from '../../api/pictures';
 import { Doc, Picture } from '../../sym';

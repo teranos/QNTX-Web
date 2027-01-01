@@ -7,12 +7,13 @@
 // "On mobile it would also be nice to be able to go through them on QNTX-App. So you're like swiping left and right, two
 // circle buttons could represent the respective meanings ios already uses, with delete being a soft delete, server keeps what it has"
 
-// 「[Opus 5.6] The pictures and the whole screen they are gone through on are @teranos/elements' (picturesFrom); this is the host:」
+// 「[Opus 5.6] The pictures and the whole screen they are gone through on are media-assets' (picturesFrom); this is the host:」
 // 「[Opus 5.6] which there are, their bytes, the share sheet, and the line that says one is deleted. No file is ever deleted here:」
 // 「[Opus 5.6] a deleted picture is one whose last line says so, and another line puts it back.」
 
-import type { Element, Picture } from '@teranos/elements';
-import { picturesFrom, sizeText } from '@teranos/elements';
+import type { Element } from '@teranos/elements';
+import { sizeText } from '@teranos/elements';
+import { picturesFrom, type Picture } from 'media-assets';
 import type { Needs } from './audience';
 import { pictureBytes } from './api/pictures';
 import { apiJson } from './client/http';

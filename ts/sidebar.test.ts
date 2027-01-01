@@ -6,7 +6,7 @@
  *   in order, the latch folds it away and back, the door is at its foot
  * - Spike: edge cases — a workspace is refused, resting before mounting is
  *   refused, an id it does not hold is the tray's, resting twice is once
- * - Jenny: complex — on a phone, a swipe on what is the whole screen is not the drawer's
+ * 「[Opus 5.6] - Jenny: complex — on a phone, a swipe on what is the whole screen is not the drawer's」
  */
 
 import { describe, test, expect, beforeEach, afterEach, mock } from 'bun:test';

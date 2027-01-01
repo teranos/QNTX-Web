@@ -74,7 +74,7 @@
     "circle-button": "github:teranos/circle-button#a74e4b7",
     "d3": "7.9.0",
     "laye-p2p": "https://github.com/Ground-Institute/laye/releases/download/v0.1.0/laye-p2p-0.1.0.tgz",
-    "media-assets": "github:teranos/media-assets#77f0b17",
+    "media-assets": "github:teranos/media-assets#6a144a8",
     "regl": "2.1.0",
     "sacred-error": "github:teranos/sacred-error#31c7093",
     "smol-toml": "1.6.0",

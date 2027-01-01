@@ -1,5 +1,5 @@
 /**
- * A picture on the canvas (picture-element.ts).
+ * 「[Opus 5.6] A picture on the canvas (picture-element.ts).」
  *
  * "nowhere do I see anything about putting an image on a canvas."
  *

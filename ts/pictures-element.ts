@@ -1,5 +1,5 @@
 /**
- * Pictures — what the node holds, to go through.
+ * 「[Opus 5.6] Pictures — what the node holds, to go through.」
  */
 
 // "in my mind i expect to see the actual picture."
